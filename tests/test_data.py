@@ -1,48 +1,53 @@
 from array import array
+from contextlib import redirect_stdout
 from functools import reduce
 import gzip
 from datetime import date
 import importlib.machinery
 import importlib.util
+from io import StringIO
+import math
 import operator
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
-from xml.etree import ElementTree as ET
+from unittest.mock import patch
+import json
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests/fixtures/data"
-ATOM = {"a": "http://www.w3.org/2005/Atom"}
 REAL_ASSETS = ROOT / "public/data"
 REAL_CENSUS = (ROOT / "data/watches.yaml").exists() and os.environ.get("GLOBALWATCH_FIXTURES") != "1"
 loader = importlib.machinery.SourceFileLoader("build_data", str(ROOT / "scripts/build-data"))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 build_data = importlib.util.module_from_spec(spec)
 loader.exec_module(build_data)
+scan_spec = importlib.util.spec_from_file_location("scan_domains", ROOT / "scripts/scan_domains.py")
+scan_domains = importlib.util.module_from_spec(scan_spec)
+scan_spec.loader.exec_module(scan_domains)
 
 
 class CensusTests(unittest.TestCase):
     def fixture_watch(self):
         return yaml.safe_load((FIXTURES / "watches.yaml").read_text())[0]
 
-    def test_fixture_schema_and_feed(self):
+    def test_fixture_schema_and_output(self):
         registry, changes, errors = build_data.census(FIXTURES)
         self.assertEqual(errors, [])
         self.assertEqual(len(registry["watches"]), 9)
         self.assertTrue(registry["watches"][-1]["meta"])
+        self.assertTrue(changes)
         with tempfile.TemporaryDirectory() as output:
-            build_data.write_output(registry, changes, Path(output))
-            feed = ET.parse(Path(output) / "feed.xml")
-            self.assertEqual(feed.findtext("a:title", namespaces=ATOM), "Global * Watch")
-            entry = feed.find("a:entry", ATOM)
-            self.assertEqual(entry.findtext("a:summary", namespaces=ATOM), "A station series covering water & sediment.")
-            self.assertTrue(entry.find("a:link", ATOM).get("href").endswith("#/watch/fixture-basin"))
-            self.assertEqual(entry.findtext("a:updated", namespaces=ATOM), "2026-12-07T00:00:00Z")
+            build_data.write_output(registry, Path(output))
+            written = json.loads((Path(output) / "data/registry.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(written["watches"]), 9)
+            self.assertFalse((Path(output) / "feed.xml").exists())
 
     def test_invalid_fields_bits_ids_and_lineage(self):
         with tempfile.TemporaryDirectory() as output:
@@ -131,6 +136,56 @@ class CensusTests(unittest.TestCase):
         self.assertIn("audit.site_count.value", "\n".join(validator.errors))
         self.assertIn("audit.site_count.source", "\n".join(validator.errors))
 
+    def test_service_and_audit_defaults_are_emitted_for_older_censuses(self):
+        row = self.fixture_watch()
+        row["footprint"].pop("fidelity")
+        validator = build_data.Validator()
+        result = validator.watch(row, "Watch")
+        self.assertEqual(validator.errors, [])
+        self.assertEqual(result["service"], dict(state="operating", since=None, note=None, source=None))
+        self.assertEqual(result["footprint"]["fidelity"], "data")
+        self.assertIsNone(result["footprint"]["vintage"])
+        self.assertIsNone(result["audit"]["planet_share"]["basis"])
+
+    def test_service_and_share_validation(self):
+        row = self.fixture_watch()
+        row["status"] = "data-deficient"
+        row["service"] = {"state": "paused", "since": "2026-13"}
+        row["footprint"]["vintage"] = 2024
+        row["audit"]["planet_share"]["basis"] = "Native pixel area\nEarth's total area"
+        validator = build_data.Validator()
+        validator.watch(row, "Watch")
+        self.assertEqual(len(validator.errors), 4, validator.errors)
+        for field in ("service.source", "service.since", "footprint.vintage", "planet_share.basis"):
+            self.assertIn(field, "\n".join(validator.errors))
+
+    def test_planned_services_have_neither_a_mask_nor_a_share(self):
+        row = self.fixture_watch()
+        source = "https://fixture.test/programme"
+        row["service"] = {"state": "planned", "source": source}
+        row["footprint"]["fidelity"] = "planned"
+        validator = build_data.Validator()
+        validator.watch(row, "Watch")
+        self.assertIn("planned fidelity and no map, sites or planet share", "\n".join(validator.errors))
+        row["footprint"].update(kind="none", bit=None, source=source)
+        row["audit"]["planet_share"] = None
+        row["audit"]["latest_data"] = None
+        row["status"] = "data-deficient"
+        row["sites"] = None
+        validator = build_data.Validator()
+        validator.watch(row, "Watch")
+        self.assertEqual(validator.errors, [])
+
+    def test_unwatched_requires_fractions_and_monotonicity(self):
+        validator = build_data.Validator(date(2026, 12, 7))
+        validator.unwatched({"year": 2026, "unwatched": {
+            "all": {"earth": 0.4, "land": 0.3, "ocean": 0.5},
+            "data_only": {"earth": 0.2, "land": 0.3, "ocean": 1.2},
+        }})
+        self.assertEqual(len(validator.errors), 2, validator.errors)
+        self.assertIn("cannot be smaller", "\n".join(validator.errors))
+        self.assertIn("expected a number from 0 to 1", "\n".join(validator.errors))
+
     def test_a_public_preview_can_precede_a_rename_handoff(self):
         with tempfile.TemporaryDirectory() as output:
             trial = Path(output)
@@ -170,6 +225,144 @@ class CensusTests(unittest.TestCase):
         watches = yaml.safe_load((ROOT / "data/watches.yaml").read_text())
         expected = sum(1 << watch["footprint"]["bit"] for watch in watches if watch["footprint"]["bit"] is not None)
         self.assertEqual(reduce(operator.or_, grid, 0), expected)
+
+    @unittest.skipUnless(REAL_CENSUS and (REAL_ASSETS / "coverage.u32.gz").exists(),
+                         "real coverage grid is absent or fixture mode is active")
+    def test_registry_unwatched_matches_rebuilt_grid(self):
+        registry, _, errors = build_data.census(ROOT / "data")
+        self.assertEqual(errors, [])
+        summary = registry["coverage"]
+        year = summary["year"]
+        weights = [math.cos(math.radians(90 - (row + 0.5) / 4)) for row in range(720)]
+        grid = array("I")
+        grid.frombytes(gzip.decompress((REAL_ASSETS / "coverage.u32.gz").read_bytes()))
+        if sys.byteorder != "little":
+            grid.byteswap()
+        land = gzip.decompress((REAL_ASSETS / "land.u8.gz").read_bytes())
+        totals = [0.0, 0.0, 0.0]
+        uncovered = [[0.0, 0.0, 0.0] for _ in range(2)]
+        masks = [0, 0]
+        for row in registry["watches"]:
+            fp, service, share = row["footprint"], row["service"], row["audit"]["planet_share"]
+            if row.get("meta") or fp["bit"] is None or fp["kind"] in {"global", "realm"} or (
+                share and share["value"] >= 0.99
+            ):
+                continue
+            if row["launched"] is None or row["launched"] > year or row["ended"] is not None and row["ended"] < year:
+                continue
+            if service["state"] == "paused" and int(service["since"][:4]) <= year:
+                continue
+            masks[0] |= 1 << fp["bit"]
+            if fp["fidelity"] == "data":
+                masks[1] |= 1 << fp["bit"]
+        water = next(watch for watch in registry["watches"] if watch["id"] == "water")
+        self.assertEqual(water["service"]["state"], "paused")
+        self.assertFalse(any(mask & (1 << water["footprint"]["bit"]) for mask in masks))
+        self.assertIsNone(next(w for w in registry["watches"] if w["id"] == "greenhouse-gas")["footprint"]["bit"])
+        for y, weight in enumerate(weights):
+            start = y * 1440
+            row_land = land[start:start + 1440]
+            row_grid = grid[start:start + 1440]
+            total_land = sum(row_land) / 255
+            totals[0] += 1440 * weight
+            totals[1] += total_land * weight
+            totals[2] += (1440 - total_land) * weight
+            for idx, mask in enumerate(masks):
+                empty = [fraction for bits, fraction in zip(row_grid, row_land) if not bits & mask]
+                empty_land = sum(empty) / 255
+                uncovered[idx][0] += len(empty) * weight
+                uncovered[idx][1] += empty_land * weight
+                uncovered[idx][2] += (len(empty) - empty_land) * weight
+        for idx, key in enumerate(("all", "data_only")):
+            for realm, num, den in zip(("earth", "land", "ocean"), uncovered[idx], totals):
+                self.assertAlmostEqual(summary["unwatched"][key][realm], num / den, places=12)
+
+
+class SightingTests(unittest.TestCase):
+    def test_ct_queries_the_reverse_index_for_each_suffix(self):
+        response = subprocess.CompletedProcess(["psql"], 0, "globalfixturewatch.org\n", "")
+        with patch.object(scan_domains.subprocess, "run", return_value=response) as query:
+            domains, size = scan_domains.ct_suffix(date(2026, 12, 7), "org")
+        self.assertEqual(domains, {"globalfixturewatch.org"})
+        self.assertEqual(size, len(response.stdout))
+        sql = query.call_args.args[0][-1]
+        self.assertIn("'gro.hctaw:*'", sql)
+        self.assertIn("DATE '2026-12-07'", sql)
+
+    def test_scan_files_sighting_once_with_ct_or_dns(self):
+        new_domain = "globalfixturewatch.org"
+        seen_domain = "globalexistingwatch.org"
+        for dns_fallback in (False, True):
+            with self.subTest(dns_fallback=dns_fallback), tempfile.TemporaryDirectory() as output:
+                state = Path(output)
+                seen_path = state / "seen.json"
+                status_path = state / "status.json"
+                scan_domains.write_json(seen_path, {seen_domain: "2026-12-01"})
+                ct_result = (set(), "stub timed out") if dns_fallback else (
+                    {new_domain, seen_domain, *scan_domains.CT_CONTROLS}, None
+                )
+                with (
+                    patch.object(scan_domains, "STATE", state),
+                    patch.object(scan_domains, "fixed_names", return_value=[new_domain, seen_domain]),
+                    patch.object(scan_domains, "from_ct", return_value=ct_result),
+                    patch.object(scan_domains, "dns_query", return_value={"Status": 0, "Answer": [{"type": 1}]}) as dns,
+                    patch.object(scan_domains, "github_issues", return_value=[]) as issues,
+                    patch.object(scan_domains, "page_info", return_value=("200", "Fixture Watch")) as page_info,
+                    patch.object(scan_domains, "gh", side_effect=['[{"name":"sighting"}]', "issue"]) as github,
+                    redirect_stdout(StringIO()) as output_log,
+                ):
+                    # The known CT controls were seen before this run.
+                    seen = scan_domains.read_json(seen_path, {})
+                    seen.update({domain: "2026-12-01" for domain in scan_domains.CT_CONTROLS})
+                    scan_domains.write_json(seen_path, seen)
+                    scan_domains.main([])
+                    status = scan_domains.read_json(status_path, {})
+                    self.assertTrue(status["ok"])
+                    self.assertEqual(status["new_count"], 1)
+                    self.assertEqual(status["open_sightings"], 1)
+                    self.assertIsNotNone(status["last_success"])
+                    self.assertEqual(status["method"], "fixed-noun-doh" if dns_fallback else "crtsh-postgres")
+                    self.assertEqual(status["ct_error"], "stub timed out" if dns_fallback else None)
+                    self.assertEqual(dns.called, dns_fallback)
+                    updated = scan_domains.read_json(seen_path, {})
+                    self.assertEqual(updated[seen_domain], seen[seen_domain])
+                    first_seen = updated[new_domain]
+                    expected_title = f"Sighting: {new_domain}"
+                    expected_body = (f"Domain: `{new_domain}`\nFirst seen (UTC): {first_seen}\n"
+                                     "HTTP status: 200\nPage title\n\n    Fixture Watch\n")
+                    github.assert_called_with(
+                        "issue", "create", "--title", expected_title, "--label", "sighting",
+                        "--body-file", "-", input_text=expected_body,
+                    )
+                    github.reset_mock()
+                    issues.return_value = [{"title": expected_title, "state": "OPEN"}]
+                    scan_domains.main([])
+                    github.assert_not_called()
+                    page_info.assert_called_once_with(new_domain)
+                    self.assertEqual(scan_domains.read_json(seen_path, {}), updated)
+                    self.assertEqual(scan_domains.read_json(status_path, {})["new_count"], 0)
+                    self.assertIn("CT:", output_log.getvalue())
+
+    def test_failed_scan_records_error_and_preserves_last_success(self):
+        with tempfile.TemporaryDirectory() as output:
+            state = Path(output)
+            status_path = state / "status.json"
+            last_success = "2026-12-01T09:00:00+00:00"
+            scan_domains.write_json(status_path, {"last_success": last_success})
+            with (
+                patch.object(scan_domains, "STATE", state),
+                patch.object(scan_domains, "from_ct", return_value=(set(), "stub timed out")),
+                patch.object(scan_domains, "from_dns", side_effect=OSError("stub DoH failure")),
+                patch.object(scan_domains, "gh") as github,
+                redirect_stdout(StringIO()),
+            ):
+                self.assertIsNone(scan_domains.main([]))
+                github.assert_not_called()
+            status = scan_domains.read_json(status_path, {})
+            self.assertFalse(status["ok"])
+            self.assertEqual(status["last_success"], last_success)
+            self.assertEqual(status["ct_error"], "stub timed out")
+            self.assertEqual(status["error"], "stub DoH failure")
 
 
 if __name__ == "__main__":

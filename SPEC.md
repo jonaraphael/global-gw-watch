@@ -23,7 +23,7 @@ Live address: `https://jonaraphael.com/globalwatch/`, served by GitHub Pages.
 | Scope | Environmental subjects only. |
 | Ownership | Personal project, byline Jona Raphael. No SkyTruth branding. |
 | Hosting | GitHub Pages, public address `jonaraphael.com/globalwatch`. |
-| Alerts | In the first release: a daily scan for new `global*watch.*` domains feeds a review queue and a public feed. |
+| Alerts | No visitor sign-up and no public feed (owner decision, 2026-12-07). A daily scan for new `global*watch.*` domains feeds the owner's review queue. |
 | Watches to watch for | In the first release: a section for efforts that fit the pattern in substance and lack the name. |
 | Unclaimed nouns | In the first release, as the last section on the page. |
 | Tracking | No analytics, cookies or third-party requests at runtime. |
@@ -135,7 +135,7 @@ One page. Sections in this order, each with an anchor:
 6. **About** `#about` (section 13).
 7. **Unclaimed** `#unclaimed`: the noun generator (section 12).
 
-Top nav, left to right: wordmark, Map, Registry, To watch for, State, Method, a search field, a "Get alerts" button. The search field filters Watches by name, noun and operator; Enter jumps to the first matching card.
+Top nav, left to right: wordmark, Map, Registry, To watch for, State, Method, a search field. The search field filters Watches by name, noun and operator; Enter jumps to the first matching card.
 
 Wordmark: `GLOBAL * WATCH`, weight 800, with the asterisk in the accent color. In the hero state the asterisk cycles through the registry's nouns ("Global Fishing Watch", "Global Mangrove Watch") and settles back on `*`. `<title>` is `Global * Watch`.
 
@@ -249,6 +249,8 @@ One card per strict entry:
 - **Lineage**: predecessor and successor links.
 - **Actions**: "Visit ↗", "Show on globe", "Copy link".
 
+**Watches over time** opens the registry, above the controls (owner decision, 2026-12-07). It is a step line of alive strict entries by year with a `<details>` data table. Hover, tap or the arrow keys move a crosshair that reads the year, the count and the Watches launched that year. An **Extrapolate** button animates an exponential least-squares fit to the yearly counts and pushes both axes out until the fit reaches the human population (8.3 billion, UN World Population Prospects 2024, 2026 medium variant). The crossing point is annotated "Global Watcher Watch" with its year; a note states the doubling time and the source. Reduced motion skips the animation. "Reset" returns to the observed range.
+
 Controls above the grid: text search; filters for realm, status, form and sensor; sort by name, launch year, planet share or cadence.
 
 Selecting "Show on globe" scrolls to Mission Control with that layer soloed. One entry for Global * Watch itself closes the registry, flagged `meta: true` and left out of every count, chart and layer.
@@ -292,17 +294,16 @@ Candidates stay out of the globe, the density count and every "N Watches" figure
 
 ## 10. State of the Watches
 
-Five charts, drawn as hand-built SVG from `registry.json`. Each has a `<details>` data table beneath it.
+Four charts, drawn from `registry.json`. Each has a `<details>` data table beneath it. Watches over time moved to the top of the registry (8.1).
 
-1. **Watches over time**: cumulative count of alive strict entries by year, as a step line.
-2. **How global**: one bar per Watch, sorted by planet share, each with its value label and domain share.
-3. **Sensor diet**: a dot matrix of Watches against sensor types.
-4. **How watchful**: Watches placed along a cadence axis from near-real-time to one-off.
-5. **Who watches**: operators ranked by number of Watches.
+1. **How global**: one bar per Watch, sorted by planet share, each with its value label and domain share.
+2. **Sensor diet**: a dot matrix of Watches against sensor types.
+3. **How watchful**: Watches placed along a cadence axis from near-real-time to one-off.
+4. **Who watches**: operators ranked by number of Watches.
 
 Charts follow the `dataviz` skill when it is available.
 
-## 11. Alerts, sightings and link health
+## 11. Domain scan, sightings and link health
 
 ### 11.1 Daily scan
 
@@ -319,12 +320,11 @@ The workflow needs `contents: write`, `issues: write` and `actions: write`. Requ
 
 GitHub disables schedules on public repos after 60 days without repository activity. Confirm that the daily bot commit resets that clock.
 
-### 11.2 Review and the public feed
+### 11.2 Review
 
 - A person closes each sighting as `not-a-watch` or adds the effort to `watches.yaml` or `candidates.yaml`.
 - Each confirmed change adds a line to `data/changelog.yaml`.
-- The build turns `changelog.yaml` into an Atom feed at `feed.xml`.
-- "Get alerts" opens a small panel with the feed URL and a link to the repo's `sighting` issues.
+- Visitors do not sign up for alerts, and the site publishes no feed (owner decision, 2026-12-07). `changelog.yaml` stays as the record of census changes.
 - The nav shows "Last scan: <date> · n sightings under review" from `status.json`.
 
 ### 11.3 Report a sighting
@@ -520,12 +520,12 @@ SPEC.md
 data/                 hand-edited YAML, scan state, census log
 pipeline/             Python footprint builder; outputs committed
 public/data/          generated grid, sites, thumbnails, coastlines
-scripts/              build-data, build-feed, scan_domains.py, check_links.py
+scripts/              build-data, scan_domains.py, check_links.py
 src/
   main.tsx  app.tsx  state.ts
   globe/              renderer.ts, shader.frag, overlay.ts, grid.ts, interaction.ts
   ui/                 LayerPanel, ProbeDrawer, TimeBar, Registry, Card,
-                      Candidates, Charts, Method, About, Unclaimed, AlertsPanel
+                      Candidates, Charts, Growth, Method, About, Unclaimed
   data/               types.ts, load.ts, deeplinks.ts
 .github/workflows/    pages.yml, ci.yml, scan.yml, links.yml
 wireframes/index.html
@@ -533,7 +533,7 @@ wireframes/index.html
 
 ### 16.6 Tests
 
-- **Unit (Vitest).** Cell lookup at the grid's edges, the alive mask by year, popcount, every deep-link encoder, feed generation.
+- **Unit (Vitest).** Cell lookup at the grid's edges, the alive mask by year, popcount, every deep-link encoder, the exponential fit.
 - **Data.** Schema validation, unique ids and bits, a source on every displayed fact, every `successor` and `predecessor` resolving.
 - **End to end (Playwright).** Load the page, probe the globe center, toggle a layer, move the time slider, open a registry card. Zero console errors.
 - **CI.** `ci.yml` runs unit and data tests, a typecheck and a build on every pull request.
@@ -577,7 +577,6 @@ At `https://jonaraphael.com/globalwatch/`:
 - `assets/app.js` and `coverage.u32.gz` return 200.
 - A probe link and a `#/watch/<id>` link each restore their state when opened in a new tab.
 - `http://` redirects to `https://`.
-- `feed.xml` parses as Atom.
 
 ### 17.4 One public address
 
@@ -597,7 +596,7 @@ Merging to `main` and pushing to the homepage repo both publish to the public si
 | 3 | Globe core | Density renders, layers toggle, and the probe lists the right Watches at five hand-checked points. |
 | 4 | Time, Watchers, Unwatched, links | The time slider drives globe and probe, every deep link is verified, and URL state round-trips. |
 | 5 | Sections | Registry, Watches to watch for, State of the Watches, Method, About and Unclaimed are complete with real data. |
-| 6 | Alerts | The scan has run on schedule twice, a test sighting issue was opened and closed, and `feed.xml` validates. |
+| 6 | Scan | The scan has run on schedule twice and a test sighting issue was opened and closed. |
 | 7 | Release | Small-screen layout, keyboard path, fallback, budgets and the section 17 checks all pass. |
 
 Milestone 0 comes first so hosting is proven before any feature work.

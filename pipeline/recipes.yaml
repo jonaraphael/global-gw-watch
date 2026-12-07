@@ -42,7 +42,7 @@ pasture:
     - path: pasture-potential-2022.tif
       min_cell_fraction: 0.50
       fraction_divisor: 100
-      probability: true
+      equal_area: true
 dam:
   inputs:
     - path: dam-reservoirs.geojson
@@ -67,10 +67,12 @@ eutrophication:
     - path: etopo-2022-60s.tif
       range: [-200, 0]
 stratospheric-aerosol: {}
-greenhouse-gas: {}
 pollution:
   ocean_only: true
   inputs:
     - path: ne_50m_land.geojson
       coastal_buffer_degrees: 0.25
       max_latitude: 35
+quake:
+  inputs:
+    - path: quake-2026-12.geojson

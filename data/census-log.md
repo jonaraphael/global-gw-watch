@@ -215,3 +215,72 @@ The 2026 grid has 38.63% unwatched Earth surface, 13.83% unwatched land and 48.6
 Single-Watch cells account for 71.49% (438,326/613,127) of covered cells, above the 50% target. Fishing is the sole included layer in 219,418 cells. The permanent-ice proxy is the sole included layer in 108,376 cells. Expanding a footprint into the open ocean or over polar ice would change the monitored subject or the evidence represented.
 
 The read-only link check fetched 176 distinct registry and candidate URLs. It returned 171 HTTP 200 responses, 5 known bot blocks and 0 failures. A concurrent curl pass encountered 14 known bot blocks and a TLS handshake failure for NASA Ozone Watch. The Python checker and web reader both opened the NASA homepage. [NASA](https://ozonewatch.gsfc.nasa.gov/)
+
+## Round 3 review, 7 December 2026
+
+### Census decisions
+
+| Search or check | Decision |
+| --- | --- |
+| `"Global Glacier Watch"`, Glaciers.com home map, watch page and publisher details | The map and watch page use the exact name. Added the strict entry. The map's named markers remain outside the grid because their reuse terms could not be verified. [Home map](https://www.glaciers.com/#global-watch) · [Reports](https://www.glaciers.com/watch) · [Publisher](https://www.glaciers.com/about) |
+| `"Global Quake Watch"`, live map, repository metadata and app source | Added the exact-name earthquake map, first documented on 16 July 2025. The app reads the USGS summary feed. The grid uses 2,086 epicentres from the 1–6 December 2026 USGS catalogue query, setting 753 cells. [Live map](https://globalquakewatch.netlify.app/) · [Repository metadata](https://api.github.com/repos/saachipongde/global-quake-watch) · [App source](https://github.com/saachipongde/global-quake-watch/blob/2438467506d2649cf7c0a1a5566ee181aa8d2c40/src/App.js) · [USGS query](https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2026-12-01&endtime=2026-12-07&eventtype=earthquake) |
+| `"Global Flood Watch" RiverData`, publisher history and live event feed | The page's heading gives the exact name. Terra 2100 Foundation dates the feature to 13 August 2026. The GDACS service is separate from Sentinel Asia's 2010 satellite-mapping effort. Added a separate strict entry without a grid footprint. [RiverData map](https://riverdata.org/en?section=floods) · [Launch notes](https://riverdata.org/en?section=about) · [Live events](https://riverdata.org/api/flood-events) · [Sentinel Asia proceedings](https://www.isprs.org/proceedings/xxxviii/part8/pdf/jts35_20100301164014.pdf#page=3) |
+| `"FreshWater Watch" Earthwatch` and `"CoralWatch"` | Added both Watch-branded projects under rule (b). Earthwatch publishes a global map of community water tests. CoralWatch publishes colour-chart observations. These took the candidate slots of the US-only tap-water viewer and the Allen Coral Atlas. The atlas remains a global monitoring project under rule (a). [FreshWater Watch](https://earthwatch.org.uk/freshwater/) · [CoralWatch](https://coralwatch.org/about/) · [Tap-water viewer](https://www.globalwaterwatch.com/) · [Allen Coral Atlas](https://allencoralatlas.org/) |
+| `"Global Lake Watch" UNEP`, both hostnames, EGU records and Wayback availability | UNEP and UNEP-DHI operate the `.com` platform. The May 2025 capture is titled Cascade, the July 2025 capture shows a default server page, and the February 2026 capture has the exact Watch title. Used 2026 as its first verified named year. The `.org` effort is documented in the 2017 EGU abstract and 2020 technical notes. Credited the Balaton Limnological Institute research team on the 2017 entry. [UNEP](https://www.unep.org/en/who-we-are/data-hubs) · [May 2025](https://web.archive.org/web/20250518003150/https://www.globallakewatch.com/) · [July 2025](https://web.archive.org/web/20250711124901/http://globallakewatch.com/) · [February 2026](https://web.archive.org/web/20260213102936/https://www.globallakewatch.com/) · [EGU](https://meetingorganizer.copernicus.org/EGU2017/EGU2017-18950.pdf) · [Technical notes](https://sentinel-hub.github.io/custom-scripts/sentinel-2/ulyssys_water_quality_viewer/doc/Ulyssys_Water_Quality_Viewer_supplementary_preprint.pdf#page=3) |
+
+### Data and status checks
+
+- Deltares confirmed the November 2026 pause and September archive. The old API returned HTTP 503. Near-real-time describes the former operating cadence. September 2026 falls short of the Dormant threshold in SPEC 8.3. WMO describes the Greenhouse Gas monthly flux products as planned, so the coverage bit and scope gauge were removed. [Deltares notice](https://www.globalwaterwatch.earth/) · [Water archive](https://zenodo.org/records/22658942) · [WMO overview](https://g3w.wmo.int/site/global-greenhouse-gas-watch-g3w/g3w-overview) · [WMO implementation](https://g3w.wmo.int/site/global-greenhouse-gas-watch-g3w?page=1)
+- Funding records confirmed Google.org on Water and Wetland and CORDAP on Pollution. [WRI](https://www.wri.org/initiatives/global-water-watch) · [Wetland funding](https://www.globalwetlandwatch.org/partners-and-funding/) · [CORDAP grant](https://cordap.org/projects/clean-reefs-a-pollution-mapping-and-assessment-tool/)
+- Dam's published October 2024 paper records 7,420 km³ in version 1 and extrapolates 8,110 km³ across reservoirs above 0.1 ha. The ratio is 91.49%. The operator describes periodic updates. The October release is the latest verified release of the mapped inventory and qualifies as Dormant. The portal's reservoir-outline area remains the source for the separate planet-area share. [Paper, Table 3 and extrapolation](https://doi.org/10.1038/s41597-024-03752-9) · [Database portal](https://www.globaldamwatch.org/database)
+- The Barn Swallow check found an observation on 13 November 2026 while the redistributable CC0 snapshot ends in March. The Sand README describes daily collectors for some countries and a manually rebuilt literature collection. The public repository lists no reuse license. [Barn Swallow observations](https://api.inaturalist.org/v1/observations?project_id=global-barn-swallow-nest-watch&order_by=observed_on&order=desc&per_page=2) · [Sand archive](https://github.com/sadiulchyon/global-sand-watch#readme) · [Repository metadata](https://api.github.com/repos/sadiulchyon/global-sand-watch)
+- Microsoft and Planet announced twice-yearly Renewables updates. The verified public release covers observations through June 2024. DLR documents a Seagrass demonstration through March 2021. The Eutrophication presentation verifies a 2024 endpoint for the illustrated annual series. The OceanSITES data page documents the broader network's data flow. The dated observation endpoint for the named mooring initiative remains unverified. Auburn's project site verifies its lead operator and monitoring methods. A dated shared observation series remains unverified. SAEON documents its weekly Renosterveld alerts. A current retrievable observation series remains unverified. [Microsoft](https://news.microsoft.com/source/2022/09/22/microsoft-planet-and-the-nature-conservancy-launch-the-global-renewables-watch/) · [DLR](https://meetingorganizer.copernicus.org/EGU23/EGU23-12753.html) · [Eutrophication presentation](https://unstats.un.org/sdgs/files/meetings/iaeg-sdgs-meeting-16/6b_4_Global-Eutrophication-Watch.pdf) · [OceanSITES](https://ocean-sites.org/index.php/data/) · [Auburn](https://aaes.auburn.edu/globalwaterwatch/) · [SAEON](https://overbergrenosterveld.org.za/saeon-fynbos-node-launches-the-global-overberg-renosterveld-watch-application/)
+- The census moved from 29 to 32 strict Watches, 21 to 20 candidates and 17 to 14 data-deficient Watches. Seven exclusions remain. The grid has 19 populated bits and two blanket footprints. Water keeps its historical bit. The 2026 data-only land figure rises after removing Water from that year's active set.
+
+### Coverage verification
+
+| Year 2026 grid | Earth | Land | Ocean |
+| --- | ---: | ---: | ---: |
+| Round 2, all | 38.63% | 13.83% | 48.64% |
+| Round 3, all | 38.74% | 14.23% | 48.63% |
+| Round 2, data only | 56.07% | 63.99% | 52.88% |
+| Round 3, data only | 56.65% | 66.03% | 52.87% |
+
+The native raster area for Pasture is 30,235,451 km² at a score of at least 50%, or 5.9277% of Earth, compared with 5.1834% over the display grid. The quarter-degree display mask uses the same mean-score rule as before. The Wetland planet share now describes the native GLWD proxy under its 10% rule. The Watch's 10 m observations are a separate source. The five Wetland point checks passed. [Pasture source](https://zenodo.org/records/14933679) · [GLWD method](https://doi.org/10.5194/essd-17-2277-2025) · [Wetland Watch dataset](https://developers.google.com/earth-engine/datasets/catalog/projects_global-wetland-watch_assets_results_annual_v1)
+
+### Certificate search
+
+The HTTPS queries `q=%25watch.<tld>&output=json&exclude=expired` returned 138 bytes of unsupported-pattern HTML for all ten suffixes. The timings in order for `.org`, `.earth`, `.io`, `.com`, `.net`, `.global`, `.world`, `.eco`, `.info` and `.app` were 13.08, 0.37, 1.37, 0.88, 0.37, 20.42, 3.81, 1.24, 1.04 and 41.05 seconds. The anchored `%.watch.org` request returned 671 bytes for the separate `watch.org` domain. The broad `global:* | gro.hctaw:*` database pass and the fixed-noun full-text batch reached their query limits. Merklemap's documented search API returned HTTP 401 in 0.44–0.53 seconds. CRTLog returned empty results for `global*watch.org`, `global%watch.org`, `global*watch.*`, `watch.org`, `*watch.org` and the exact Wetland control in 0.33–1.22 seconds. [crt.sh parser](https://github.com/crtsh/certwatch_db/blob/master/fnc/web_apis.fnc) · [Merklemap API](https://www.merklemap.com/documentation/search) · [CRTLog API](https://crtlog.com/docs)
+
+The scanner's `--ct-only` mode ran the indexed reverse-name search against crt.sh's read-only guest database. The query matches one reversed TLD and the suffix `watch`, limits the certificate expiry partitions, and extracts the registrable domain from names that match `global[a-z0-9-]*watch`. Some apex-only certificates fall outside this reverse-name index. The exact-name Cert Spotter control checks certificate records for known domains missing from the indexed response. [Cert Spotter API](https://sslmate.com/help/reference/ct_search_api_v1)
+
+| TLD | Matching domains | Output bytes | Seconds |
+| --- | ---: | ---: | ---: |
+| org | 38 | 859 | 9.72 |
+| earth | 1 | 23 | 6.36 |
+| io | 2 | 37 | 16.87 |
+| com | Query timeout | 0 | 39.50 |
+| net | 14 | 303 | 23.70 |
+| global | 0 | 0 | 5.37 |
+| world | 2 | 42 | 7.78 |
+| eco | 0 | 0 | 13.43 |
+| info | 8 | 168 | 12.99 |
+| app | 1 | 19 | 8.56 |
+
+The total was 67 domains in 144.51 seconds including the control lookup. The indexed results contained `globalfishingwatch.org` and `globalmangrovewatch.org`. The extra Cert Spotter query returned `globalwetlandwatch.org` in 0.22 seconds. The standalone Cert Spotter controls also returned certificate records for all three domains. The `.com` timeout activates the fixed-noun DNS fallback in a normal run, which preserves the certificate matches. A network-free test verified issue content, seen-state updates, duplicate handling and failure status. The live probe submitted no sightings. [Cert Spotter Wetland control](https://api.certspotter.com/v1/issuances?domain=globalwetlandwatch.org&include_subdomains=true&expand=dns_names)
+
+
+### Certificate-search triage
+
+The first dry run with a working certificate search, on 2026-12-07, listed 44 domains absent from `data/scan/seen.json`. crt.sh's guest database rejected TLS connections with “no username supplied” and accepted plain ones, so the scanner connects with `sslmode=disable`; the queries are read-only. Thirty-seven domains were reviewed by name, title and redirect target and added to `seen.json`:
+
+| Domains | Evidence | Decision |
+| --- | --- | --- |
+| globalmpawatch.org, globalmpawatch.net | Redirects to globalfishingwatch.org. | Alias of Global Fishing Watch |
+| globalbioenergywatch.org | Title “Global Bioenergy Watch | Worldwide Biofuel Policy Tracker”; tracks biofuel mandates and fuel markets. | Not a Watch: fuel policy and markets |
+| globalwatch.org, globalwatch.net, globalwatch.io, globalwatch.info, globalwatch.world, global-watch.info, globalxwatch.info | No noun between “global” and “watch”. globalwatch.world is titled “Iran Ultimatum Countdown”. | Not a Watch name |
+| globalaiwatch.org, globalcorpwatch.org, globalfundwatch.org, globalfundwatch.info, global-capital-watch.info, globalmarketwatch.net, globalmarketwatch.info, globalmacrowatch.org, globalmacrowatch.net | Artificial intelligence, corporate, finance and market subjects. globalcorpwatch.org is a household-goods shop. | Out of scope |
+| globalgovernancewatch.org, globalgovernancewatch.net, globalpolicywatch.org, globalpublicpolicywatch.org, globaljudicialwatch.org, globaltransparencywatch.org, globalinformationsocietywatch.org, globaltradeacademicwatch.org, globalgatewaywatch.org, globalsouthwatch.org, globalnewswatch.org | Governance, law, policy, trade and news subjects. globalsouthwatch.org is a news magazine. | Out of scope |
+| globalhealthwatch.org, globalheartwatch.org, globalsafetywatch.org, globalscamwatch.org, globalistwatch.org, globaliswatch.org, globalsitewatch.net | Health spending, cardiac-arrest awareness, a password-protected site, scam reports, a gambling page and two pages without content. | Out of scope |
+
+Seven environmental-sounding domains did not resolve to readable pages on 2026-12-07 and stay out of `seen.json`, so the next scan files them as sightings: globalwaterpollutionwatch.org, globalwaterpollutionwatch.net, globaljetwatch.org, globaljetwatch.net, globalskywatch.net, globalskywatch.app, globalmbwatch.org. They returned HTTP 403, 503 or an empty page.

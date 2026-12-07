@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Validate the hand-edited census and build the registry and Atom feed."""
+"""Validate the hand-edited census and build the registry."""
 import argparse
 from calendar import monthrange
-import importlib.util
 import json
 import os
 import re
@@ -26,6 +25,8 @@ SENSORS = "ais sar optical thermal lidar in-situ reports models".split()
 CADENCES = "near-real-time weekly monthly annual irregular one-off".split()
 FOOTPRINTS = "global realm polygons raster points countries none".split()
 CHANGE_TYPES = "added renamed status removed candidate-added".split()
+DEFAULT_SERVICE = {"state": "operating", "since": None, "note": None, "source": None}
+MONTH = re.compile(r"[1-9]\d{3}-(?:0[1-9]|1[0-2])")
 
 
 class CensusLoader(yaml.SafeLoader):
@@ -154,7 +155,7 @@ class Validator:
         required = ("id name noun realm form status status_checked launched ended predecessor successor "
                     "operators links problem summary tagline sensors cadence audit access footprint sites deeplink "
                     "not_here sources").split()
-        row = self.obj(value, path, required, ("meta", "launched_on"))
+        row = self.obj(value, path, required, ("meta", "launched_on", "service"))
         slug, name, noun = (row.get(key) for key in ("id", "name", "noun"))
         self.require(isinstance(slug, str) and SLUG.fullmatch(slug), path + ".id", "expected a stable slug")
         match = NAME.fullmatch(name) if isinstance(name, str) else None
@@ -197,6 +198,25 @@ class Validator:
         if row.get("status") == "renamed":
             self.require(row.get("successor") is not None and row.get("ended") is not None, path + ".status",
                          "renamed entries require an end year and successor")
+        service_path = path + ".service"
+        service = self.obj(row.get("service", {}), service_path, (), DEFAULT_SERVICE)
+        service = {**DEFAULT_SERVICE, **service}
+        row["service"] = service
+        self.enum(service["state"], ["operating", "paused", "planned"], service_path + ".state")
+        if service["state"] != "operating":
+            self.require(row.get("status") != "extant", path + ".status",
+                         "extant requires operating service")
+        since = service["since"]
+        if since is not None or service["state"] == "paused":
+            if self.require(isinstance(since, str) and MONTH.fullmatch(since), service_path + ".since",
+                            "expected YYYY-MM"):
+                self.require(since <= self.build_date.strftime("%Y-%m")
+                             and (type(launch_year) is not int or int(since[:4]) >= launch_year),
+                             service_path + ".since", "must fall between launch and the build month")
+        if service["note"] is not None:
+            self.text(service["note"], service_path + ".note")
+        if service["state"] != "operating" or any(service[key] is not None for key in ("since", "note", "source")):
+            self.url(service["source"], service_path + ".source")
         self.operators(row.get("operators"), path + ".operators", deficient)
         links = self.obj(row.get("links"), path + ".links", ("site", "map", "data", "api", "wayback"))
         self.require(bool(links.get("site") or links.get("wayback")), path + ".links", "requires a site or archive")
@@ -206,7 +226,7 @@ class Validator:
             if links.get(key) is not None:
                 self.url(links[key], f"{path}.links.{key}")
         for key, word_limit, sentence_limit in (("problem", 30, 1), ("summary", 60, 3), ("not_here", None, None)):
-            if row.get(key) is not None or not deficient:
+            if row.get(key) is not None or (not deficient and key != "not_here"):
                 self.text(row.get(key), f"{path}.{key}", word_limit, sentence_limit)
         if row.get("tagline") is not None:
             tagline = self.obj(row["tagline"], path + ".tagline", ("text", "source"))
@@ -224,9 +244,14 @@ class Validator:
         for key, fields in (("planet_share", ("value", "method", "source")), ("domain_share", ("value", "of", "source"))):
             if audit.get(key) is not None:
                 share_path = f"{path}.audit.{key}"
-                share = self.obj(audit[key], share_path, fields)
+                share = self.obj(audit[key], share_path, fields, ("basis",))
                 self.number(share.get("value"), 0, 1, share_path + ".value")
                 self.url(share.get("source"), share_path + ".source")
+                basis = share.setdefault("basis", None)
+                if basis is not None:
+                    self.text(basis, share_path + ".basis", words=45)
+                    self.require(isinstance(basis, str) and len(basis.splitlines()) == 1,
+                                 share_path + ".basis", "expected a single line")
                 if key == "planet_share":
                     self.enum(share.get("method"), ["computed", "published"], share_path + ".method")
                 else:
@@ -242,7 +267,7 @@ class Validator:
             self.text(audit["resolution"], path + ".audit.resolution")
         latest = audit.get("latest_data")
         if latest is not None:
-            valid_month = isinstance(latest, str) and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", latest)
+            valid_month = isinstance(latest, str) and MONTH.fullmatch(latest)
             self.require(valid_month or valid_date(latest) or (str(latest).isdigit() and 1 <= int(latest) <= self.build_date.year),
                          path + ".audit.latest_data", "expected a year, YYYY-MM or YYYY-MM-DD")
         self.date(audit.get("checked"), path + ".audit.checked")
@@ -255,9 +280,11 @@ class Validator:
             self.text(access["license"], path + ".access.license")
 
         footprint = self.obj(row.get("footprint"), path + ".footprint",
-                             ("kind", "bit", "fidelity", "source", "license", "retrieved", "note"))
+                             ("kind", "bit", "source", "license", "retrieved", "note"), ("fidelity", "vintage"))
         self.enum(footprint.get("kind"), FOOTPRINTS, path + ".footprint.kind")
         mapped = footprint.get("kind") != "none"
+        fidelity = footprint.setdefault("fidelity", "data" if mapped else None)
+        vintage = footprint.setdefault("vintage", None)
         if mapped:
             self.require(type(footprint.get("bit")) is int and 0 <= footprint["bit"] <= 31,
                          path + ".footprint.bit", "expected a bit from 0 to 31")
@@ -271,9 +298,17 @@ class Validator:
             for key, validate in (("source", self.url), ("license", self.text), ("retrieved", self.date)):
                 if footprint.get(key) is not None:
                     validate(footprint[key], f"{path}.footprint.{key}")
-        if mapped or footprint.get("fidelity") is not None:
-            self.enum(footprint.get("fidelity"), ["data", "proxy"], path + ".footprint.fidelity")
-        if footprint.get("note") is not None or footprint.get("fidelity") == "proxy":
+        if mapped or fidelity is not None:
+            self.enum(fidelity, ["data", "proxy", "planned"], path + ".footprint.fidelity")
+        if service["state"] == "planned" or fidelity == "planned":
+            self.require(service["state"] == "planned" and fidelity == "planned" and not mapped
+                         and row.get("sites") is None and audit.get("planet_share") is None,
+                         path + ".footprint", "planned services require planned fidelity and no map, sites or planet share")
+            self.url(footprint.get("source"), path + ".footprint.source")
+        if vintage is not None:
+            self.text(vintage, path + ".footprint.vintage", words=12)
+            self.url(footprint.get("source"), path + ".footprint.source")
+        if footprint.get("note") is not None or fidelity == "proxy":
             self.text(footprint.get("note"), path + ".footprint.note")
 
         if row.get("sites") is not None:
@@ -298,8 +333,11 @@ class Validator:
         supported = self.sources(row.get("sources"), path + ".sources")
         unverified = []
         required_facts = ("name", "realm", "form", "status", "launched", "operators", "problem",
-                          "summary", "sensors", "cadence", "not_here")
-        for field in (*required_facts, "launched_on", "ended", "access", "predecessor", "successor"):
+                          "summary", "sensors", "cadence")
+        if mapped:
+            required_facts += ("not_here",)
+        checked_facts = ("not_here",) if not mapped else ()
+        for field in (*required_facts, *checked_facts, "launched_on", "ended", "access", "predecessor", "successor"):
             field_value = row.get(field)
             present = field_value is not None and field_value != [] and field_value != {}
             if field == "access":
@@ -321,7 +359,7 @@ class Validator:
             if unverified:
                 self.require(deficient, path + ".status", "unverified displayed fields require data-deficient: "
                              + ", ".join(unverified))
-            else:
+            elif service["state"] != "paused":
                 self.require(not deficient, path + ".status", "data-deficient requires at least one unverified displayed field")
         return row
 
@@ -346,6 +384,24 @@ class Validator:
         for field in ("name", "operators", "realm", "scope", "summary", "why"):
             self.coverage(field, supported, f"{path}.{field}", ("rule",) if field == "why" else ())
         return row
+
+    def unwatched(self, value):
+        path = "coverage.json"
+        summary = self.obj(value, path, ("year", "unwatched"))
+        self.year(summary.get("year"), path + ".year")
+        shares = self.obj(summary.get("unwatched"), path + ".unwatched", ("all", "data_only"))
+        for kind in ("all", "data_only"):
+            group_path = f"{path}.unwatched.{kind}"
+            group = self.obj(shares.get(kind), group_path, ("earth", "land", "ocean"))
+            for realm in ("earth", "land", "ocean"):
+                self.number(group.get(realm), 0, 1, f"{group_path}.{realm}")
+        for realm in ("earth", "land", "ocean"):
+            all_share, data_share = (shares.get(kind, {}).get(realm) if isinstance(shares.get(kind), dict)
+                                     else None for kind in ("all", "data_only"))
+            if type(all_share) in (int, float) and type(data_share) in (int, float):
+                self.require(data_share >= all_share, f"{path}.unwatched.data_only.{realm}",
+                             "cannot be smaller than the all-footprints share")
+        return summary
 
 
 FACT_ALIASES = {
@@ -466,7 +522,7 @@ def census(data, build_date=None):
         nouns = []
     scan = validator.obj(read_json(data, "scan/status.json", validator), "scan/status.json",
                          ("last_run", "ok", "new_count", "open_sightings"),
-                         ("last_success", "method", "dns_names", "dns_errors"))
+                         ("last_success", "method", "dns_names", "dns_errors", "ct_domains", "ct_error", "error"))
     for key in ("last_run", "last_success"):
         if scan.get(key) is not None:
             try:
@@ -476,7 +532,10 @@ def census(data, build_date=None):
     if "method" in scan:
         validator.text(scan["method"], "scan/status.json.method")
     validator.require(type(scan.get("ok")) is bool, "scan/status.json.ok", "expected a boolean")
-    for key in ("new_count", "open_sightings", *(key for key in ("dns_names", "dns_errors") if key in scan)):
+    for key in ("ct_error", "error"):
+        if scan.get(key) is not None:
+            validator.text(scan[key], f"scan/status.json.{key}")
+    for key in ("new_count", "open_sightings", *(key for key in ("dns_names", "dns_errors", "ct_domains") if key in scan)):
         validator.require(type(scan.get(key)) is int and scan[key] >= 0,
                           f"scan/status.json.{key}", "expected a non-negative integer")
     seen = read_json(data, "scan/seen.json", validator)
@@ -485,6 +544,8 @@ def census(data, build_date=None):
             validator.require(bool(re.fullmatch(r"(?:[a-z0-9]+(?:-[a-z0-9]+)*\.)+[a-z]{2,63}", domain)),
                               f"scan/seen.json.{domain}", "expected a domain name")
             validator.date(first_seen, f"scan/seen.json.{domain}")
+    coverage = (validator.unwatched(read_json(data, "coverage.json", validator))
+                if (data / "coverage.json").is_file() else None)
     if validator.errors:
         return None, None, validator.errors
 
@@ -507,6 +568,8 @@ def census(data, build_date=None):
         "nouns": list(available.values()),
         "scan": scan,
     }
+    if coverage:
+        registry["coverage"] = coverage
     return registry, changes, []
 
 
@@ -537,16 +600,10 @@ def claimed_nouns(watches, candidates, excluded, seen):
     return used
 
 
-def write_output(registry, changes, output):
-    spec = importlib.util.spec_from_file_location("build_feed", ROOT / "scripts/build-feed.py")
-    feed = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(feed)
-    names = {row["id"]: ("registry", row["name"]) for row in registry["watches"]}
-    names.update({row["id"]: ("candidates", row["name"]) for row in registry["candidates"]})
+def write_output(registry, output):
     (output / "data").mkdir(parents=True, exist_ok=True)
     (output / "data/registry.json").write_text(json.dumps(registry, ensure_ascii=False, separators=(",", ":")) + "\n",
                                                encoding="utf-8")
-    (output / "feed.xml").write_bytes(feed.atom(changes, names))
 
 
 def stage_assets(source, output):
@@ -555,7 +612,7 @@ def stage_assets(source, output):
     output.mkdir()
     if source.exists():
         shutil.copytree(source, output, dirs_exist_ok=True,
-                        ignore=shutil.ignore_patterns("registry.json", "feed.xml"))
+                        ignore=shutil.ignore_patterns("registry.json"))
     atlas = ROOT / "node_modules/world-atlas"
     target = output / "data"
     target.mkdir(exist_ok=True)
@@ -586,16 +643,17 @@ def main():
         if args.stage and missing:
             print(f"Missing coverage files in {assets / 'data'}: {', '.join(missing)}.", file=sys.stderr)
             return 1
-        registry["coverage"] = not missing
+        if missing or "coverage" not in registry:
+            registry["coverage"] = not missing
         if fixtures:
             registry["fixture"] = True
         output = ROOT / (".generated" if args.stage else "public")
         if args.stage:
             stage_assets(assets, output)
-        write_output(registry, changes, output)
+        write_output(registry, output)
     print(f"Validated {sum(not row.get('meta') for row in registry['watches'])} Watches, "
           f"{len(registry['candidates'])} candidates, {len(registry['excluded'])} exclusions, "
-          f"{len(changes)} feed entries ({'fixtures' if fixtures else 'census'}).")
+          f"{len(changes)} changelog entries ({'fixtures' if fixtures else 'census'}).")
     return 0
 
 

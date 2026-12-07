@@ -1,6 +1,6 @@
 import { computed, signal } from '@preact/signals';
-import type { Position, RegistryData, Watch } from './data/types';
-import { aliveMask, clamp, isAlive, isBlanket, isWholeRealm, maskOf, observationStart, watchBit, wrap } from './globe/grid';
+import { watchLabels, type Position, type RegistryData, type Watch } from './data/types';
+import { aliveMask, clamp, isAlive, isBlanket, isWholeRealm, maskOf, pauseYear, watchBit, wrap } from './globe/grid';
 
 export const CURRENT_YEAR = new Date().getUTCFullYear();
 export const DEFAULT_CENTER: Position = [106.7, 10.2];
@@ -27,7 +27,7 @@ export function viewHash(view: View): string {
   if (view.unwatched) query.set('m', 'unwatched');
   if (view.blankets) query.set('b', '1');
   if (view.watchers) query.set('w', '1');
-  if (view.probe) query.set('p', view.probe.map((coord) => coord.toFixed(4)).join(','));
+  if (view.probe) query.set('p', view.probe.join(','));
   if (view.selected) query.set('s', view.selected);
   return '#/map?' + query.toString();
 }
@@ -57,8 +57,9 @@ export function parseView(hash: string, defaults: View, earliest: number, all: n
 
 export function createState(registry: RegistryData) {
   const watches = registry.watches.filter((watch) => !watch.meta);
+  const labelFor = watchLabels(watches);
   const available = maskOf(watches);
-  const earliest = Math.min(CURRENT_YEAR, ...watches.map((watch) => observationStart(watch) ?? CURRENT_YEAR));
+  const earliest = Math.min(CURRENT_YEAR, ...watches.map((watch) => watch.launched ?? CURRENT_YEAR));
   const defaults: View = {
     center: DEFAULT_CENTER, zoom: 1, year: CURRENT_YEAR, enabled: available,
     unwatched: false, blankets: false, watchers: false, probe: null, selected: null,
@@ -73,10 +74,9 @@ export function createState(registry: RegistryData) {
   const locateSolo = signal<{ watch: Watch; save: boolean } | null>(null);
   const alive = computed(() => watches.filter((watch) => isAlive(watch, view.value.year)));
   const blankets = watches.filter(isBlanket);
-  const wholeRealm = computed(() => alive.value.filter(isWholeRealm));
-  const unwatchedMask = computed(() => maskOf(alive.value.filter((watch) => (
-    !isWholeRealm(watch) && (view.value.blankets || !isBlanket(watch))
-  ))));
+  const unwatchedWatches = computed(() => alive.value.filter((watch) =>
+    watchBit(watch) && !isWholeRealm(watch) && (view.value.blankets || !isBlanket(watch))));
+  const unwatchedMask = computed(() => maskOf(unwatchedWatches.value));
   const soloLayer = computed(() => watches.find((watch) => watch.id === view.value.selected &&
     watchBit(watch) !== 0 && watchBit(watch) === view.value.enabled));
   const referenceWatch = computed(() => {
@@ -123,9 +123,10 @@ export function createState(registry: RegistryData) {
   };
   const solo = (watch: Watch, save = true) => {
     const current = view.peek();
-    const start = observationStart(watch);
-    const year = start == null ? CURRENT_YEAR : isAlive(watch, current.year) ? current.year
-      : clamp(current.year, start, Math.max(start, (watch.ended ?? CURRENT_YEAR + 1) - 1));
+    const start = watch.launched;
+    const pause = pauseYear(watch);
+    const last = Math.min(watch.ended ?? CURRENT_YEAR, pause == null ? CURRENT_YEAR : pause - 1);
+    const year = start == null ? CURRENT_YEAR : clamp(current.year, start, Math.max(start, last));
     const bit = watchBit(watch);
     update({ enabled: bit || current.enabled, unwatched: bit ? false : current.unwatched, selected: watch.id, year }, save);
     if (bit) locateSolo.value = { watch, save };
@@ -157,7 +158,7 @@ export function createState(registry: RegistryData) {
       if (watch) goToCard(watch.id, false);
     }
   };
-  return { watches, available, earliest, view, alive, blankets, wholeRealm, unwatchedMask, densityMask, single, referenceWatch, preview,
+  return { watches, labelFor, available, earliest, view, alive, blankets, unwatchedWatches, unwatchedMask, densityMask, single, referenceWatch, preview,
     sheet, sheetExpanded, requestedCard, locateSolo, interacted, update, sync, restore, goToCard, showOnMap, selectProbe, solo, shared };
 }
 

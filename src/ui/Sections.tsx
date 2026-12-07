@@ -1,10 +1,9 @@
 import { useState } from 'preact/hooks';
-import { asset, dataAsset } from '../data/load';
+import { dataAsset } from '../data/load';
 import { statusNames, type RegistryData, type Watch } from '../data/types';
-import { CopyLink, Out, SectionHeading, Wordmark } from './common';
+import { Out, SectionHeading, Wordmark } from './common';
 
 const REPO = 'https://github.com/jonaraphael/global-gw-watch';
-const SIGHTINGS = REPO + '/issues?q=is%3Aissue%20state%3Aopen%20label%3Asighting';
 const REPORT = REPO + '/issues/new?template=sighting.yml';
 
 export function ReportLink() {
@@ -17,26 +16,6 @@ export function ScanLine({ scan }: { scan: RegistryData['scan'] }) {
   return <span class="scan-line">Last successful scan {lastSuccess
     ? <time dateTime={lastSuccess}>{lastSuccess.slice(0, 10)}</time> : 'pending'}
     {' · '}{count} {count === 1 ? 'sighting' : 'sightings'} under review</span>;
-}
-
-export function AlertsPanel({ scan }: { scan: RegistryData['scan'] }) {
-  return <details class="alerts">
-    <summary class="button primary">Get alerts</summary>
-    <div class="alerts-panel">
-      <h2>Get alerts</h2>
-      <p>The Atom feed lists confirmed changes. Sightings under review appear in the issue queue.</p>
-      <ScanLine scan={scan} />
-      {scan.method && <p class="scan-method">{scan.method === 'fixed-noun-doh'
-        ? 'The scan uses DNS over HTTPS with a fixed noun list.' : `Scan method ${scan.method}`}</p>}
-      {scan.last_run && !scan.ok && <p>The latest run on <time dateTime={scan.last_run}>{scan.last_run.slice(0, 10)}</time> failed.</p>}
-      <div class="alert-links">
-        <a href={asset('feed.xml')}>Atom feed →</a>
-        <CopyLink url={() => new URL(asset('feed.xml'), location.href).href} />
-        <Out href={SIGHTINGS}>Sightings under review ↗</Out>
-        <ReportLink />
-      </div>
-    </div>
-  </details>;
 }
 
 const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -106,9 +85,9 @@ export function Method({ registry, watches }: { registry: RegistryData; watches:
       <dl class="method-status">{Object.entries(statusNames).map(([key, label]) =>
         <div key={key}><dt>{label}</dt><dd>{statusRules[key as keyof typeof statusRules]}</dd></div>)}</dl>
       <h3>Daily scan</h3>
-      <p>The scan builds domain names from a fixed noun list and ten suffixes, then checks them for address records using
-        DNS over HTTPS. It retries failed lookups once. A run succeeds when at most 1% of lookups fail. Newly seen domains
-        with address records enter the sighting queue for review. Confirmed changes appear in the Atom feed.</p>
+      <p>The scan searches certificate-transparency logs for names of the form global…watch under ten suffixes, then builds
+        domain names from a fixed noun list and checks them for address records using DNS over HTTPS. It retries failed
+        lookups once. A run succeeds when at most 1% of lookups fail. Newly seen domains enter the sighting queue for review.</p>
       <p>Census research and visitor sightings can find efforts outside the noun list or hosted under other domains.</p>
       <h3>Limitations</h3>
       <p>Cells are 0.25°, about 28 km at the equator. A covered cell can include places outside the original footprint.
@@ -166,6 +145,6 @@ export function Unclaimed({ registry }: { registry: RegistryData }) {
 
 export function Footer() {
   return <footer class="footer"><a href="#map"><Wordmark /></a>
-    <div><ReportLink /><Out href={REPO}>Source on GitHub ↗</Out><a href={asset('feed.xml')}>Atom feed</a></div>
+    <div><ReportLink /><Out href={REPO}>Source on GitHub ↗</Out></div>
   </footer>;
 }

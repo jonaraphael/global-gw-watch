@@ -1,10 +1,11 @@
-import type { Position, Watch } from '../data/types';
+import type { Position, UnwatchedShares, Watch } from '../data/types';
 
 export const WIDTH = 1440;
 export const HEIGHT = 720;
 export const CELLS = WIDTH * HEIGHT;
 export const STEP = 0.25;
-export const RAMP = ['#6891e1', '#7da6ee', '#92b8f8', '#a9c9ff', '#c0daff', '#e4edff'];
+// Watches per cell, 1 to 6+: viridis 0.35 to 1.0. Lightness rises and hue turns at every step. Keep in step with shader.frag.
+export const RAMP = ['#2f6c8e', '#23898e', '#24aa83', '#58c765', '#a8db34', '#fde725'];
 export const UNWATCHED = '#ffb454';
 export const OCEAN = '#0c1424';
 export const LAND = '#1a2740';
@@ -31,16 +32,18 @@ export function positionAt(cell: number): Position {
 }
 
 export function watchBit(watch: Watch): number {
-  return watch.footprint.bit == null || watch.meta ? 0 : (1 << watch.footprint.bit) >>> 0;
+  return watch.footprint.bit == null || watch.meta || watch.footprint.fidelity === 'planned' || watch.service?.state === 'planned'
+    ? 0 : (1 << watch.footprint.bit) >>> 0;
 }
 
-export function observationStart(watch: Watch): number | null {
-  return watch.observed_from ?? watch.launched;
+export function pauseYear(watch: Watch): number | null {
+  return watch.service?.state === 'paused' && watch.service.since ? Number(watch.service.since.slice(0, 4)) : null;
 }
 
 export function isAlive(watch: Watch, year: number): boolean {
-  const start = observationStart(watch);
-  return !watch.meta && start != null && start <= year && (watch.ended == null || year < watch.ended);
+  const pause = pauseYear(watch);
+  return !watch.meta && watch.launched != null && watch.launched <= year &&
+    (watch.ended == null || year <= watch.ended) && (pause == null || year < pause);
 }
 
 export function isBlanket(watch: Watch): boolean {
@@ -107,7 +110,7 @@ export function popcount(value: number): number {
   return Math.imul((value + (value >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
 }
 
-export function unwatchedShares({ coverage, land }: Grid, mask: number) {
+export function unwatchedShares({ coverage, land }: Grid, mask: number): UnwatchedShares {
   let total = 0;
   let landTotal = 0;
   let open = 0;
@@ -130,7 +133,7 @@ export function unwatchedShares({ coverage, land }: Grid, mask: number) {
     open += openRow * weight;
     landOpen += landOpenRow * weight / 255;
   }
-  return { surface: open / total, land: landOpen / landTotal, ocean: (open - landOpen) / (total - landTotal) };
+  return { earth: open / total, land: landOpen / landTotal, ocean: (open - landOpen) / (total - landTotal) };
 }
 
 export function footprintPoint(coverage: Uint32Array, bit: number): Position | null {

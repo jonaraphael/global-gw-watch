@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { watchDeepLink } from '../data/deeplinks';
 import { placeAt } from '../data/load';
-import { cadenceNames, watchURL, type Position, type Watch } from '../data/types';
-import { cellAt, isAlive, isBlanket, observationStart, watchBit, type Grid } from '../globe/grid';
+import { cadenceNames, serviceLabel, watchURL, type Position, type Watch } from '../data/types';
+import { cellAt, isAlive, isBlanket, watchBit, type Grid } from '../globe/grid';
 import type { State } from '../state';
 import { coordinateLine, CopyLink, Out } from './common';
 
@@ -19,33 +19,43 @@ export function ProbeDrawer({ state, grid }: { state: State; grid: Grid | null }
     return () => { current = false; };
   }, [probe]);
   const bits = probe && grid ? grid.coverage[cellAt(...probe)] : 0;
-  const present = state.alive.value.filter((watch) => !isBlanket(watch) && Boolean(bits & watchBit(watch)));
-  const blanket = state.alive.value.filter(isBlanket);
-  const absent = state.watches.filter((watch) => !present.includes(watch) && !blanket.includes(watch));
+  const present: Watch[] = [], blankets: Watch[] = [], absent: Watch[] = [], unknown: Watch[] = [], inactive: Watch[] = [];
+  for (const watch of state.watches) {
+    const bit = watchBit(watch);
+    if (!isAlive(watch, year)) inactive.push(watch);
+    else if (!bit) unknown.push(watch);
+    else if (!(bits & bit)) absent.push(watch);
+    else if (isBlanket(watch)) blankets.push(watch);
+    else present.push(watch);
+  }
   const place = lookup?.point === probe ? lookup?.name : null;
+  const rows = (watches: Watch[], group: 'present' | 'absent' | 'unknown' | 'inactive') => probe && <ul class="probe-list">
+    {watches.map((watch) => <ProbeRow key={watch.id} watch={watch} label={state.labelFor(watch)}
+      point={probe} group={group} />)}
+  </ul>;
   return <aside ref={panel} class="probe panel" id="map-probe" role="tabpanel" aria-label="Probe">
     <div class="panel-heading"><h2>Who’s watching here?</h2><span class="probe-icon" aria-hidden="true">⌖</span></div>
-    {!probe ? <p class="probe-hint">Click the globe to see who is watching.</p> :
+    {!probe ? <p class="probe-hint">Explore this census of {state.watches.length} Watches by clicking the globe or focusing it and pressing Enter.</p> :
       <div class="probe-content" aria-live="polite">
         <div class="probe-place"><div>
           <h3>{place ?? 'Selected point'}</h3>
           <p>{coordinateLine(probe)}</p>
         </div><button class="plain probe-close" aria-label="Clear probe" onClick={() => state.update({ probe: null })}>×</button></div>
         {grid ? <>
-          <p class="probe-count"><strong>{present.length}</strong> {present.length === 1 ? 'Watch' : 'Watches'}</p>
-          <ul class="probe-list">{present.map((watch) => <ProbeRow key={watch.id} watch={watch} point={probe} />)}</ul>
-          {blanket.length > 0 && <div class="probe-group">
-            <h4>Also watching everything</h4>
-            <ul class="probe-list">{blanket.map((watch) => <ProbeRow key={watch.id} watch={watch} point={probe} />)}</ul>
-          </div>}
-          <details class="absent">
-            <summary>Not watching here <span>{absent.length}</span></summary>
-            <ul>{absent.map((watch) => <li key={watch.id}><strong>{watch.noun}</strong><span>
-              {!isAlive(watch, year) && <small>{watch.launched == null
-                ? 'Launch year unverified' : observationStart(watch)! > year ? 'Before observation began' : 'After end'}<br /></small>}
-              {watch.not_here ?? 'Unverified'}
-            </span></li>)}</ul>
-          </details>
+          <section class="probe-group" aria-labelledby="probe-watching">
+            <h4 id="probe-watching">Watching here</h4>
+            <p class="probe-count"><strong>{present.length}</strong> {present.length === 1 ? 'Watch' : 'Watches'}</p>
+            {rows(present, 'present')}
+          </section>
+          <details class="probe-group" data-group="absent"><summary>Not watching here <span>{absent.length}</span></summary>
+            {rows(absent, 'absent')}</details>
+          <details class="probe-group" data-group="unknown"><summary>Coverage unknown <span>{unknown.length}</span></summary>
+            {rows(unknown, 'unknown')}</details>
+          <details class="probe-group" data-group="inactive"><summary>Not active in {year} <span>{inactive.length}</span></summary>
+            {rows(inactive, 'inactive')}</details>
+          {blankets.length > 0 && <details class="probe-group probe-blankets"><summary>Also watching everything <span>{blankets.length}</span></summary>
+            {rows(blankets, 'present')}
+          </details>}
         </> : <p>Coverage data is unavailable.</p>}
         <div class="probe-footer">
           <p>Cells are 0.25°, about 28 km at the equator.</p>
@@ -55,12 +65,24 @@ export function ProbeDrawer({ state, grid }: { state: State; grid: Grid | null }
   </aside>;
 }
 
-function ProbeRow({ watch, point }: { watch: Watch; point: Position }) {
-  const here = watchDeepLink(watch, point);
-  const href = here ?? watchURL(watch);
-  return <li><span class="probe-noun">{watch.noun}</span>
-    <span class="chip">{watch.cadence ? cadenceNames[watch.cadence] : 'Unverified'}</span>
-    {watch.footprint.fidelity === 'proxy' && <span class="approx" title={watch.footprint.note ?? 'Proxy footprint'}>approx.</span>}
-    {href && <Out href={href}>{here ? 'Open here →' : 'Visit →'}</Out>}
+function ProbeRow({ watch, label, point, group }: {
+  watch: Watch; label: string; point: Position; group: 'present' | 'absent' | 'unknown' | 'inactive';
+}) {
+  const here = group === 'present' ? watchDeepLink(watch, point) : null;
+  const href = group === 'present' ? here ?? watchURL(watch) : null;
+  const { fidelity, vintage, note } = watch.footprint;
+  const footprint = fidelity === 'planned' ? 'Planned footprint' : !watchBit(watch) ? 'No footprint' :
+    fidelity === 'proxy' ? 'approx.' : 'Data-derived';
+  const service = serviceLabel(watch);
+  const detail = group === 'absent' ? watch.not_here : group === 'inactive' && watch.launched == null ? 'Launch year unverified' : null;
+  return <li>
+    <div class="probe-row-top"><a href={`#/watch/${watch.id}`} class="probe-noun">{label}</a>
+      {href && <Out href={href} class="probe-out">{here ? 'Open here →' : 'Visit →'}</Out>}</div>
+    <div class="probe-row-meta">
+      <span title={note ?? undefined}>{footprint}{vintage && ` · ${vintage}`}</span>
+      {watch.cadence && <span class="chip">{cadenceNames[watch.cadence]}</span>}
+      {service && <span class="chip">{service}</span>}
+    </div>
+    {detail && <small>{detail}</small>}
   </li>;
 }

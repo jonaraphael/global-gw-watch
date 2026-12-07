@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { aliveMask, CELLS, cellAt, HEIGHT, isAlive, isolatedCells, nearestCoveredCell, popcount, positionAt, unwatchedShares, WIDTH } from '../src/globe/grid';
 import { DEFAULT_CENTER, type View, parseView, viewHash } from '../src/state';
-import type { Watch } from '../src/data/types';
+import type { Position, Watch } from '../src/data/types';
 
 const makeWatch = (bit: number | null, launched: number, ended: number | null, share = 0.3, meta?: true) =>
   ({ footprint: { bit }, launched, ended, audit: { planet_share: { value: share } }, meta }) as Watch;
@@ -27,13 +27,24 @@ describe('coverage grid', () => {
     expect(grid.readUInt32LE(cellAt(106, 12) * 4) & (1 << 4)).toBe(1 << 4);
   });
 
-  test('starts a successor in the year its predecessor ends', () => {
+  test('includes both launch and end years, with blanket Watches opt-in', () => {
     expect(aliveMask(watches, 2009)).toBe(0);
     expect(aliveMask(watches, 2019)).toBe(1);
-    expect(aliveMask(watches, 2020)).toBe(2);
-    expect(aliveMask(watches, 2020, true)).toBe(0x80000002);
+    expect(aliveMask(watches, 2020)).toBe(3);
+    expect(aliveMask(watches, 2020, true)).toBe(0x80000003);
+    expect(aliveMask(watches, 2021)).toBe(2);
     expect(isAlive(watches[3], 2020)).toBe(true);
     expect(isAlive(watches[4], 2020)).toBe(false);
+  });
+
+  test('removes paused coverage from the pause year and gives planned products no coverage bit', () => {
+    const paused: Watch = { ...watches[0], ended: null, service: { state: 'paused', since: '2026-11', note: null, source: null } };
+    const planned: Watch = { ...watches[1], service: { state: 'planned', since: null, note: null, source: null } };
+    expect(isAlive(paused, 2025)).toBe(true);
+    expect(isAlive(paused, 2026)).toBe(false);
+    expect(isAlive(planned, 2026)).toBe(true);
+    expect(aliveMask([paused, planned], 2025)).toBe(1);
+    expect(aliveMask([paused, planned], 2026)).toBe(0);
   });
 
   test('counts all 32 bits using unsigned arithmetic', () => {
@@ -57,7 +68,7 @@ describe('coverage grid', () => {
     land.fill(255, 0, CELLS / 2);
     coverage.fill(1, CELLS / 2);
     const shares = unwatchedShares({ coverage, land }, 1);
-    expect(shares.surface).toBeCloseTo(0.5);
+    expect(shares.earth).toBeCloseTo(0.5);
     expect(shares.land).toBeCloseTo(1);
     expect(shares.ocean).toBeCloseTo(0);
   });
@@ -74,6 +85,17 @@ describe('map state', () => {
       blankets: true, probe: [180, -90], selected: 'fixture',
     };
     expect(parseView(viewHash(shared), state, 1989, state.enabled)).toEqual(shared);
+  });
+
+  test('round trips both sides of a quarter-degree probe cell edge', () => {
+    const probes: Position[] = [[106.74999, 10.2], [106.75001, 10.2], [106.7, 10.24999], [106.7, 10.25001]];
+    const cells = probes.map((probe) => cellAt(...probe));
+    expect(cells[0]).not.toBe(cells[1]);
+    expect(cells[2]).not.toBe(cells[3]);
+    expect(probes.map((probe) => {
+      const restored = parseView(viewHash({ ...state, probe }), state, 1989, state.enabled);
+      return cellAt(...restored!.probe!);
+    })).toEqual(cells);
   });
 
   test('masks unknown layers and clamps out-of-range values', () => {

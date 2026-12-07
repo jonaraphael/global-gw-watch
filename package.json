@@ -11,8 +11,8 @@
     "preview": "vite preview",
     "test": "vitest run && python3 -m unittest discover -s tests -p 'test_*.py'",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test --grep-invert 'captures the round 2 views'",
-    "screenshots": "GLOBALWATCH_SCREENSHOTS=1 playwright test screenshots.spec.ts"
+    "e2e": "playwright test --grep-invert 'captures the round'",
+    "screenshots": "GLOBALWATCH_SCREENSHOTS=1 playwright test screenshots.spec.ts --grep 'captures the round 3 views'"
   },
   "dependencies": {
     "@preact/signals": "2.3.2",

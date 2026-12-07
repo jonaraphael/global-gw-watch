@@ -18,14 +18,15 @@ export function globalMeasure(watch: Watch): GlobalMeasure {
   if (sites) return { kind: 'sites', text: `${number.format(sites.value)} ${sites.unit}`, source: sites.source };
   return planetMeasure(watch) ?? {
     kind: 'none',
-    text: watch.footprint.kind === 'points' ? 'Points only' : watch.footprint.kind === 'none' ? 'No map' :
+    text: watch.footprint.fidelity === 'planned' ? 'Planned footprint' :
+      watch.footprint.kind === 'points' ? 'Points only' : watch.footprint.kind === 'none' ? 'No map' :
       area ? 'No measured area' : 'Unverified',
   };
 }
 
 export function planetMeasure(watch: Watch): Extract<GlobalMeasure, { kind: 'area' }> | null {
   const area = watch.audit.planet_share;
-  return area && area.value > 0 ? {
+  return area && area.value > 0 && watch.footprint.fidelity !== 'planned' && watch.service?.state !== 'planned' ? {
     kind: 'area', text: `${watch.footprint.fidelity === 'proxy' ? 'approx. ' : ''}${percent(area.value)}`,
     value: area.value, source: area.source,
   } : null;

@@ -8,6 +8,12 @@ export interface Headquarters { city: string; country: string; lat: number; lon:
 export interface Operator { name: string; short?: string; url: string; role: 'lead' | 'partner' | 'funder'; hq: Headquarters | null }
 export interface Source { url: string; supports: string }
 export type DeepLink = ({ template: string; encoder?: never } | { encoder: string; template?: never }) & { zoom: number };
+export interface Service {
+  state: 'operating' | 'paused' | 'planned';
+  since: string | null;
+  note: string | null;
+  source: string | null;
+}
 
 export interface Watch {
   id: string;
@@ -20,6 +26,7 @@ export interface Watch {
   launched: number | null;
   observed_from?: number;
   ended: number | null;
+  service?: Service;
   predecessor: string | null;
   successor: string | null;
   operators: Operator[];
@@ -30,8 +37,8 @@ export interface Watch {
   sensors: Sensor[];
   cadence: Cadence | null;
   audit: {
-    planet_share: { value: number; method: 'computed' | 'published'; source: string } | null;
-    domain_share: { value: number; of: string; source: string } | null;
+    planet_share: { value: number; method: 'computed' | 'published'; source: string; basis?: string | null } | null;
+    domain_share: { value: number; of: string; source: string; basis?: string | null } | null;
     site_count?: { value: number; unit: string; source: string } | null;
     resolution: string | null;
     latest_data: string | number | null;
@@ -41,7 +48,8 @@ export interface Watch {
   footprint: {
     kind: 'global' | 'realm' | 'polygons' | 'raster' | 'points' | 'countries' | 'none';
     bit: number | null;
-    fidelity: 'data' | 'proxy' | null;
+    fidelity?: 'data' | 'proxy' | 'planned' | null;
+    vintage?: string | null;
     source: string | null;
     license: string | null;
     retrieved: string | null;
@@ -82,8 +90,11 @@ export interface RegistryData {
     open_sightings: number;
   };
   fixture?: true;
-  coverage?: boolean;
+  coverage?: boolean | { year?: number; unwatched?: UnwatchedCoverage };
 }
+
+export interface UnwatchedShares { earth: number; land: number; ocean: number }
+export interface UnwatchedCoverage { all: UnwatchedShares; data_only: UnwatchedShares }
 
 export const cadences: Cadence[] = ['near-real-time', 'weekly', 'monthly', 'annual', 'irregular', 'one-off'];
 export const sensorNames: Record<Sensor, string> = {
@@ -106,7 +117,33 @@ export const groups = [
   { name: 'No map', realms: [] },
 ] as const;
 export function groupOf(watch: Watch): string {
-  return watch.footprint.bit == null ? 'No map' : groups.find((group) => (group.realms as readonly string[]).includes(watch.realm))!.name;
+  if (watch.footprint.bit == null || watch.footprint.fidelity === 'planned' || watch.service?.state === 'planned') return 'No map';
+  return groups.find((group) => (group.realms as readonly string[]).includes(watch.realm))!.name;
+}
+
+export function watchLabels(watches: Watch[]) {
+  const duplicates = new Set(watches.filter((watch, index) => watches.findIndex(({ noun }) => noun === watch.noun) !== index)
+    .map(({ noun }) => noun));
+  return (watch: Watch) => {
+    if (!duplicates.has(watch.noun)) return watch.noun;
+    const lead = watch.operators.find(({ role }) => role === 'lead');
+    const qualifier = lead?.short ?? watch.launched ?? lead?.name ?? 'Undated';
+    return `${watch.noun} (${qualifier})`;
+  };
+}
+
+const serviceMonth = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+export function serviceLabel(watch: Watch) {
+  if (watch.service?.state === 'planned') return 'Planned';
+  if (watch.service?.state !== 'paused') return null;
+  return watch.service.since ? `Paused since ${serviceMonth.format(new Date(watch.service.since + '-01'))}` : 'Paused';
+}
+
+export function cadenceLabel(watch: Watch) {
+  const cadence = watch.cadence ? cadenceNames[watch.cadence] : 'Unverified';
+  if (watch.service?.state === 'paused' && watch.cadence) return `${cadence} (before pause)`;
+  if (watch.service?.state === 'planned' && watch.cadence) return `${cadence} (planned)`;
+  return cadence;
 }
 
 export function watchURL(watch: Watch): string | null {

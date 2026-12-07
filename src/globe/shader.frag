@@ -18,8 +18,8 @@ const float PI = 3.141592653589793;
 const vec3 ocean = vec3(12, 20, 36) / 255.0;
 const vec3 land = vec3(26, 39, 64) / 255.0;
 const vec3 ramp[6] = vec3[6](
-  vec3(104, 145, 225), vec3(125, 166, 238), vec3(146, 184, 248),
-  vec3(169, 201, 255), vec3(192, 218, 255), vec3(228, 237, 255)
+  vec3(47, 108, 142), vec3(35, 137, 142), vec3(36, 170, 131),
+  vec3(88, 199, 101), vec3(168, 219, 52), vec3(253, 231, 37)
 );
 
 uint popcount(uint bits) {

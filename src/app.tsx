@@ -10,7 +10,7 @@ import { Globe } from './ui/Globe';
 import { LayerPanel } from './ui/LayerPanel';
 import { ProbeDrawer } from './ui/ProbeDrawer';
 import { matchesSearch, Registry } from './ui/Registry';
-import { About, AlertsPanel, Candidates, Footer, Method, ScanLine, Unclaimed } from './ui/Sections';
+import { About, Candidates, Footer, Method, ScanLine, Unclaimed } from './ui/Sections';
 import { TimeBar } from './ui/TimeBar';
 
 const nav = [
@@ -25,6 +25,7 @@ export function App({ registry }: { registry: RegistryData }) {
   const [coasts, setCoasts] = useState<Coasts | null>(null);
   const [error, setError] = useState<string | null>(registry.coverage ? null : 'Coverage data is unavailable.');
   const [heroNoun, setHeroNoun] = useState('*');
+  const coverage = typeof registry.coverage === 'object' ? registry.coverage : undefined;
 
   useEffect(() => {
     const hashChange = () => {
@@ -60,7 +61,7 @@ export function App({ registry }: { registry: RegistryData }) {
     const cycle = state.watches.map(({ noun }) => noun);
     let index = 0;
     const timer = window.setInterval(() => {
-      if (index === cycle.length || state.interacted.peek() || preference.matches) {
+      if (index === Math.min(cycle.length, 9) || state.interacted.peek() || preference.matches) {
         setHeroNoun('*');
         window.clearInterval(timer);
       } else setHeroNoun(cycle[index++]);
@@ -95,11 +96,10 @@ export function App({ registry }: { registry: RegistryData }) {
           placeholder={`Search ${state.watches.length} Watches`}
           onInput={(event) => { state.requestedCard.value = null; search.value = event.currentTarget.value; }} />
       </form>
-      <AlertsPanel scan={registry.scan} />
     </header>
     <main>
       <section id="map" aria-label="Mission Control" class={`mission sheet-${tab} ${expanded ? 'sheet-expanded' : ''}`}>
-        <Globe state={state} grid={grid} coasts={coasts} loadError={error} />
+        <Globe state={state} grid={grid} coasts={coasts} loadError={error} coverage={coverage} />
         <TimeBar state={state} />
         <div class="sheet-tabs">
           <div role="tablist" aria-label="Map panels">
@@ -122,7 +122,7 @@ export function App({ registry }: { registry: RegistryData }) {
       </section>
       <Registry watches={registry.watches} state={state} search={search} coverage={Boolean(registry.coverage)} />
       <Candidates candidates={registry.candidates} watches={registry.watches} />
-      <Charts watches={state.watches} earliest={state.earliest} />
+      <Charts watches={state.watches} labelFor={state.labelFor} />
       <Method registry={registry} watches={state.watches} />
       <About />
       <Unclaimed registry={registry} />

@@ -27,7 +27,14 @@ jobs:
         with:
           python-version: '3.12'
       - name: Scan domains
-        run: python scripts/scan_domains.py
+        run: |
+          exit_code=0
+          timeout --kill-after=5s 21m python scripts/scan_domains.py || exit_code=$?
+          if [ "$exit_code" -eq 124 ] || [ "$exit_code" -eq 137 ]; then
+            python scripts/scan_domains.py --record-timeout
+          elif [ "$exit_code" -ne 0 ]; then
+            exit "$exit_code"
+          fi
       - name: Publish scan status
         run: |
           git config user.name 'github-actions[bot]'

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { groupOf, groups, statusNames } from '../data/types';
+import { groupOf, groups, serviceLabel, statusNames } from '../data/types';
 import { isAlive, popcount, watchBit } from '../globe/grid';
 import type { State } from '../state';
 
@@ -31,28 +31,31 @@ export function LayerPanel({ state }: { state: State }) {
           <h3>{name}<span>{watches.length}</span></h3>
           {watches.map((watch) => {
             const bit = watchBit(watch);
+            const name = state.labelFor(watch);
             const enabled = Boolean(view.enabled & bit);
             const displayStatus = statusNames[watch.status];
             return <div class={`layer-row ${view.selected === watch.id ? 'is-selected' : ''}`} key={watch.id}
               onMouseEnter={() => { if (bit) state.preview.value = watch; }}
               onMouseLeave={() => { state.preview.value = null; }}>
               {bit ? <label class="toggle-row">
-                <input type="checkbox" checked={enabled} aria-label={`${watch.noun} layer`}
+                <input type="checkbox" checked={enabled} aria-label={`${name} layer`}
                   onFocus={() => { state.preview.value = watch; }}
                   onBlur={() => { state.preview.value = null; }}
                   onChange={() => state.update({ enabled: (view.enabled ^ bit) >>> 0, selected: enabled ? null : watch.id,
                     blankets: !enabled && state.blankets.includes(watch) ? true : view.blankets })} />
-                <span class="switch" /><span class={isAlive(watch, view.year) ? '' : 'out-of-year'}>{watch.noun}</span>
-              </label> : <a class="no-map-link" href={`#/watch/${watch.id}`}>{watch.noun}</a>}
+                <span class="switch" /><span class={isAlive(watch, view.year) ? '' : 'out-of-year'}>{name}</span>
+              </label> : <a class="no-map-link" href={`#/watch/${watch.id}`}>{name}</a>}
               <span class={`status-dot ${watch.status}`} title={displayStatus}><span class="sr-only">{displayStatus}</span></span>
               <span class="layer-notes">
                 {watch.launched == null && <span class="approx" title="Launch year unverified">undated</span>}
                 {watch.footprint.fidelity === 'proxy' && <span class="approx" title={watch.footprint.note ?? 'Proxy footprint'}>approx.</span>}
+                {watch.service?.state === 'planned' && <span class="approx">planned</span>}
+                {watch.service?.state === 'paused' && !isAlive(watch, view.year) && <span class="approx" title={serviceLabel(watch) ?? undefined}>paused</span>}
               </span>
-              {Boolean(bit) && <button class="plain solo" type="button" aria-label={`Show only ${watch.noun}`}
+              {Boolean(bit) && <button class="plain solo" type="button" aria-label={`Show only ${name}`}
                 onClick={() => { state.preview.value = null; state.solo(watch); }}>only</button>}
-              {Boolean(bit) && <button class="info plain" type="button" title={`Registry card for ${watch.name}`}
-                aria-label={`Registry card for ${watch.name}`} onClick={() => state.goToCard(watch.id)}>i</button>}
+              {Boolean(bit) && <button class="info plain" type="button" title={`Registry card for ${name}`}
+                aria-label={`Registry card for ${name}`} onClick={() => state.goToCard(watch.id)}>i</button>}
             </div>;
           })}
         </section>;

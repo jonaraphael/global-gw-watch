@@ -2,9 +2,11 @@ import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { dataAsset } from '../data/load';
 import { domainMeasure, globalMeasure, planetMeasure, spatialResolution } from '../data/gauge';
-import { cadenceNames, cadences, sensorNames, statusNames, watchURL, type Watch } from '../data/types';
+import { cadenceLabel, cadences, sensorNames, serviceLabel, statusNames, watchURL, type Operator, type Watch } from '../data/types';
+import { watchBit } from '../globe/grid';
 import type { State } from '../state';
 import { CopyLink, Out, SectionHeading, Wordmark } from './common';
+import { WatchesOverTime } from './Growth';
 
 export function matchesSearch(watch: Watch, term: string) {
   const text = [watch.name, watch.noun, ...watch.operators.flatMap(({ name, short }) => [name, short])].join(' ').toLowerCase();
@@ -31,7 +33,7 @@ export function Registry({ watches, state, search, coverage }: Props) {
   const [sensor, setSensor] = useState('');
   const [sort, setSort] = useState<keyof typeof sortOptions>('name');
   const shown = state.watches.filter((watch) => (
-    matchesSearch(watch, search.value) && (!realm || (realm === 'none' ? watch.footprint.bit == null : watch.realm === realm)) &&
+    matchesSearch(watch, search.value) && (!realm || (realm === 'none' ? !watchBit(watch) : watch.realm === realm)) &&
     (!status || watch.status === status) && (!form || watch.form === form) &&
     (!sensor || watch.sensors.some((value) => value === sensor))
   )).sort(sortOptions[sort]);
@@ -46,6 +48,7 @@ export function Registry({ watches, state, search, coverage }: Props) {
 
   return <section id="registry" class="content-section">
     <SectionHeading title="Registry">{state.watches.length} environmental monitoring efforts named Global <span class="accent">*</span> Watch.</SectionHeading>
+    <WatchesOverTime watches={state.watches} earliest={state.earliest} labelFor={state.labelFor} />
     <div class="registry-controls">
       <label class="search-field"><span class="sr-only">Search the registry</span>
         <input type="search" value={search.value} placeholder="Search name or operator"
@@ -76,7 +79,10 @@ function Filter({ label, value, set, options }: { label: string; value: string; 
 function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all: Watch[]; coverage: boolean }) {
   const { audit } = watch;
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
-  const mapped = watch.footprint.bit != null;
+  const mapped = Boolean(watchBit(watch));
+  const operators = watch.operators.filter(({ role }) => role !== 'funder');
+  const funders = watch.operators.filter(({ role }) => role === 'funder');
+  const service = serviceLabel(watch);
   const global = globalMeasure(watch);
   const area = planetMeasure(watch);
   const domain = domainMeasure(watch);
@@ -93,21 +99,29 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
     </header>
     <p class="watch-problem">{watch.problem ?? 'Unverified'}</p>
     <p class="watch-summary">{watch.summary ?? 'Unverified'}</p>
-    {watch.footprint.kind === 'global' ? <div class="range-image everywhere">
+    {mapped && watch.footprint.kind === 'global' ? <div class="range-image everywhere">
       <span class="everywhere-grid" aria-hidden="true" /><strong>Everywhere</strong>
     </div> : mapped && coverage && !thumbnailFailed ?
       <img class="range-image" width="360" height="180" loading="lazy" decoding="async"
         src={dataAsset(`thumbs/${watch.id}.png`)} alt={`${watch.noun} coverage on an equirectangular map`}
         onError={() => setThumbnailFailed(true)} /> :
-      <div class="range-image no-range">{mapped ? 'Range unavailable' : 'No map'}</div>}
+      <div class="range-image no-range">{mapped ? 'Range unavailable' : watch.footprint.fidelity === 'planned' ? 'Planned footprint' : 'No map'}</div>}
     <dl class="watch-fields">
-      <div><dt>Run by</dt><dd>{watch.operators.length ? watch.operators.map((operator, index) =>
-        <span key={operator.name}>{index > 0 && ', '}<Out href={operator.url}>{operator.name}</Out></span>) : 'Unverified'}</dd></div>
+      <div><dt>Run by</dt><dd>{operators.length ? <OperatorLinks operators={operators} /> : 'Unverified'}</dd></div>
+      {funders.length > 0 && <div><dt>Funded by</dt><dd><OperatorLinks operators={funders} /></dd></div>}
       <div><dt>Since</dt><dd>{watch.launched ?? 'Unverified'}{watch.ended && `–${watch.ended}`}</dd></div>
+      {service && <div><dt>Service</dt><dd>
+        {watch.service?.source ? <Out href={watch.service.source}>{service}</Out> : service}
+        {watch.service?.note && <span class="service-note">{watch.service.note}</span>}
+      </dd></div>}
       <div><dt>Form</dt><dd>{watch.form}</dd></div>
       <div><dt>Sensors</dt><dd>{watch.sensors.map((name) => sensorNames[name]).join(', ') || 'Unverified'}</dd></div>
       <div><dt>Resolution</dt><dd>{spatialResolution(watch)}</dd></div>
-      <div><dt>Updates</dt><dd>{watch.cadence ? cadenceNames[watch.cadence] : 'Unverified'}</dd></div>
+      <div><dt>Updates</dt><dd>{cadenceLabel(watch)}</dd></div>
+      {watch.footprint.vintage && <div><dt>Footprint</dt><dd>
+        {watch.footprint.source ? <Out href={watch.footprint.source}>{watch.footprint.vintage}</Out> : watch.footprint.vintage}
+        {watch.footprint.fidelity === 'proxy' && ' (approx.)'}
+      </dd></div>}
       <div><dt>Data access</dt><dd>{watch.links.data ? <Out href={watch.links.data}>{access || 'Unverified'}</Out> : access || 'Unverified'}</dd></div>
     </dl>
     {watch.tagline && <blockquote>“{watch.tagline.text}” <Out href={watch.tagline.source}>Source ↗</Out></blockquote>}
@@ -119,14 +133,16 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
           <strong>{global.kind === 'none' ? global.text : <Out href={global.source}>{global.text}</Out>}</strong>
           {area && <>
             <small>{global.kind === 'sites' && <><Out href={area.source}>{area.text}</Out> </>}of Earth’s surface</small>
+            {audit.planet_share?.basis && <small class="audit-basis">{audit.planet_share.basis}</small>}
             <meter min="0" max="1" value={area.value} aria-label="Planet share" />
           </>}
           {domain && <small><Out href={domain.source}>{domain.text}</Out></small>}
+          {domain && audit.domain_share?.basis && <small class="audit-basis">{audit.domain_share.basis}</small>}
         </div>
         <div><span>*</span><strong>{watch.noun}</strong>
           <small>{watch.sensors.map((sensor) => sensorNames[sensor]).join(' · ') || 'Unverified'}</small>
           <small>{spatialResolution(watch)}</small></div>
-        <div><span>Watch</span><strong>{watch.cadence ? cadenceNames[watch.cadence] : 'Unverified'}</strong>
+        <div><span>Watch</span><strong>{cadenceLabel(watch)}</strong>
           <small>Latest data <span>{audit.latest_data ?? 'Unverified'}</span></small>
           <small>Checked {audit.checked}</small></div>
       </div>
@@ -143,6 +159,12 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
       <CopyLink url={() => new URL(watchHash, location.href).href} />
     </div>
   </article>;
+}
+
+function OperatorLinks({ operators }: { operators: Operator[] }) {
+  return <>{operators.map((operator, index) => <span key={operator.name}>
+    {index > 0 && ', '}<Out href={operator.url}>{operator.name}</Out>
+  </span>)}</>;
 }
 
 function Lineage({ id, all, prefix, state }: { id: string; all: Watch[]; prefix: string; state: State }) {

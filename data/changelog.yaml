@@ -215,3 +215,43 @@
   type: status
   id: plastic
   text: Recorded Global Plastic Watch as dormant.
+- date: '2026-12-07'
+  type: status
+  id: water
+  text: Recorded the November service pause. Archived reservoir points remain available for earlier years.
+- date: '2026-12-07'
+  type: status
+  id: greenhouse-gas
+  text: Recorded the WMO product plan and removed its scope mask from the observation grid.
+- date: '2026-12-07'
+  type: status
+  id: dam
+  text: Recalculated the share of estimated reservoir storage using the database paper’s extrapolation.
+- date: '2026-12-07'
+  type: added
+  id: glacier
+  text: Moved Glaciers.com’s Global Glacier Watch from the candidate list into the registry.
+- date: '2026-12-07'
+  type: added
+  id: quake
+  text: Added Global Quake Watch and a six-day snapshot of USGS earthquake epicentres.
+- date: '2026-12-07'
+  type: added
+  id: flood-riverdata
+  text: Added RiverData’s Global Flood Watch, a separate platform from the 2010 Sentinel Asia effort.
+- date: '2026-12-07'
+  type: candidate-added
+  id: freshwater-watch
+  text: Added Earthwatch Europe’s FreshWater Watch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: coralwatch
+  text: Added CoralWatch to Watches to watch for.
+- date: '2026-12-07'
+  type: status
+  id: barn-swallow
+  text: Verified continued public submissions and distinguished the latest observation from the CC0 footprint snapshot.
+- date: '2026-12-07'
+  type: status
+  id: sand
+  text: Verified the archive’s collection schedule and the repository’s published access information.

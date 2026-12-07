@@ -4,6 +4,7 @@
 import argparse
 from copy import deepcopy
 import csv
+from datetime import datetime, timezone
 import gzip
 import io
 import json
@@ -31,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "pipeline" / "cache"
 PUBLIC = ROOT / "public" / "data"
 AREAS = ROOT / "pipeline" / "out" / "areas.json"
+COVERAGE_SUMMARY = ROOT / "data" / "coverage.json"
 WIDTH, HEIGHT, STEP = 1440, 720, 0.25
 GRID = from_origin(-180, 90, STEP, STEP)
 EARTH_KM2 = 510_072_000
@@ -122,11 +124,20 @@ def fishing_effort(source):
 
 def cell_fraction(data, source):
     if not CRS.from_user_input(data.crs).equals(WGS84, ignore_axis_order=True):
+        if not source.get("equal_area"):
+            raise ValueError(f"Projected raster requires an equal-area source CRS: {data.name}")
         averaged = np.zeros((HEIGHT, WIDTH), dtype=np.float32)
         # Zero scores are part of the coarse-cell denominator.
         reproject(data.read(1), averaged, src_transform=data.transform, src_crs=data.crs,
                   dst_transform=GRID, dst_crs=WGS84, dst_nodata=0, resampling=Resampling.average, num_threads=4)
-        return averaged / source["fraction_divisor"]
+        total = 0
+        threshold = source["min_cell_fraction"] * source["fraction_divisor"]
+        for _, window in data.block_windows(1):
+            scores = data.read(1, window=window, masked=True)
+            total += np.count_nonzero((scores.data >= threshold) & (scores.data <= source["fraction_divisor"])
+                                      & ~np.ma.getmaskarray(scores))
+        area = total * abs(data.transform.a * data.transform.e - data.transform.b * data.transform.d) / 1_000_000
+        return averaged / source["fraction_divisor"], area
 
     transform = data.transform
     size = round(STEP / transform.a)
@@ -142,31 +153,44 @@ def cell_fraction(data, source):
     row_start, row_end = source.get("row_range", [0, HEIGHT])
     row_start = max(row_start, top)
     row_end = min(row_end, top + rows)
+    divisor = source.get("fraction_divisor", 1)
+    classes = None
+    if "values" in source:
+        classes = np.zeros(256, dtype=bool)
+        classes[source["values"]] = True
+    # Each native pixel is equally wide in this rectilinear grid. Weight rows by
+    # their equal-area latitude edges, accounting for the actual grid's width.
+    lat = transform.f + np.arange(data.height + 1) * transform.e
+    _, y = EQUAL_AREA.transform(np.zeros_like(lat), lat)
+    x, _ = EQUAL_AREA.transform(np.array([0, transform.a]), np.zeros(2))
+    row_area = -np.diff(y) * (x[1] - x[0]) / 1_000_000
+    area = 0.0
     for row in range(row_start, row_end, 6):
         height = min(6, row_end - row)
-        window = Window(0, (row - top) * size, data.width, height * size)
+        offset = (row - top) * size
+        window = Window(0, offset, data.width, height * size)
         pixels = data.read(1, window=window)
-        if "values" in source:
-            classes = np.zeros(256, dtype=bool)
-            classes[source["values"]] = True
+        if classes is not None:
             selected = classes[pixels]
+            native = selected.sum(axis=1)
         else:
             if data.nodata is not None:
                 pixels[pixels == data.nodata] = 0
             selected = pixels
+            native = np.sum(pixels, axis=1, where=pixels >= source["min_cell_fraction"] * divisor) / divisor
         means = selected.reshape(height, size, cols, size).mean(axis=(1, 3))
-        fractions[row:row + height, left:left + cols] = means / source.get("fraction_divisor", 1)
-    return fractions
+        fractions[row:row + height, left:left + cols] = means / divisor
+        area += float(row_area[offset:offset + height * size] @ native)
+    return fractions, area
 
 
 def burn_fractional_raster(source, result):
     area = 0.0
     for member, _ in raster_inputs(source):
         with rasterio.open(member) as data:
-            fraction = cell_fraction(data, source)
-        selected = fraction >= source["min_cell_fraction"]
-        result |= selected
-        area += float(np.sum(grid_cell_areas() * selected * (1 if source.get("probability") else fraction)))
+            fraction, native_area = cell_fraction(data, source)
+        result |= fraction >= source["min_cell_fraction"]
+        area += native_area
     return area
 
 
@@ -498,13 +522,15 @@ def build_outputs(watches, recipes, output, update_shares):
         cells = int(np.count_nonzero(mask))
         if not cells:
             raise ValueError(f"Mapped Watch {slug} has no coverage cells")
-        if share and share["method"] == "published":
+        if share and share["method"] == "published" and kind != "raster":
             area = share["value"] * EARTH_KM2
         else:
             expected = {"value": area / EARTH_KM2, "method": "computed", "source": footprint["source"]}
+            if share and "basis" in share:
+                expected["basis"] = share["basis"]
             if update_shares:
                 watch["audit"]["planet_share"] = expected
-            elif not share or abs(share["value"] - expected["value"]) > 1e-10:
+            elif not share or share["method"] != "computed" or abs(share["value"] - expected["value"]) > 1e-10:
                 raise ValueError(f"{slug}: run with --update-shares after reviewing area changes")
         areas[slug] = {"cells": cells, "area_km2": round(area, 6)}
         print(f"{slug:16s} {cells:9,d} cells  {area:14,.3f} km²", flush=True)
@@ -519,15 +545,17 @@ def build_outputs(watches, recipes, output, update_shares):
             write_json(output / "sites" / f"{slug}.json", sampled.tolist())
     if set(recipes) != mapped:
         raise ValueError(f"Pipeline recipes without a mapped Watch: {sorted(set(recipes) - mapped)}")
-    check_coverage(watches, coverage, land)
+    year = datetime.now(timezone.utc).year
+    shares, counts = unwatched_coverage(watches, coverage, land, year)
+    check_coverage(watches, coverage, share_groups=shares, counts=counts, year=year)
     dump_gzip(output / "coverage.u32.gz", coverage)
     dump_gzip(output / "land.u8.gz", land)
     write_json(output / "land.topo.json", topology())
-    return areas
+    return areas, {"year": year, "unwatched": shares}
 
 
-def check_coverage(watches, coverage, land):
-    year = 2026
+def unwatched_coverage(watches, coverage, land, year):
+    masks = {"all": 0, "data_only": 0}
     counts = np.zeros(coverage.shape, dtype=np.uint8)
     for watch in watches:
         footprint = watch["footprint"]
@@ -536,22 +564,37 @@ def check_coverage(watches, coverage, land):
         share = watch["audit"]["planet_share"]
         if share and share["value"] >= 0.99:
             continue
-        launched, ended = watch.get("observed_from", watch["launched"]), watch["ended"]
-        if launched is not None and launched <= year and (ended is None or year < ended):
-            counts += (coverage & (1 << footprint["bit"])) != 0
-    unwatched = counts == 0
+        launched, ended = watch["launched"], watch["ended"]
+        service = watch.get("service", {})
+        if launched is None or launched > year or (ended is not None and ended < year):
+            continue
+        if service.get("state") == "paused" and int(service["since"][:4]) <= year:
+            continue
+        bit = 1 << footprint["bit"]
+        masks["all"] |= bit
+        if footprint.get("fidelity", "data") == "data":
+            masks["data_only"] |= bit
+        counts += (coverage & bit) != 0
     # Match the spherical cell weights used by the browser's Unwatched legend.
     weights = np.cos(np.deg2rad(90 - (np.arange(HEIGHT) + 0.5) * STEP))[:, None]
     land_fraction = land / 255
     total = np.broadcast_to(weights, land.shape)
-    shares = [float(np.sum(w * unwatched) / np.sum(w))
-              for w in (total, weights * land_fraction, weights * (1 - land_fraction))]
+    realms = {"earth": total, "land": weights * land_fraction, "ocean": weights * (1 - land_fraction)}
+    shares = {}
+    for key, mask in masks.items():
+        unwatched = (coverage & mask) == 0
+        shares[key] = {realm: float(np.sum(area * unwatched) / np.sum(area)) for realm, area in realms.items()}
+    return shares, counts
+
+
+def check_coverage(watches, coverage, *, share_groups, counts, year):
+    for name, shares in share_groups.items():
+        print(f"{year} Unwatched ({name}, excluding blanket and realm masks): Earth {shares['earth']:.2%}, "
+              f"land {shares['land']:.2%}, ocean {shares['ocean']:.2%}", flush=True)
     covered = int(np.count_nonzero(counts))
     once = int(np.count_nonzero(counts == 1))
-    print(f"2026 Unwatched (excluding blankets and realm masks): Earth {shares[0]:.2%}, "
-          f"land {shares[1]:.2%}, ocean {shares[2]:.2%}", flush=True)
     target = "passes" if 2 * once < covered else "exceeds"
-    print(f"2026 covered cells at count 1: {once / covered:.2%} ({once:,}/{covered:,}); "
+    print(f"{year} covered cells at count 1: {once / covered:.2%} ({once:,}/{covered:,}); "
           f"{target} the under-50% target", flush=True)
     wetland_bit = next(w["footprint"]["bit"] for w in watches if w["id"] == "wetland")
     for label, lat, lon, expected in (
@@ -563,7 +606,7 @@ def check_coverage(watches, coverage, land):
         print(f"Wetland {label} ({lat}, {lon}): {'yes' if present else 'no'}", flush=True)
         if present != expected:
             raise ValueError(f"Wetland regression at {label}")
-    if not all(shares):
+    if not all(share_groups["all"].values()):
         raise ValueError("Unwatched coverage must be nonzero on land and ocean")
 
 
@@ -578,7 +621,7 @@ def main():
     with TemporaryDirectory(dir=CACHE, prefix="coverage-") as staged:
         source = Path(staged) / "public"
         source.mkdir()
-        areas = build_outputs(watches, recipes, source, args.update_shares)
+        areas, coverage = build_outputs(watches, recipes, source, args.update_shares)
         files = [path for path in source.rglob("*") if path.is_file()]
         size = sum(path.stat().st_size for path in files)
         if size > 3_000_000:
@@ -590,6 +633,7 @@ def main():
             target.parent.mkdir(parents=True, exist_ok=True)
             path.replace(target)
         write_json(AREAS, areas, indent=2)
+        write_json(COVERAGE_SUMMARY, coverage, indent=2)
         if args.update_shares:
             updated = Path(staged) / "watches.yaml"
             updated.write_text(yaml.safe_dump(watches, sort_keys=False, allow_unicode=True, width=110),

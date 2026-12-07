@@ -3,35 +3,39 @@ import { geoDistance } from 'd3-geo';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { loadSites, type Coasts } from '../data/load';
 import { globalMeasure, planetMeasure } from '../data/gauge';
-import type { Position } from '../data/types';
-import type { State } from '../state';
-import { clamp, footprintPoint, isAlive, isolatedCells, nearestCoveredCell, PREVIEW, RAMP, SINGLE, unwatchedShares, watchBit, wrap, type Grid } from '../globe/grid';
+import type { Position, UnwatchedCoverage, UnwatchedShares } from '../data/types';
+import { CURRENT_YEAR, type State } from '../state';
+import { clamp, footprintPoint, isAlive, isolatedCells, maskOf, nearestCoveredCell, PREVIEW, RAMP, SINGLE, unwatchedShares, watchBit, wrap, type Grid } from '../globe/grid';
 import { interact } from '../globe/interaction';
 import { overlay, pick, pinsFor, type HitPin } from '../globe/overlay';
 import { flatRenderer, globeRenderer, type Frame } from '../globe/renderer';
 import { coordinateLine, percent } from './common';
+
+const INTRO_DURATION = 4500;
 
 interface Props {
   state: State;
   grid: Grid | null;
   coasts: Coasts | null;
   loadError: string | null;
+  coverage?: { year?: number; unwatched?: UnwatchedCoverage };
 }
 
-export function Globe({ state, grid, coasts, loadError }: Props) {
+export function Globe({ state, grid, coasts, loadError, coverage }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const gpu = useRef<HTMLCanvasElement>(null);
   const lines = useRef<HTMLCanvasElement>(null);
   const coastsRef = useRef(coasts);
   const renderRef = useRef(() => {});
   const freezeRef = useRef(() => {});
+  const introStart = useRef<number>();
   const [flat, setFlat] = useState(false);
   const [sight, setSight] = useState<HitPin | null>(null);
   const [cursor, setCursor] = useState<Position | null>(null);
   const [restoring, setRestoring] = useState(0);
-  const { unwatched, watchers, year, zoom } = state.view.value;
+  const { unwatched, watchers, year, zoom, blankets } = state.view.value;
+  const unwatchedWatches = state.unwatchedWatches.value;
   const mask = state.unwatchedMask.value;
-  const realmCount = state.wholeRealm.value.length;
   const single = !unwatched && state.single.value;
   const reference = single && state.referenceWatch.value;
   const measure = single && globalMeasure(single);
@@ -42,11 +46,17 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
   const activeWatches = state.alive.value;
   const headquarters = useMemo(() => watchers ? pinsFor(activeWatches).sort((a, b) => a.city.localeCompare(b.city)) : [],
     [watchers, activeWatches]);
-  const cachedShares = useRef<{ grid: Grid; mask: number; shares: ReturnType<typeof unwatchedShares> }>();
-  if (grid && unwatched && (cachedShares.current?.grid !== grid || cachedShares.current.mask !== mask)) {
-    cachedShares.current = { grid, mask, shares: unwatchedShares(grid, mask) };
-  }
-  const shares = grid && unwatched ? cachedShares.current?.shares : null;
+  const published = year === (coverage?.year ?? CURRENT_YEAR) && !blankets ? coverage?.unwatched : undefined;
+  const dataMask = useMemo(() => maskOf(unwatchedWatches.filter(({ footprint }) => (footprint.fidelity ?? 'data') === 'data')),
+    [unwatchedWatches]);
+  const vintages = unwatched ? [...new Set(unwatchedWatches.flatMap(({ footprint }) => footprint.vintage ? [footprint.vintage] : []))].sort() : [];
+  const shares = useMemo(() => {
+    if (!unwatched) return null;
+    if (published) return published;
+    if (!grid) return null;
+    const all = unwatchedShares(grid, mask);
+    return { all, data_only: dataMask === mask ? all : unwatchedShares(grid, dataMask) };
+  }, [unwatched, published, grid, mask, dataMask]);
 
   useEffect(() => {
     coastsRef.current = coasts;
@@ -84,7 +94,7 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const flatDraw = fallback ? flatRenderer(context, grid) : null;
     let frame: Frame = { width: 0, height: 0, radius: 1, dpr: 1 };
-    let drawId = 0, lastTime = 0, rotation = 0;
+    let drawId = 0;
     let pins: HitPin[] = [];
     let moving = false;
     let disposed = false;
@@ -105,10 +115,15 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
     function draw(now: number) {
       drawId = 0;
       const view = state.view.peek();
-      const spinning = !motion.matches && !state.interacted.peek() && !fallback;
-      if (spinning && lastTime) rotation += Math.min(now - lastTime, 32) / 500;
-      displayed = spinning ? [wrap(view.center[0] + rotation), view.center[1]] : view.center;
-      lastTime = now;
+      let spinning = false;
+      displayed = view.center;
+      if (grid && !motion.matches && !state.interacted.peek() && !fallback) {
+        introStart.current ??= now;
+        const elapsed = Math.min(now - introStart.current, INTRO_DURATION);
+        displayed = [wrap(view.center[0] + elapsed / 500), view.center[1]];
+        spinning = elapsed < INTRO_DURATION;
+        if (!spinning) state.update({ center: displayed }, false);
+      }
       const activeView = { ...view, center: displayed };
       const { width, height } = element.getBoundingClientRect();
       if (width < 1 || height < 1) return;
@@ -209,16 +224,19 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
     const resize = new ResizeObserver(requestDraw);
     const observe = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      lastTime = 0;
       requestDraw();
     });
+    const motionChanged = () => {
+      if (motion.matches && introStart.current != null) rememberCenter();
+      requestDraw();
+    };
     const lost = (event: Event) => { event.preventDefault(); setRestoring((value) => value + 1); };
     const restored = () => setRestoring((value) => value + 1);
     canvas.addEventListener('webglcontextlost', lost);
     canvas.addEventListener('webglcontextrestored', restored);
     resize.observe(element);
     observe.observe(element);
-    motion.addEventListener('change', requestDraw);
+    motion.addEventListener('change', motionChanged);
     requestDraw();
     return () => {
       disposed = true;
@@ -227,7 +245,7 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
       cancelAnimationFrame(drawId);
       resize.disconnect();
       observe.disconnect();
-      motion.removeEventListener('change', requestDraw);
+      motion.removeEventListener('change', motionChanged);
       canvas.removeEventListener('webglcontextlost', lost);
       canvas.removeEventListener('webglcontextrestored', restored);
       graphic?.dispose();
@@ -249,9 +267,9 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
       <canvas ref={gpu} aria-hidden="true" hidden={flat} />
       <canvas ref={lines} aria-hidden="true" />
       {sight && <div class="pin-tooltip" style={{ top: sight.y, left: sight.x }}><strong>{sight.city}</strong>
-        {sight.watches.map((watch) => <span key={watch.id}>{watch.noun}</span>)}</div>}
+        {sight.watches.map((watch) => <span key={watch.id}>{state.labelFor(watch)}</span>)}</div>}
     </div>
-    <div class="map-controls" aria-label="Map zoom">
+    <div class={`map-controls${unwatched ? ' controls-unwatched' : ''}`} aria-label="Map zoom">
       <button type="button" aria-label="Zoom in" disabled={zoom >= 8} onClick={() => changeZoom(1.4)}>+</button>
       <button type="button" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => changeZoom(1 / 1.4)}>−</button>
     </div>
@@ -265,9 +283,15 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
     <div class="map-bottom">
       {loadError ? <span role="status">{loadError}</span> :
         unwatched ? <div class="unwatched-legend">
-          <span><i /> The Unwatched</span>
-          {shares && <span>Earth {percent(shares.surface)} · Land {percent(shares.land)} · Ocean {percent(shares.ocean)}</span>}
-          {realmCount > 0 && <span>Excluding {realmCount} whole-realm {realmCount === 1 ? 'Watch' : 'Watches'}</span>}
+          <strong><i /> The Unwatched</strong>
+          {shares && <dl>
+            <div><dt>All footprints</dt><dd>{unwatchedLine(shares.all)}</dd></div>
+            <div><dt>Data-derived only</dt><dd>{unwatchedLine(shares.data_only)}</dd></div>
+          </dl>}
+          <p>The first row includes proxies. Both omit whole-realm proxies{blankets ? '.' : ' and blanket Watches.'}</p>
+          {vintages.length > 0 ? <details class="unwatched-vintages">
+            <summary>Footprint vintages</summary><p>{vintages.join(' · ')}</p>
+          </details> : <p>Footprint vintages unverified</p>}
         </div>
         : single && measure ? <div class="single-legend">
           <span><i style={{ background: SINGLE }} /><strong>{single.name}</strong></span>
@@ -285,4 +309,8 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
     </div>
     <span id="map-keys" class="sr-only">Arrow keys rotate. Plus and minus zoom. Enter probes the center.</span>
   </div>;
+}
+
+function unwatchedLine({ earth, land, ocean }: UnwatchedShares) {
+  return `Earth ${percent(earth)} · Land ${percent(land)} · Ocean ${percent(ocean)}`;
 }

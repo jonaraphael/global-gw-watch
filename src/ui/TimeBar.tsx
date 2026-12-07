@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { clamp } from '../globe/grid';
+import type { JSX } from 'preact';
+import { clamp, pauseYear } from '../globe/grid';
 import { CURRENT_YEAR, type State } from '../state';
+
+const TAP_SLOP = 8;
+const THUMB_RADIUS = 7;
 
 export function TimeBar({ state }: { state: State }) {
   const [play, setPlay] = useState(false);
@@ -8,22 +12,45 @@ export function TimeBar({ state }: { state: State }) {
   const year = state.view.value.year;
   const count = state.alive.value.length;
   const events = useMemo(() => {
-    const timeline = new Map<number, string[]>();
-    const add = (year: number, description: string) => timeline.set(year, [...timeline.get(year) ?? [], description]);
+    const timeline = new Map<number, { names: string[]; milestones: string[] }>();
+    const add = (year: number, description: string, milestone = false) => {
+      if (year < state.earliest || year > CURRENT_YEAR) return;
+      const event = timeline.get(year) ?? { names: [], milestones: [] };
+      (milestone ? event.milestones : event.names).push(description);
+      timeline.set(year, event);
+    };
     for (const watch of state.watches) {
-      if (watch.launched != null && !watch.predecessor) add(watch.launched, `${watch.noun} launches`);
+      const name = state.labelFor(watch);
+      if (watch.launched != null) {
+        const preview = watch.observed_from != null && watch.observed_from > watch.launched;
+        if (preview || !watch.predecessor) add(watch.launched, `${name} ${preview ? 'preview' : 'launches'}`, preview);
+      }
+      const pause = pauseYear(watch);
+      if (pause != null) add(pause, `${watch.noun} pauses`, true);
       if (watch.ended == null) continue;
       const next = state.watches.find(({ id }) => id === watch.successor);
-      add(watch.ended, next ? `${watch.noun} → ${next.noun}` : `${watch.noun} ends`);
+      add(watch.ended, next ? `${name} → ${state.labelFor(next)}` : `${name} ends`, Boolean(next));
     }
-    return Array.from(timeline, ([year, names]) => ({ year, names })).sort((a, b) => a.year - b.year);
+    return Array.from(timeline, ([year, { names, milestones }]) => ({ year, names: [...milestones, ...names], milestones }))
+      .sort((a, b) => a.year - b.year);
   }, [state]);
   const first = events[0];
   const last = events.at(-1);
   const nearest = events.reduce((best, event) => Math.abs(event.year - year) <= Math.abs(best.year - year) ? event : best, first);
   const span = Math.max(1, CURRENT_YEAR - state.earliest);
   const position = (y: number) => (y - state.earliest) / span * 100;
-  const eventLabel = (event?: typeof first) => event ? `${event.year} ${event.names[0]}${event.names.length > 1 ? ` +${event.names.length - 1}` : ''}` : '';
+  const eventLabel = (event?: typeof first) => {
+    if (!event) return '';
+    if (event.milestones.length) return `${event.year} ${event.milestones.join(' · ')}`;
+    return `${event.year} ${event.names[0]}${event.names.length > 1 ? ` +${event.names.length - 1}` : ''}`;
+  };
+  const selectTouchYear = (event: JSX.TargetedPointerEvent<HTMLDivElement>) => {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    const fraction = clamp((event.clientX - left - THUMB_RADIUS) / (width - 2 * THUMB_RADIUS), 0, 1);
+    const next = state.earliest + Math.round(fraction * (CURRENT_YEAR - state.earliest));
+    setPlay(false);
+    if (next !== state.view.peek().year) state.update({ year: next });
+  };
   useEffect(() => {
     if (!play) return;
     const timer = window.setInterval(() => {
@@ -37,22 +64,24 @@ export function TimeBar({ state }: { state: State }) {
     return () => window.clearInterval(timer);
   }, [play, state]);
 
-  return <section class="time-bar" aria-label="Observation timeline">
+  return <section class="time-bar" aria-label="Watch operating timeline">
     <button type="button" aria-label={play ? 'Pause timeline' : 'Play timeline'} class="play"
       disabled={state.earliest >= CURRENT_YEAR} onClick={() => {
         if (!play && year >= CURRENT_YEAR) state.update({ year: state.earliest });
         setPlay(!play);
       }}>{play ? 'Ⅱ' : '▶'}</button>
     <div class="time-track">
-      <div class="time-top"><label for="watch-year">Observation year</label>
+      <div class="time-top"><label for="watch-year">Watch operating year</label>
         {nearest && nearest !== first && nearest !== last && <span title={nearest.names.join(', ')}>{eventLabel(nearest)}</span>}
         <output for="watch-year">{year}</output>
       </div>
       <div class="slider-frame">
         <div class="tick-track" aria-hidden="true">{events.map((event) => <i key={event.year}
-          style={{ left: `${position(event.year)}%` }} title={`${event.year} · ${event.names.join(', ')}`} />)}</div>
+          class={event.milestones.length ? 'milestone' : undefined} style={{ left: `${position(event.year)}%` }}
+          title={`${event.year} · ${event.names.join(', ')}`} />)}</div>
         <input id="watch-year" type="range" min={state.earliest} max={CURRENT_YEAR} value={year}
           aria-valuetext={nearest?.year === year ? `${year}, ${nearest.names.join(', ')}` : String(year)}
+          aria-describedby="time-footprints"
           style={{ '--progress': `${position(year)}%` }}
           onInput={(event) => { setPlay(false); state.update({ year: Number(event.currentTarget.value) }); }} />
         <div class="slider-touch" aria-hidden="true"
@@ -65,22 +94,27 @@ export function TimeBar({ state }: { state: State }) {
             if (!start || start.id !== event.pointerId || start.intent === 'vertical') return;
             if (!start.intent) {
               const dx = Math.abs(event.clientX - start.x), dy = Math.abs(event.clientY - start.y);
-              if (Math.max(dx, dy) < 8) return;
+              if (Math.max(dx, dy) < TAP_SLOP) return;
               start.intent = dx > dy ? 'horizontal' : 'vertical';
               if (start.intent === 'vertical') return;
             }
-            const { left, width } = event.currentTarget.getBoundingClientRect();
-            const next = state.earliest + Math.round(clamp((event.clientX - left - 7) / (width - 14), 0, 1) * span);
-            setPlay(false);
-            if (next !== state.view.peek().year) state.update({ year: next });
+            selectTouchYear(event);
           }}
-          onPointerUp={() => { gesture.current = undefined; }}
-          onPointerCancel={() => { gesture.current = undefined; }} />
+          onPointerUp={(event) => {
+            const start = gesture.current;
+            if (!start || start.id !== event.pointerId) return;
+            gesture.current = undefined;
+            const distance = Math.max(Math.abs(event.clientX - start.x), Math.abs(event.clientY - start.y));
+            if (!start.intent && distance < TAP_SLOP) selectTouchYear(event);
+          }}
+          onPointerCancel={(event) => { if (gesture.current?.id === event.pointerId) gesture.current = undefined; }} />
       </div>
       <div class="time-labels">
-        <span title={first?.names.join(', ')}>{eventLabel(first) || state.earliest}</span>
+        <span title={first?.names.join(', ')}><span class="time-first-year">{state.earliest}</span>
+          <span class="time-first-event">{eventLabel(first) || state.earliest}</span></span>
         {last !== first && <span title={last?.names.join(', ')}>{eventLabel(last)}</span>}
       </div>
+      <p class="time-note" id="time-footprints">Footprints use fixed snapshots.</p>
     </div>
     <p class="watch-count" aria-live={play ? 'off' : 'polite'}>
       <strong>{count} {count === 1 ? 'Watch' : 'Watches'}</strong><span>under observation in {year}</span>

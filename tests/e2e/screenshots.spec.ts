@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 const output = '.artifacts/round-2';
 
-async function ready(page: Page) {
-  await page.goto('/');
+async function ready(page: Page, path = '/') {
+  await page.goto(path);
   await expect(page.getByRole('region', { name: 'Coverage map.', exact: false })).toHaveAttribute('data-renderer', 'webgl2');
   await page.waitForLoadState('networkidle');
 }
@@ -108,5 +108,78 @@ test('captures the round 2 views', async ({ page, browser, baseURL }) => {
     await fullScreenshot(mobile, `${output}/phone-full.png`);
   } finally {
     await touch.close();
+  }
+});
+
+test('captures the round 3 views', async ({ browser, baseURL }) => {
+  test.skip(process.env.GLOBALWATCH_SCREENSHOTS !== '1', 'review screenshot mode');
+  test.setTimeout(180_000);
+  const output = '.artifacts/round-3';
+  await mkdir(output, { recursive: true });
+  const views = [
+    { name: 'desktop', width: 1440, height: 900 },
+    { name: 'tablet', width: 820, height: 1180 },
+    { name: 'phone', width: 390, height: 844 },
+  ];
+  for (const { name, width, height } of views) {
+    const touch = name !== 'desktop';
+    const context = await browser.newContext({ baseURL, viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
+    try {
+      const page = await context.newPage();
+      const capture = (view: string) => page.screenshot({ path: `${output}/${name}-${view}.png` });
+      await ready(page);
+      await capture('first-viewport');
+
+      const slider = page.getByRole('slider', { name: 'Watch operating year' });
+      const latest = await slider.inputValue();
+      const track = (await slider.boundingBox())!;
+      const x = track.x + track.width / 3, y = track.y + track.height / 2;
+      if (touch) await page.touchscreen.tap(x, y);
+      else await page.mouse.click(x, y);
+      await expect(slider).not.toHaveValue(latest);
+      await capture('timeline');
+
+      await ready(page, '/#/map?lon=106.74999&lat=10.2&z=1&y=2026&p=106.74999,10.2');
+      const probe = page.locator('#map-probe');
+      await expect(probe.locator('h3')).toHaveText('Vietnam');
+      await capture('probe');
+      const unknown = probe.locator('[data-group="unknown"]');
+      const inactive = probe.locator('[data-group="inactive"]');
+      await expect(unknown.locator('li', { has: page.locator('a[href="#/watch/greenhouse-gas"]') })).toContainText('Planned');
+      await expect(inactive.locator('li', { has: page.locator('a[href="#/watch/water"]') })).toContainText('Paused since Nov 2026');
+      await inactive.locator('summary').scrollIntoViewIfNeeded();
+      await capture('probe-groups');
+
+      await ready(page, '/#/map?m=unwatched');
+      await expect(page.locator('.unwatched-legend dd')).toHaveCount(2);
+      await capture('unwatched');
+      await page.getByText('Footprint vintages', { exact: true }).click();
+      await capture('unwatched-vintages');
+
+      for (const id of ['water', 'dam']) {
+        await ready(page, `/#/watch/${id}`);
+        const card = page.locator(`#watch-${id}`);
+        await expect(card).toBeFocused();
+        await card.locator('img').evaluate((image: HTMLImageElement) => image.decode().catch(() => {}));
+        await capture(id);
+        if (id === 'dam') {
+          const audit = card.locator('.name-audit');
+          await expect(audit).toContainText('91.5%');
+          await audit.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await capture('dam-audit');
+        }
+      }
+
+      if (name === 'phone') {
+        await page.setViewportSize({ width: 320, height: 667 });
+        await ready(page);
+        const wildcard = page.locator('.brand .wordmark > span');
+        await expect(wildcard).toHaveText('*');
+        expect((await wildcard.boundingBox())!.width).toBeGreaterThanOrEqual(7);
+        await page.locator('.site-header').screenshot({ path: `${output}/phone-header-320.png` });
+      }
+    } finally {
+      await context.close();
+    }
   }
 });

@@ -5,15 +5,15 @@
   },
   "forest": {
     "cells": 106635,
-    "area_km2": 40744717.529234
+    "area_km2": 43845277.901796
   },
   "nature": {
     "cells": 170474,
-    "area_km2": 71613763.05132
+    "area_km2": 74387686.274216
   },
   "mangrove": {
     "cells": 7803,
-    "area_km2": 147256.0
+    "area_km2": 151389.358813
   },
   "water": {
     "cells": 27687,
@@ -21,7 +21,7 @@
   },
   "wetland": {
     "cells": 92631,
-    "area_km2": 13000000.0
+    "area_km2": 17388457.852563
   },
   "plastic": {
     "cells": 1200,
@@ -33,7 +33,7 @@
   },
   "pasture": {
     "cells": 42043,
-    "area_km2": 26439194.660043
+    "area_km2": 30235451.0
   },
   "dam": {
     "cells": 24800,
@@ -72,8 +72,8 @@
     "area_km2": 510072000
   },
   "greenhouse-gas": {
-    "cells": 1036800,
-    "area_km2": 510072000
+    "cells": 0,
+    "area_km2": null
   },
   "pollution": {
     "cells": 18072,
@@ -112,6 +112,18 @@
     "area_km2": null
   },
   "flood": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "glacier": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "quake": {
+    "cells": 753,
+    "area_km2": 0.0
+  },
+  "flood-riverdata": {
     "cells": 0,
     "area_km2": null
   },

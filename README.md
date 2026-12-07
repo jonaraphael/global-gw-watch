@@ -15,13 +15,13 @@ npm run dev
 
 | Command | Result |
 | --- | --- |
-| `npm test` | Vitest units, census validation and Atom tests |
+| `npm test` | Vitest units, census validation and scanner tests |
 | `npm run typecheck` | TypeScript checks |
 | `npm run build` | Validates data and writes the static site to `dist/` |
 | `npm run e2e` | Builds and tests the site in Chromium through Vite preview |
-| `npm run screenshots` | Saves nine desktop, tablet and phone review screenshots to `.artifacts/round-2/` |
+| `npm run screenshots` | Saves desktop, tablet and phone review screenshots to `.artifacts/round-3/` |
 | `python3 scripts/build-data --check` | Validates the real census without writing |
-| `python3 scripts/build-data` | Writes `public/data/registry.json` and `public/feed.xml` |
+| `python3 scripts/build-data` | Writes `public/data/registry.json` |
 
 The Vite build reads the census in `data/` and copies the pipeline assets from `public/data/` into a staging directory. The build requires the real census and coverage files by default. Set `GLOBALWATCH_FIXTURES=1` to use the synthetic census and coverage under `tests/fixtures/`. The map labels that mode as fixture data.
 
@@ -39,7 +39,7 @@ The Vite build reads the census in `data/` and copies the pipeline assets from `
 
 GitHub Pages builds with `BASE_PATH=/global-gw-watch/`. The public address is `https://jonaraphael.com/globalwatch/`. The native build’s shell loads its assets from the native path and redirects browser navigation to the public address.
 
-The homepage sync copies only the shell. The Atom feed is served at `https://jonaraphael.com/global-gw-watch/feed.xml`. Its ID and self link use that address. Item links open cards on the public site.
+The homepage sync copies only the shell.
 
 The homepage sync checks the published shell before replacing the copy. [Sync script](hosting/sync-globalwatch.py) · [Workflow](hosting/sync-globalwatch.yml)
 

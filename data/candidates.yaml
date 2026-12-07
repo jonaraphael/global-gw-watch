@@ -191,32 +191,6 @@
   sources:
   - url: https://globalenergymonitor.org/
     supports: name, operators, realm, scope, summary, why
-- id: allen-coral-atlas
-  name: Allen Coral Atlas
-  operators:
-  - name: Arizona State University
-    url: https://www.asu.edu/
-    role: lead
-    hq: null
-  - name: Planet
-    url: https://www.planet.com/
-    role: partner
-    hq: null
-  - name: The University of Queensland
-    url: https://www.uq.edu.au/
-    role: partner
-    hq: null
-  url: https://allencoralatlas.org/resources/
-  realm: coast
-  scope: global
-  rule: a
-  proposed_name: Global Coral Watch
-  summary: The Allen Coral Atlas maps shallow coral reef habitats with high-resolution satellite imagery and provides
-    tools for monitoring changes.
-  why: It maps and monitors shallow coral reefs worldwide.
-  sources:
-  - url: https://allencoralatlas.org/resources/
-    supports: name, operators, realm, scope, summary, why
 - id: marine-sand-watch
   name: Marine Sand Watch
   operators:
@@ -362,37 +336,37 @@
   sources:
   - url: https://ozonewatch.gsfc.nasa.gov/
     supports: name, operators, realm, scope, summary, why
-- id: tap-water
-  name: GlobalWaterWatch
+- id: freshwater-watch
+  name: FreshWater Watch
   operators:
-  - name: GlobalWaterWatch project
-    url: https://www.globalwaterwatch.com/
+  - name: Earthwatch Europe
+    url: https://earthwatch.org.uk/
     role: lead
     hq: null
-  url: https://www.globalwaterwatch.com/
+  url: https://earthwatch.org.uk/freshwater/
   realm: freshwater
-  scope: regional
-  rule: b
-  proposed_name: Global Tap Water Watch
-  summary: The site presents EPA PFAS test results for United States drinking water systems.
-  why: Its joined name accompanies a United States dataset.
-  sources:
-  - url: https://www.globalwaterwatch.com/
-    supports: name, operators, realm, scope, summary, why
-- id: glacier-watch
-  name: Glacier Watch
-  operators:
-  - name: Glaciers.com
-    url: https://www.glaciers.com/
-    role: lead
-    hq: null
-  url: https://www.glaciers.com/
-  realm: ice
   scope: global
   rule: b
-  proposed_name: Global Glacier Change Watch
-  summary: The Glacier Watch section of Glaciers.com publishes glacier updates and links to observations worldwide.
-  why: The section is named Glacier Watch.
+  proposed_name: Global Freshwater Quality Watch
+  summary: Earthwatch Europe trains community groups to measure freshwater quality and shares their records on a public map.
+  why: Its name omits Global.
   sources:
-  - url: https://www.glaciers.com/
+  - url: https://earthwatch.org.uk/freshwater/
+    supports: name, operators, realm, scope, summary, why
+- id: coralwatch
+  name: CoralWatch
+  operators:
+  - name: The University of Queensland
+    url: https://uq.edu.au/
+    role: lead
+    hq: null
+  url: https://coralwatch.org/about/
+  realm: ocean
+  scope: global
+  rule: b
+  proposed_name: Global Coral Watch
+  summary: CoralWatch volunteers compare coral colours with a standard chart and submit observations to a global coral health database.
+  why: Its joined name omits Global.
+  sources:
+  - url: https://coralwatch.org/about/
     supports: name, operators, realm, scope, summary, why
