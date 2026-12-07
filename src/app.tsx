@@ -4,7 +4,7 @@ import type { RegistryData } from './data/types';
 import type { Grid } from './globe/grid';
 import { createState } from './state';
 import { Charts } from './ui/Charts';
-import { Wordmark } from './ui/common';
+import { MapLink, Wordmark } from './ui/common';
 import { Globe } from './ui/Globe';
 import { LayerPanel } from './ui/LayerPanel';
 import { ProbeDrawer } from './ui/ProbeDrawer';
@@ -13,7 +13,7 @@ import { About, Candidates, Footer, Method, ScanLine, Unclaimed } from './ui/Sec
 import { TimeBar } from './ui/TimeBar';
 
 const nav = [
-  ['map', 'Map'], ['registry', 'Registry'], ['candidates', 'To watch for'], ['state', 'State'], ['method', 'Method'],
+  ['registry', 'Registry'], ['candidates', 'To watch for'], ['state', 'State'], ['method', 'Method'],
 ];
 
 export function App({ registry }: { registry: RegistryData }) {
@@ -23,11 +23,10 @@ export function App({ registry }: { registry: RegistryData }) {
   const [coasts, setCoasts] = useState<Coasts | null>(null);
   const [error, setError] = useState<string | null>(registry.coverage ? null : 'Coverage data is unavailable.');
   const [heroNoun, setHeroNoun] = useState('*');
-  const coverage = typeof registry.coverage === 'object' ? registry.coverage : undefined;
 
   useEffect(() => {
     const hashChange = () => {
-      requestAnimationFrame(state.restore);
+      state.restore();
     };
     window.addEventListener('hashchange', hashChange);
     state.restore();
@@ -77,9 +76,12 @@ export function App({ registry }: { registry: RegistryData }) {
     }}>Skip to the map</a>
     <a class="skip-link" href="#registry">Skip to the registry</a>
     <header class="site-header">
-      <h1 class="brand"><a href="#map" aria-label="Global * Watch"><Wordmark noun={active === 'map' ? heroNoun : '*'} /></a></h1>
-      <nav aria-label="Main navigation">{nav.map(([id, text]) => <a key={id} href={`#${id}`}
-        aria-current={active === id ? 'location' : undefined}>{text}</a>)}</nav>
+      <h1 class="brand"><MapLink state={state} label="Global * Watch"><Wordmark noun={active === 'map' ? heroNoun : '*'} /></MapLink></h1>
+      <nav aria-label="Main navigation">
+        <MapLink state={state} current={active === 'map'}>Map</MapLink>
+        {nav.map(([id, text]) => <a key={id} href={`#${id}`} aria-current={active === id ? 'location' : undefined}>{text}</a>)}
+        {!registry.fixture && <a class="nav-scan-link" href="#scan-status" aria-label="Scan status">Scan</a>}
+      </nav>
       <div class="nav-scan">{registry.fixture ? <span class="scan-line">Fixture data</span> : <ScanLine scan={registry.scan} />}</div>
       <form class="nav-search search-field" role="search" onSubmit={(event) => {
         event.preventDefault();
@@ -93,7 +95,7 @@ export function App({ registry }: { registry: RegistryData }) {
     </header>
     <main>
       <section id="map" aria-label="Mission Control" class={`mission sheet-${tab} ${expanded ? 'sheet-expanded' : ''}`}>
-        <Globe state={state} grid={grid} coasts={coasts} loadError={error} coverage={coverage} />
+        <Globe state={state} grid={grid} coasts={coasts} loadError={error} />
         <TimeBar state={state} />
         <div class="sheet-tabs">
           <div role="tablist" aria-label="Map panels">
@@ -121,6 +123,6 @@ export function App({ registry }: { registry: RegistryData }) {
       <About />
       <Unclaimed registry={registry} />
     </main>
-    <Footer />
+    <Footer state={state} />
   </>;
 }

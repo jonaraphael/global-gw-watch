@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { watchDeepLink } from '../data/deeplinks';
 import { placeAt } from '../data/load';
-import { cadenceNames, serviceLabel, watchURL, type Position, type Watch } from '../data/types';
+import { cadenceLabel, serviceLabel, watchURL, type Position, type Watch } from '../data/types';
 import { cellAt, isAlive, isBlanket, watchBit, type Grid } from '../globe/grid';
 import type { State } from '../state';
-import { coordinateLine, CopyLink, Out } from './common';
+import { coordinateLine, CopyLink, operatingNote, Out } from './common';
+import { ReportLink } from './Sections';
 
 export function ProbeDrawer({ state, grid }: { state: State; grid: Grid | null }) {
   const { probe, year } = state.view.value;
@@ -32,10 +33,10 @@ export function ProbeDrawer({ state, grid }: { state: State; grid: Grid | null }
   const approximate = present.filter(({ footprint }) => footprint.fidelity === 'proxy').length;
   const rows = (watches: Watch[], group: 'present' | 'absent' | 'unknown' | 'inactive') => probe && <ul class="probe-list">
     {watches.map((watch) => <ProbeRow key={watch.id} watch={watch} label={state.labelFor(watch)}
-      point={probe} group={group} />)}
+      point={probe} group={group} year={year} />)}
   </ul>;
   return <aside ref={panel} class="probe panel" id="map-probe" role="tabpanel" aria-label="Probe">
-    <div class="panel-heading"><h2>Who’s watching here?</h2><span class="probe-icon" aria-hidden="true">⌖</span></div>
+    <div class="panel-heading"><h2>Who’s watching here?</h2><ReportLink class="probe-sighting" /></div>
     {!probe ? <p class="probe-hint">Explore this census of {state.watches.length} Watches by clicking the globe or focusing it and pressing Enter.</p> :
       <div class="probe-content" aria-live="polite">
         <div class="probe-place"><div>
@@ -51,13 +52,15 @@ export function ProbeDrawer({ state, grid }: { state: State; grid: Grid | null }
             </p>
             {rows(present, 'present')}
           </section>
-          <details class="probe-group" data-group="absent"><summary>Not watching here <span>{absent.length}</span></summary>
+          <details class="probe-group" data-group="absent"><summary>Outside mapped footprint <span>{absent.length}</span></summary>
             {rows(absent, 'absent')}</details>
           <details class="probe-group" data-group="unknown"><summary>Coverage unknown <span>{unknown.length}</span></summary>
             {rows(unknown, 'unknown')}</details>
           <details class="probe-group" data-group="inactive"><summary>Not active in {year} <span>{inactive.length}</span></summary>
             {rows(inactive, 'inactive')}</details>
-          {blankets.length > 0 && <details class="probe-group probe-blankets"><summary>Also watching everything <span>{blankets.length}</span></summary>
+          {blankets.length > 0 && <details class="probe-group probe-blankets"><summary>
+            {blankets.every(({ footprint }) => footprint.fidelity === 'proxy') ? 'Global scope (approximate)' : 'Global scope'} <span>{blankets.length}</span>
+          </summary>
             {rows(blankets, 'present')}
           </details>}
         </> : <p>Coverage data is unavailable.</p>}
@@ -69,22 +72,24 @@ export function ProbeDrawer({ state, grid }: { state: State; grid: Grid | null }
   </aside>;
 }
 
-function ProbeRow({ watch, label, point, group }: {
-  watch: Watch; label: string; point: Position; group: 'present' | 'absent' | 'unknown' | 'inactive';
+function ProbeRow({ watch, label, point, group, year }: {
+  watch: Watch; label: string; point: Position; group: 'present' | 'absent' | 'unknown' | 'inactive'; year: number;
 }) {
   const here = group === 'present' ? watchDeepLink(watch, point) : null;
-  const href = group === 'present' ? here ?? watchURL(watch) : null;
+  const viewer = group === 'present' ? watch.viewer_url : null;
+  const href = group === 'present' ? here ?? viewer ?? watchURL(watch) : null;
   const { fidelity, vintage, note } = watch.footprint;
   const footprint = fidelity === 'planned' ? 'Planned footprint' : !watchBit(watch) ? 'No footprint' :
     fidelity === 'proxy' ? 'approx.' : 'Data-derived';
   const service = serviceLabel(watch);
-  const detail = group === 'absent' ? watch.not_here : group === 'inactive' && watch.launched == null ? 'Launch year unverified' : null;
+  const inactive = group === 'inactive' ? operatingNote(watch, year) : null;
+  const detail = group === 'absent' ? watch.not_here : inactive === 'planned' || inactive?.startsWith('paused ') ? null : inactive;
   return <li>
     <div class="probe-row-top"><a href={`#/watch/${watch.id}`} class="probe-noun">{label}</a>
-      {href && <Out href={href} class="probe-out">{here ? 'Open here →' : 'Visit →'}</Out>}</div>
+      {href && <Out href={href} class="probe-out">{here ? 'Open here →' : viewer ? 'Open map →' : 'Visit →'}</Out>}</div>
     <div class="probe-row-meta">
       <span title={note ?? undefined}>{footprint}{vintage && ` · ${vintage}`}</span>
-      {watch.cadence && <span class="chip">{cadenceNames[watch.cadence]}</span>}
+      {watch.cadence && <span class="chip">{cadenceLabel(watch)}</span>}
       {service && <span class="chip">{service}</span>}
     </div>
     {detail && <small>{detail}</small>}

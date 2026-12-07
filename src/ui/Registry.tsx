@@ -67,10 +67,11 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
   const access = [watch.access.open == null ? null : watch.access.open ? 'Open' : 'Restricted',
     watch.access.license, watch.access.api ? 'API available' : null, watch.access.account_required ? 'Account required' : null].filter(Boolean).join(' · ');
   const watchHash = '#/watch/' + watch.id;
+  const qualifier = watch.display_name?.startsWith(`${watch.name} `) ? watch.display_name.slice(watch.name.length) : null;
 
   return <article class="watch-card" id={`watch-${watch.id}`} tabIndex={-1}>
     <header class="watch-heading">
-      <h3><Wordmark noun={watch.noun} /></h3>
+      <h3>{watch.display_name && !qualifier ? watch.display_name : <><Wordmark noun={watch.noun} />{qualifier}</>}</h3>
       <span class={`status-badge ${watch.status}`}><i />{statusNames[watch.status]}</span>
       <span class="checked">Checked <time dateTime={watch.status_checked}>{watch.status_checked}</time></span>
     </header>
@@ -87,7 +88,10 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
       <div><dt>Run by</dt><dd>{operators.length ? <OperatorLinks operators={operators} /> : 'Unverified'}</dd></div>
       {founders.length > 0 && <div><dt>Founded by</dt><dd><OperatorLinks operators={founders} /></dd></div>}
       {funders.length > 0 && <div><dt>Funded by</dt><dd><OperatorLinks operators={funders} /></dd></div>}
-      <div><dt>Since</dt><dd>{watch.launched ?? 'Unverified'}{watch.ended && `–${watch.ended}`}</dd></div>
+      <div><dt>Since</dt><dd>{watch.launched ?? 'Unverified'}{watch.ended != null ? `–${watch.ended}` : watch.last_verified && <>
+        {' · '}<Out href={watch.last_verified.source}>last verified {watch.last_verified.year}</Out>
+        {watch.last_verified.note && <span class="service-note">{watch.last_verified.note}</span>}
+      </>}</dd></div>
       {service && <div><dt>Service</dt><dd>
         {watch.service?.source ? <Out href={watch.service.source}>{service}</Out> : service}
         {watch.service?.note && <span class="service-note">{watch.service.note}</span>}

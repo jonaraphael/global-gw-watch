@@ -40,9 +40,12 @@ renewables:
 pasture:
   inputs:
     - path: pasture-potential-2022.tif
-      min_cell_fraction: 0.50
-      fraction_divisor: 100
+      range: [50, 101]
       equal_area: true
+water-us:
+  inputs:
+    - path: ne_50m_admin_0_countries.geojson
+      iso3: [USA, ASM, GUM, MNP, PRI, VIR]
 dam:
   inputs:
     - path: dam-reservoirs.geojson
@@ -52,6 +55,11 @@ atmosphere: {}
 cryosphere:
   inputs:
     - path: cryosphere-ice.geojson
+    - path: cryosphere-stations-2026-12-07.csv
+      snapshot: true
+      kind: points
+      lon: longitude
+      lat: latitude
 bat:
   inputs:
     - path: bat-points.geojson

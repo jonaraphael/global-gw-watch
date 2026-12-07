@@ -192,7 +192,7 @@
   status_checked: '2026-12-07'
   launched: 2026
   launched_on: '2026-09-21'
-  preview_on: '2025-09'
+  preview_on: 2025-09
   ended: null
   predecessor: forest
   successor: null
@@ -261,7 +261,8 @@
   not_here: Outside the land cover classes selected for the proxy at this location.
   sources:
   - url: https://www.wri.org/news/release-global-forest-watch-becomes-global-nature-watch-expanding-cover-more-land-ecosystems
-    supports: name, realm, form, status, launched, launched_on, lineage, operators, problem, summary, sensors, access, cadence
+    supports: name, realm, form, status, launched, launched_on, lineage, operators, problem, summary, sensors, access,
+      cadence
   - url: https://www.wri.org/initiatives/land-carbon-lab
     supports: operators
   - url: https://www.wri.org/about/contact
@@ -336,14 +337,15 @@
     source: https://www.mangrovealliance.org/news/global-mangrove-watch-4-launch
   - label: Loss alerts
     cadence: monthly
-    latest_data: '2026-06'
+    latest_data: 2026-06
     source: https://www.mangrovealliance.org/news/global-mangrove-watch-4-launch
   audit:
     planet_share:
       value: 0.0002967999788517316
       method: computed
       source: https://zenodo.org/records/12756047
-      basis: 151,389 km² from native 10 m mangrove pixels in the GMW v4.0.19 map for 2020, of Earth’s 510,072,000 km².
+      basis: 151,389 km² from native 10 m mangrove pixels in the GMW v4.0.19 map for 2020, of Earth’s 510,072,000
+        km².
     domain_share:
       value: 1.0
       of: the world’s mangrove extent in the 2020 report baseline
@@ -387,6 +389,7 @@
     supports: audit.domain_share
 - id: water
   name: Global Water Watch
+  display_name: Global Water Watch (Deltares)
   noun: Water
   realm: freshwater
   form: platform
@@ -467,7 +470,7 @@
   not_here: No archived reservoir centroid in this cell.
   sources:
   - url: https://www.globalwaterwatch.earth/
-    supports: name, status, ended, summary, cadence, realm, form, operators, sensors, problem, tagline, access.api
+    supports: name, status, summary, cadence, realm, form, operators, sensors, problem, tagline, access.api
   - url: https://www.deltares.nl/en/contact
     supports: operators.hq
   - url: https://zenodo.org/records/22658942
@@ -554,15 +557,16 @@
     source: https://www.hydrosheds.org/products/glwd
     license: CC BY 4.0
     retrieved: '2026-12-07'
-    note: The globe uses HydroSHEDS GLWD v2 as a spatial proxy. It marks cells with at least 10% wetland area
-      after averaging the GLWD area-percent pixels. The planet share uses UNEP’s published Watch extent.
+    note: The globe uses HydroSHEDS GLWD v2 as a spatial proxy. It marks cells with at least 10% wetland area after
+      averaging the GLWD area-percent pixels. The planet share uses UNEP’s published Watch extent.
     vintage: 1984–2020 reference period
   sites: null
   deeplink: null
   not_here: Mapped wetlands occupy less than 10% of this GLWD proxy cell.
   sources:
   - url: https://www.unep.org/en/news-and-stories/press-release/un-partners-launch-high-res-portal-track-changing-wetlands-worldwide
-    supports: name, realm, form, status, launched, operators, problem, summary, audit.resolution, audit.planet_share, access
+    supports: name, realm, form, status, launched, operators, problem, summary, audit.resolution, audit.planet_share,
+      access
   - url: https://unepdhi.org/global-wetland-watch-a-new-global-platform-for-mapping-and-monitoring-wetlands/
     supports: sensors, cadence, audit.latest_data
   - url: https://www.hydrosheds.org/products/glwd
@@ -618,6 +622,7 @@
   - optical
   - models
   cadence: monthly
+  cadence_basis: announced
   audit:
     planet_share:
       value: 0.0
@@ -703,13 +708,14 @@
     api: null
     wayback: https://web.archive.org/web/20250208021434/https://www.globalrenewableswatch.org/
   problem: Energy infrastructure inventories need consistent locations and installation dates across countries.
-  summary: The public atlas opened in March 2025. The released inventory covers imagery through June 2024. The
-    November 2025 release contains wind and solar models.
+  summary: The public atlas opened in March 2025. The released inventory covers imagery through June 2024. The November
+    2025 release contains wind and solar models.
   tagline: null
   sensors:
   - optical
   - models
   cadence: semiannual
+  cadence_basis: announced
   audit:
     planet_share:
       value: 2.8456666693022803e-05
@@ -794,7 +800,7 @@
     hq: null
   links:
     site: https://github.com/wri/global-pasture-watch
-    map: null
+    map: https://global-pasture-watch.projects.earthengine.app/view/ggc-30m
     data: https://doi.org/10.5281/zenodo.13890400
     api: null
     wayback: null
@@ -828,12 +834,12 @@
     source: https://zenodo.org/records/14933679
     license: CC BY 4.0
     retrieved: '2026-12-07'
-    note: The 2022 product models potential livestock use on grassland and cropland. The display grid uses a mean
-      score of at least 50%. The area uses native 1 km² pixels scoring at least 50%.
+    note: The 2022 product models potential livestock use on grassland and cropland. A display cell is marked when
+      it intersects a native 1 km pixel scoring at least 50 out of 100.
     vintage: '2022'
   sites: null
   deeplink: null
-  not_here: The average modeled potential livestock score is below 50% at this location.
+  not_here: No native pixel scoring at least 50 out of 100 intersects this cell.
   sources:
   - url: https://doi.org/10.5281/zenodo.13890400
     supports: name, realm, form, status, cadence, access, audit.resolution, audit.latest_data
@@ -847,6 +853,8 @@
     supports: launched, operators, summary
   - url: https://research.wur.nl/en/datasets/global-pasture-watch-annual-grassland-class-and-extent-maps-at-30/
     supports: audit.latest_data, cadence, summary
+  - url: https://global-pasture-watch.projects.earthengine.app/view/ggc-30m
+    supports: links.map
   - url: https://www.wri.org/about/contact
     supports: operators.hq
 - id: dam
@@ -1061,7 +1069,8 @@
       value: 1.0
       method: computed
       source: https://wmo.int/all-activities/research/global-atmosphere-watch-gaw-programme
-      basis: Worldwide programme scope, all Earth’s 510,072,000 km² (WMO programme, 2026 census).
+      basis: All Earth’s 510,072,000 km² as a proxy for WMO’s worldwide programme of station, aircraft and satellite
+        observations.
     domain_share: null
     resolution: Individual measurement stations
     latest_data: 2025
@@ -1082,11 +1091,12 @@
     source: https://wmo.int/all-activities/research/global-atmosphere-watch-gaw-programme
     license: CC BY 4.0 for the registry-derived mask
     retrieved: '2026-12-07'
-    note: The global scope coordinates fixed stations, aircraft, and satellite observations.
+    note: Approximate global scope of WMO’s station network, aircraft and satellite observations. Measurements vary
+      by location.
     vintage: 2025 programme scope
   sites: null
   deeplink: null
-  not_here: The programme is global.
+  not_here: Individual measurements follow the WMO station and observing networks.
   sources:
   - url: https://wmo.int/all-activities/research/global-atmosphere-watch-gaw-programme
     supports: name, realm, form, operators, status, problem, summary, cadence, sensors, access, footprint, not_here
@@ -1133,11 +1143,16 @@
       value: 0.028553456379799155
       method: computed
       source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-glaciated-areas/
-      basis: Area of Natural Earth 1:50m mapped land ice polygons, of Earth’s 510,072,000 km² (v4.0.0 composite).
+      basis: Natural Earth 1:50m land ice area divided by Earth’s 510,072,000 km². OSCAR/Surface station points
+        add presence cells and zero area.
     domain_share: null
     resolution: Individual stations for in situ measurements
     latest_data: null
     checked: '2026-12-07'
+    site_count:
+      value: 755
+      unit: catalogued stations
+      source: https://oscar.wmo.int/surface/rest/api/search/station?programAffiliation=GCWCryoNet,GCWcontributing
   access:
     open: true
     license: GCW data protocol
@@ -1148,14 +1163,14 @@
     bit: 12
     fidelity: proxy
     source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-glaciated-areas/
-    license: Public domain
+    license: Natural Earth public-domain polygons and WMO OSCAR/Surface station metadata
     retrieved: '2026-12-07'
-    note: The complete CryoNet coordinates and scope could not be verified. The mask uses Natural Earth glaciated
-      areas and covers land ice.
-    vintage: Natural Earth v4.0.0 composite
+    note: Natural Earth glaciated areas plus WMO OSCAR/Surface CryoNet and contributing stations with mapped coordinates,
+      retrieved December 2026.
+    vintage: Natural Earth v4 composite and December 2026 station catalogue
   sites: null
   deeplink: null
-  not_here: No glaciated area in the proxy dataset.
+  not_here: No mapped land ice or Cryosphere Watch station in this cell.
   sources:
   - url: https://globalcryospherewatch.org/global-cryosphere-watch/
     supports: name, realm, form, status, operators, problem, summary, sensors, cadence, not_here
@@ -1165,6 +1180,10 @@
     supports: operators.hq
   - url: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-glaciated-areas/
     supports: footprint, not_here
+  - url: https://oscar.wmo.int/surface/rest/api/search/station?programAffiliation=GCWCryoNet,GCWcontributing
+    supports: footprint, not_here, audit.site_count
+  - url: https://oscar.wmo.int/surface/
+    supports: links.map
   - url: https://globalcryospherewatch.org/snow-reporting/
     supports: audit.resolution, audit.latest_data, cadence
   - url: https://globalcryospherewatch.org/wordpress/wp-content/themes/global-cryosphere-watch/files/documents/GCW_IP_v1.7.pdf#page=8
@@ -1257,7 +1276,7 @@
     independent: true
   links:
     site: https://www.inaturalist.org/projects/global-bat-watch
-    map: https://www.inaturalist.org/projects/global-bat-watch
+    map: null
     data: https://www.inaturalist.org/projects/global-bat-watch
     api: https://www.inaturalist.org/pages/api+reference
     wayback: null
@@ -1329,7 +1348,7 @@
       lon: -71.186
   links:
     site: https://earthwatch.org/global-pollinator-watch
-    map: https://www.inaturalist.org/projects/global-pollinator-watch
+    map: null
     data: https://www.inaturalist.org/projects/global-pollinator-watch
     api: https://www.inaturalist.org/pages/api+reference
     wayback: null
@@ -1505,7 +1524,7 @@
       value: 1.0
       method: computed
       source: https://aerosolstrato.projet.latmos.ipsl.fr/o/GSAWintro.html
-      basis: Worldwide portal scope, all Earth’s 510,072,000 km² (LATMOS portal, 2026 census).
+      basis: All Earth’s 510,072,000 km² as a proxy for the worldwide scope of LATMOS’s stratospheric aerosol portal.
     domain_share: null
     resolution: Varies by satellite and ground instrument
     latest_data: 2026-11
@@ -1522,11 +1541,12 @@
     source: https://aerosolstrato.projet.latmos.ipsl.fr/o/GSAWintro.html
     license: CC BY 4.0 for the registry-derived mask
     retrieved: '2026-12-07'
-    note: The global mask represents the scope of the observing system. The actual satellite tracks vary over time.
+    note: Approximate global scope of LATMOS’s stratospheric aerosol products. Satellite tracks and measurement
+      locations vary over time.
     vintage: 2025 portal scope
   sites: null
   deeplink: null
-  not_here: The portal covers the global stratosphere.
+  not_here: Individual measurements follow the available satellite tracks and ground observations.
   sources:
   - url: https://aerosolstrato.projet.latmos.ipsl.fr/o/GSAWintro.html
     supports: name, realm, form, status, problem, summary, sensors, cadence, footprint, not_here
@@ -1568,6 +1588,7 @@
   - optical
   - models
   cadence: monthly
+  cadence_basis: announced
   audit:
     planet_share: null
     domain_share: null
@@ -1786,7 +1807,11 @@
   status: extinct
   status_checked: '2026-12-07'
   launched: 2017
-  ended: 2020
+  ended: null
+  last_verified:
+    year: 2020
+    source: https://sentinel-hub.github.io/custom-scripts/sentinel-2/ulyssys_water_quality_viewer/doc/Ulyssys_Water_Quality_Viewer_supplementary_preprint.pdf#page=3
+    note: The technical preprint describes the platform and periods of lost functionality.
   predecessor: null
   successor: null
   operators:
@@ -1832,7 +1857,7 @@
   not_here: null
   sources:
   - url: https://sentinel-hub.github.io/custom-scripts/sentinel-2/ulyssys_water_quality_viewer/doc/Ulyssys_Water_Quality_Viewer_supplementary_preprint.pdf#page=3
-    supports: name, status, ended, realm, form, launched, operators, problem, summary, sensors
+    supports: name, status, last_verified, realm, form, launched, operators, problem, summary, sensors
   - url: https://meetingorganizer.copernicus.org/EGU2017/EGU2017-18950.pdf
     supports: launched, operators, cadence, sensors, summary
 - id: ocean
@@ -1901,6 +1926,7 @@
     supports: access
 - id: water-auburn
   name: Global Water Watch
+  display_name: Global Water Watch (Auburn)
   noun: Water
   realm: freshwater
   form: program
@@ -2229,7 +2255,11 @@
   status: extinct
   status_checked: '2026-12-07'
   launched: 2021
-  ended: 2022
+  ended: null
+  last_verified:
+    year: 2022
+    source: https://web.archive.org/web/20220110035846/https://www.globalreefwatch.org/
+    note: The January capture preserves the public platform description.
   predecessor: null
   successor: null
   operators:
@@ -2276,7 +2306,7 @@
   not_here: null
   sources:
   - url: https://web.archive.org/web/20220110035846/https://www.globalreefwatch.org/
-    supports: name, status, ended, realm, form, operators, problem, summary, sensors, tagline
+    supports: name, status, last_verified, realm, form, operators, problem, summary, sensors, tagline
   - url: https://web.archive.org/web/20210608185719/https://www.globalreefwatch.org/
     supports: launched
 - id: flood
@@ -2542,6 +2572,140 @@
     supports: access, audit.latest_data, cadence, summary
   - url: https://riverdata.org/en?section=sources
     supports: audit.resolution, access, cadence
+- id: water-us
+  name: Global Water Watch
+  display_name: Global Water Watch (U.S. Drinking Water)
+  noun: Water
+  realm: freshwater
+  form: platform
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2026
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Global Water Watch
+    url: https://www.globalwaterwatch.com/about
+    role: lead
+    hq: null
+  links:
+    site: https://www.globalwaterwatch.com/
+    map: https://www.globalwaterwatch.com/
+    data: https://www.globalwaterwatch.com/how-we-read-the-data
+    api: null
+    wayback: null
+  problem: Drinking-water test results and violations are published in separate federal datasets.
+  summary: The independent U.S. site provides public results for 10,313 water systems. Its lookup reports PFAS,
+    lithium, lead and health-based violations using EPA data.
+  tagline: null
+  sensors:
+  - in-situ
+  - reports
+  cadence: null
+  audit:
+    planet_share:
+      value: 0.018558129093300835
+      method: computed
+      source: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson
+      basis: Area of Natural Earth outlines for the U.S. and the five territories listed by the viewer, divided by Earth’s 510,072,000 km².
+    domain_share: null
+    resolution: Individual public water systems
+    latest_data: 2026-09
+    checked: '2026-12-07'
+    site_count:
+      value: 10313
+      unit: public water systems
+      source: https://www.globalwaterwatch.com/about
+  access:
+    open: true
+    license: EPA public data and publisher website terms
+    api: null
+    account_required: false
+  footprint:
+    kind: countries
+    bit: 21
+    fidelity: proxy
+    source: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson
+    license: Public domain
+    retrieved: '2026-12-07'
+    note: Country outlines represent the published coverage of the United States and five territories. Individual
+      water systems are searchable in the public viewer.
+    vintage: 2026 published scope
+  sites: null
+  deeplink: null
+  not_here: The lookup covers U.S. public water systems.
+  sources:
+  - url: https://www.globalwaterwatch.com/about
+    supports: name, form, realm, operators, status, summary, problem, audit.resolution, audit.site_count, access
+  - url: https://www.globalwaterwatch.com/how-we-read-the-data
+    supports: sensors, summary, audit.latest_data, access
+  - url: https://www.globalwaterwatch.com/
+    supports: footprint, not_here, summary
+  - url: https://www.globalwaterwatch.com/terms
+    supports: launched, access
+- id: mining-monash
+  name: Global Mining Watch
+  noun: Mining
+  realm: land
+  form: project
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2024
+  launched_on: '2024-12-28'
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Monash University Indonesia
+    url: https://www.monash.edu/indonesia/our-research/mining-ai-and-gis
+    role: lead
+    hq: null
+  links:
+    site: https://research.monash.edu/en/projects/global-mining-watch-a-large-scale-geo-spatial-analysis-from-globa/
+    map: null
+    data: https://research.monash.edu/files/653422472/649874084-oa.pdf
+    api: null
+    wayback: null
+  problem: Mining footprints contain several land-cover types that can be distinguished using satellite imagery.
+  summary: The Monash research project published a multispectral mapping study of 37 mining locations worldwide.
+    The article was available online in December 2024 and appeared in the March 2025 issue.
+  tagline: null
+  sensors:
+  - optical
+  - models
+  cadence: null
+  audit:
+    planet_share: null
+    domain_share: null
+    resolution: null
+    latest_data: null
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0 for the article
+    api: null
+    account_required: false
+  footprint:
+    kind: none
+    bit: null
+    fidelity: null
+    source: null
+    license: null
+    retrieved: null
+    note: The public research output describes 37 study locations. An attributable Watch footprint remains unverified.
+  sites: null
+  deeplink: null
+  not_here: null
+  sources:
+  - url: https://research.monash.edu/en/projects/global-mining-watch-a-large-scale-geo-spatial-analysis-from-globa/
+    supports: name, realm, form, status, operators
+  - url: https://www.monash.edu/indonesia/our-research/mining-ai-and-gis
+    supports: name, operators
+  - url: https://research.monash.edu/en/publications/multi-modal-deep-learning-approaches-to-semantic-segmentation-of-/
+    supports: problem, summary, sensors, footprint
+  - url: https://research.monash.edu/files/653422472/649874084-oa.pdf
+    supports: launched, launched_on, summary, access
 - id: global-watch
   name: Global * Watch
   noun: '*'

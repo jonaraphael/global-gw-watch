@@ -2,6 +2,7 @@ from array import array
 from contextlib import redirect_stdout
 from functools import reduce
 import gzip
+from hashlib import sha256
 from datetime import date
 import importlib.machinery
 import importlib.util
@@ -24,6 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests/fixtures/data"
 REAL_ASSETS = ROOT / "public/data"
 REAL_CENSUS = (ROOT / "data/watches.yaml").exists() and os.environ.get("GLOBALWATCH_FIXTURES") != "1"
+sys.path.insert(0, str(ROOT / "scripts"))
+from coverage_rules import is_alive, unwatched_masks
+
 loader = importlib.machinery.SourceFileLoader("build_data", str(ROOT / "scripts/build-data"))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 build_data = importlib.util.module_from_spec(spec)
@@ -186,13 +190,50 @@ class CensusTests(unittest.TestCase):
 
     def test_unwatched_requires_fractions_and_monotonicity(self):
         validator = build_data.Validator(date(2026, 12, 7))
-        validator.unwatched({"year": 2026, "unwatched": {
-            "all": {"earth": 0.4, "land": 0.3, "ocean": 0.5},
-            "data_only": {"earth": 0.2, "land": 0.3, "ocean": 1.2},
-        }})
+        validator.unwatched({"year": 2026, "grid_sha256": "a" * 64, "unwatched": {
+            "all": {"mask": 0, "earth": 0.4, "land": 0.3, "ocean": 0.5},
+            "data_only": {"mask": 0, "earth": 0.2, "land": 0.3, "ocean": 1.2},
+        }}, [])
         self.assertEqual(len(validator.errors), 2, validator.errors)
         self.assertIn("cannot be smaller", "\n".join(validator.errors))
         self.assertIn("expected a number from 0 to 1", "\n".join(validator.errors))
+
+    def test_last_verified_stops_operating_after_the_evidence_year(self):
+        row = self.fixture_watch()
+        source = row["sources"][0]["url"]
+        row.update(status="extinct", launched=2017, ended=None)
+        row["footprint"].update(kind="polygons", fidelity="data")
+        row["links"]["wayback"] = source
+        row["last_verified"] = {"year": 2020, "source": source, "note": "The 2020 archive records the platform."}
+        validator = build_data.Validator(date(2026, 12, 7))
+        row = validator.watch(row, "Watch")
+        self.assertEqual(validator.errors, [])
+        self.assertFalse(is_alive(row, 2016))
+        self.assertTrue(is_alive(row, 2017))
+        self.assertTrue(is_alive(row, 2020))
+        self.assertFalse(is_alive(row, 2021))
+        bit = 1 << row["footprint"]["bit"]
+        self.assertEqual(unwatched_masks([row], 2020), {"all": bit, "data_only": bit})
+        self.assertEqual(unwatched_masks([row], 2021), {"all": 0, "data_only": 0})
+        row["ended"] = 2021
+        validator.watch(row, "Watch")
+        self.assertIn("requires extinct status and no sourced end", "\n".join(validator.errors))
+
+    def test_unwatched_rejects_a_stale_operating_mask(self):
+        row = self.fixture_watch()
+        row.update(status="extinct", launched=2017, ended=None, last_verified={"year": 2020})
+        row["footprint"].update(kind="polygons", fidelity="data")
+        figures = {"mask": 1 << row["footprint"]["bit"], "earth": 0.4, "land": 0.3, "ocean": 0.5}
+        summary = {"year": 2020, "grid_sha256": "a" * 64,
+                   "unwatched": {"all": figures, "data_only": figures}}
+        validator = build_data.Validator(date(2026, 12, 7))
+        validator.unwatched(summary, [row])
+        self.assertEqual(validator.errors, [])
+        summary["year"] = 2021
+        validator.unwatched(summary, [row])
+        self.assertEqual(len(validator.errors), 2, validator.errors)
+        self.assertIn("all.mask: must match the operating mask for 2021 (0)", "\n".join(validator.errors))
+        self.assertIn("data_only.mask: must match the operating mask for 2021 (0)", "\n".join(validator.errors))
 
     def test_a_public_preview_can_precede_a_rename_handoff(self):
         with tempfile.TemporaryDirectory() as output:
@@ -259,6 +300,25 @@ class CensusTests(unittest.TestCase):
 
     @unittest.skipUnless(REAL_CENSUS and (REAL_ASSETS / "coverage.u32.gz").exists(),
                          "real coverage grid is absent or fixture mode is active")
+    def test_pasture_pixels_and_cryonet_station_are_in_the_coverage_grid(self):
+        grid = gzip.decompress((REAL_ASSETS / "coverage.u32.gz").read_bytes())
+        watches = yaml.safe_load((ROOT / "data/watches.yaml").read_text())
+        bits = {watch["id"]: watch["footprint"]["bit"] for watch in watches}
+        for slug, latitude, longitude in (
+            ("pasture", 39.53, -95.47),
+            ("pasture", 47.09, 1.03),
+            ("pasture", 53.5134439886, -167.9402240141),
+            ("pasture", 21.3933784913, -158.0471634654),
+            ("cryosphere", 67.36663, 26.62901),
+        ):
+            with self.subTest(slug=slug, latitude=latitude, longitude=longitude):
+                row = int((90 - latitude) * 4)
+                col = int((longitude + 180) * 4)
+                offset = 4 * (row * 1440 + col)
+                self.assertTrue(int.from_bytes(grid[offset:offset + 4], "little") & (1 << bits[slug]))
+
+    @unittest.skipUnless(REAL_CENSUS and (REAL_ASSETS / "coverage.u32.gz").exists(),
+                         "real coverage grid is absent or fixture mode is active")
     def test_registry_unwatched_matches_rebuilt_grid(self):
         registry, _, errors = build_data.census(ROOT / "data")
         self.assertEqual(errors, [])
@@ -266,7 +326,9 @@ class CensusTests(unittest.TestCase):
         year = summary["year"]
         weights = [math.cos(math.radians(90 - (row + 0.5) / 4)) for row in range(720)]
         grid = array("I")
-        grid.frombytes(gzip.decompress((REAL_ASSETS / "coverage.u32.gz").read_bytes()))
+        compressed = (REAL_ASSETS / "coverage.u32.gz").read_bytes()
+        self.assertEqual(summary["grid_sha256"], sha256(compressed).hexdigest())
+        grid.frombytes(gzip.decompress(compressed))
         if sys.byteorder != "little":
             grid.byteswap()
         land = gzip.decompress((REAL_ASSETS / "land.u8.gz").read_bytes())
@@ -283,6 +345,8 @@ class CensusTests(unittest.TestCase):
             if launch is None or launch > year or service["state"] == "planned":
                 continue
             if row["ended"] is not None and (row["ended"] < year or row["ended"] == year and row["successor"]):
+                continue
+            if row.get("last_verified") and year > row["last_verified"]["year"]:
                 continue
             if service["state"] == "paused" and int(service["since"][:4]) <= year:
                 continue
@@ -312,6 +376,7 @@ class CensusTests(unittest.TestCase):
                 uncovered[idx][1] += empty_land * weight
                 uncovered[idx][2] += (len(empty) - empty_land) * weight
         for idx, key in enumerate(("all", "data_only")):
+            self.assertEqual(summary["unwatched"][key]["mask"], masks[idx])
             for realm, num, den in zip(("earth", "land", "ocean"), uncovered[idx], totals):
                 self.assertAlmostEqual(summary["unwatched"][key][realm], num / den, places=12)
 

@@ -6,10 +6,12 @@ from copy import deepcopy
 import csv
 from datetime import datetime, timezone
 import gzip
+from hashlib import sha256
 import io
 import json
 from pathlib import Path
 import shutil
+import sys
 from tempfile import TemporaryDirectory
 import zipfile
 
@@ -29,6 +31,9 @@ import tifffile
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.coverage_rules import unwatched_masks
+
 CACHE = ROOT / "pipeline" / "cache"
 PUBLIC = ROOT / "public" / "data"
 AREAS = ROOT / "pipeline" / "out" / "areas.json"
@@ -124,20 +129,7 @@ def fishing_effort(source):
 
 def cell_fraction(data, source):
     if not CRS.from_user_input(data.crs).equals(WGS84, ignore_axis_order=True):
-        if not source.get("equal_area"):
-            raise ValueError(f"Projected raster requires an equal-area source CRS: {data.name}")
-        averaged = np.zeros((HEIGHT, WIDTH), dtype=np.float32)
-        # Zero scores are part of the coarse-cell denominator.
-        reproject(data.read(1), averaged, src_transform=data.transform, src_crs=data.crs,
-                  dst_transform=GRID, dst_crs=WGS84, dst_nodata=0, resampling=Resampling.average, num_threads=4)
-        total = 0
-        threshold = source["min_cell_fraction"] * source["fraction_divisor"]
-        for _, window in data.block_windows(1):
-            scores = data.read(1, window=window, masked=True)
-            total += np.count_nonzero((scores.data >= threshold) & (scores.data <= source["fraction_divisor"])
-                                      & ~np.ma.getmaskarray(scores))
-        area = total * abs(data.transform.a * data.transform.e - data.transform.b * data.transform.d) / 1_000_000
-        return averaged / source["fraction_divisor"], area
+        raise ValueError(f"Cell fractions require a raster aligned to the coverage grid: {data.name}")
 
     transform = data.transform
     size = round(STEP / transform.a)
@@ -232,6 +224,8 @@ def load_features(source):
         if "iso3" in source:
             selected = set(source["iso3"])
             features = [f for f in features if f["properties"]["ADM0_A3"] in selected]
+            if missing := selected - {f["properties"]["ADM0_A3"] for f in features if f["geometry"]}:
+                raise ValueError(f"Country geometries missing from {path}: {sorted(missing)}")
         return [shape(f["geometry"]) for f in features if f["geometry"]]
     metadata, _ids, geometry, _attributes = read(path, layer=source.get("layer"), columns=[])
     geometries = shapely.from_wkb(geometry)
@@ -249,7 +243,8 @@ def area_km2(geometries, *, dissolve=False):
 
 
 def tabular_points(source):
-    path = CACHE / source["path"]
+    directory = ROOT / "pipeline" / "inputs" if source.get("snapshot") else CACHE
+    path = directory / source["path"]
     if path.suffix == ".nc":
         with h5py.File(path, "r") as data:
             return np.column_stack([data["longitude"][:], data["latitude"][:]])
@@ -316,17 +311,33 @@ def raster_presence(pixels, source):
 def projected_raster(data, source, result):
     if not source.get("equal_area"):
         raise ValueError(f"Projected raster requires an equal-area source CRS: {data.name}")
-    pixels = data.read(source.get("band", 1), masked=True)
-    presence = raster_presence(pixels, source)
-    fraction = (np.sum(pixels.data, where=presence, dtype=np.float64) / source["fraction_divisor"]
-                if "fraction_divisor" in source else np.count_nonzero(presence))
-    selected = presence.astype(np.uint8)
+    band = source.get("band", 1)
+    selected = np.zeros(data.shape, dtype=np.uint8)
+    to_wgs84 = Transformer.from_crs(data.crs, WGS84, always_xy=True)
+    native_pixels = 0.0
+    for _, window in data.block_windows(band):
+        pixels = data.read(band, window=window, masked=True)
+        presence = raster_presence(pixels, source)
+        rows, cols = window.toslices()
+        selected[rows, cols] = presence
+        row, col = np.nonzero(presence)
+        native_pixels += (np.sum(pixels.data[row, col], dtype=np.float64) / source["fraction_divisor"]
+                          if "fraction_divisor" in source else len(row))
+        # Forward-project pixel centers and corners as well. The interrupted
+        # Goode projection can omit valid pixels in the inverse GDAL warp.
+        for dx, dy in ((0.5, 0.5), (0, 0), (0, 1), (1, 0), (1, 1)):
+            x, y = data.transform * (col + window.col_off + dx, row + window.row_off + dy)
+            lon, lat = to_wgs84.transform(x, y)
+            valid = np.isfinite(lon) & np.isfinite(lat)
+            grid_row, grid_col = pixel_indices(lon[valid], lat[valid])
+            result[grid_row, grid_col] = True
+    # Warp the native presence mask using maximum resampling to preserve hits.
     grid = np.zeros(result.shape, dtype=np.uint8)
     reproject(selected, grid, src_transform=data.transform, src_crs=data.crs, src_nodata=0,
               dst_transform=GRID, dst_crs=WGS84, dst_nodata=0, resampling=Resampling.max,
               num_threads=4)
     result |= grid.astype(bool)
-    return fraction * abs(data.transform.a * data.transform.e)
+    return native_pixels * abs(data.transform.a * data.transform.e)
 
 
 def burn_raster(source, result):
@@ -549,39 +560,19 @@ def build_outputs(watches, recipes, output, update_shares):
     year = datetime.now(timezone.utc).year
     shares, counts = unwatched_coverage(watches, coverage, land, year)
     check_coverage(watches, coverage, share_groups=shares, counts=counts, year=year)
-    dump_gzip(output / "coverage.u32.gz", coverage)
+    grid_path = output / "coverage.u32.gz"
+    dump_gzip(grid_path, coverage)
     dump_gzip(output / "land.u8.gz", land)
     write_json(output / "land.topo.json", topology())
-    return areas, {"year": year, "unwatched": shares}
-
-
-def is_alive(watch, year):
-    launched = watch["launched"]
-    ended = watch["ended"]
-    service = watch.get("service", {})
-    within_end = (ended is not None and year < ended) if watch.get("successor") else ended is None or year <= ended
-    return (not watch.get("meta")
-            and launched is not None and launched <= year
-            and within_end
-            and service.get("state") != "planned"
-            and (service.get("state") != "paused" or year < int(service["since"][:4])))
+    return areas, {"year": year, "grid_sha256": sha256(grid_path.read_bytes()).hexdigest(), "unwatched": shares}
 
 
 def unwatched_coverage(watches, coverage, land, year):
-    masks = {"all": 0, "data_only": 0}
+    masks = unwatched_masks(watches, year)
     counts = np.zeros(coverage.shape, dtype=np.uint8)
-    for watch in watches:
-        footprint = watch["footprint"]
-        if footprint["kind"] in {"none", "global", "realm"} or not is_alive(watch, year):
-            continue
-        share = watch["audit"]["planet_share"]
-        if share and share["value"] >= 0.99:
-            continue
-        bit = 1 << footprint["bit"]
-        masks["all"] |= bit
-        if footprint.get("fidelity", "data") == "data":
-            masks["data_only"] |= bit
-        counts += (coverage & bit) != 0
+    for bit in range(32):
+        if masks["all"] & (1 << bit):
+            counts += (coverage & (1 << bit)) != 0
     # Match the spherical cell weights used by the browser's Unwatched legend.
     weights = np.cos(np.deg2rad(90 - (np.arange(HEIGHT) + 0.5) * STEP))[:, None]
     land_fraction = land / 255
@@ -590,7 +581,9 @@ def unwatched_coverage(watches, coverage, land, year):
     shares = {}
     for key, mask in masks.items():
         unwatched = (coverage & mask) == 0
-        shares[key] = {realm: float(np.sum(area * unwatched) / np.sum(area)) for realm, area in realms.items()}
+        shares[key] = {"mask": mask, **{
+            realm: float(np.sum(area * unwatched) / np.sum(area)) for realm, area in realms.items()
+        }}
     return shares, counts
 
 
@@ -613,7 +606,7 @@ def check_coverage(watches, coverage, *, share_groups, counts, year):
         print(f"Wetland {label} ({lat}, {lon}): {'yes' if present else 'no'}", flush=True)
         if present != expected:
             raise ValueError(f"Wetland regression at {label}")
-    if not all(share_groups["all"].values()):
+    if not all(share_groups["all"][realm] for realm in ("earth", "land", "ocean")):
         raise ValueError("Unwatched coverage must be nonzero on land and ocean")
 
 

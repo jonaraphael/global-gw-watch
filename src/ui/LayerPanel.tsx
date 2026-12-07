@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { groupOf, groups, serviceLabel, statusNames } from '../data/types';
-import { isAlive, popcount, watchBit } from '../globe/grid';
+import { groupOf, groups, statusNames } from '../data/types';
+import { isBlanket, isWholeRealm, popcount, watchBit } from '../globe/grid';
 import type { State } from '../state';
+import { operatingNote } from './common';
 
 export function LayerPanel({ state }: { state: State }) {
   const view = state.view.value;
   const density = !view.unwatched && view.enabled === state.available;
+  const drawing = state.renderMask.value;
+  const blanketsUnavailable = view.unwatched === 'data' && state.blankets.every(({ footprint }) => footprint.fidelity === 'proxy');
   const list = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
   useEffect(() => {
@@ -17,7 +20,7 @@ export function LayerPanel({ state }: { state: State }) {
     return () => { resize.disconnect(); element.removeEventListener('scroll', measure); };
   }, []);
   return <section class="layers panel" id="map-layers" role="tabpanel" aria-label="Layers">
-    <div class="panel-heading"><h2>Layers</h2><span>{popcount(view.enabled)} enabled</span></div>
+    <div class="panel-heading layer-heading"><h2>Layers</h2><span>{popcount(view.enabled)} selected · {popcount(drawing)} drawing in {view.year}</span></div>
     <button type="button" class="layer-master" aria-pressed={density}
       onClick={() => state.update({ enabled: state.available, unwatched: null, selected: null })}>
       <span class="switch" /><strong>Watch density</strong>
@@ -33,24 +36,32 @@ export function LayerPanel({ state }: { state: State }) {
             const bit = watchBit(watch);
             const name = state.labelFor(watch);
             const enabled = Boolean(view.enabled & bit);
+            const omitted = enabled && !(drawing & bit);
+            const inactivity = omitted || !bit ? operatingNote(watch, view.year) : null;
+            const reason = inactivity ?? (omitted ? (
+              view.unwatched && isWholeRealm(watch) ? 'whole-realm proxy' :
+                isBlanket(watch) && !view.blankets ? 'blanket' : 'approximate footprint'
+            ) : null);
+            const reasonId = reason ? `layer-reason-${watch.id}` : undefined;
+            const label = <span class={reason ? 'out-of-year' : ''}>{name}
+              {reason && <small id={reasonId} class="layer-reason">{reason}</small>}
+            </span>;
             const displayStatus = statusNames[watch.status];
             return <div class={`layer-row ${view.selected === watch.id ? 'is-selected' : ''}`} key={watch.id}
               onMouseEnter={() => { if (bit) state.preview.value = watch; }}
               onMouseLeave={() => { state.preview.value = null; }}>
               {bit ? <label class="toggle-row">
-                <input type="checkbox" checked={enabled} aria-label={`${name} layer`}
+                <input type="checkbox" checked={enabled} aria-label={`${name} layer`} aria-describedby={reasonId}
                   onFocus={() => { state.preview.value = watch; }}
                   onBlur={() => { state.preview.value = null; }}
                   onChange={() => state.update({ enabled: (view.enabled ^ bit) >>> 0, selected: enabled ? null : watch.id,
                     blankets: !enabled && state.blankets.includes(watch) ? true : view.blankets })} />
-                <span class="switch" /><span class={isAlive(watch, view.year) ? '' : 'out-of-year'}>{name}</span>
-              </label> : <a class="no-map-link" href={`#/watch/${watch.id}`}>{name}</a>}
+                <span class="switch" />{label}
+              </label> : <a class="no-map-link" href={`#/watch/${watch.id}`} aria-label={name} aria-describedby={reasonId}>{label}</a>}
               <span class={`status-dot ${watch.status}`} title={displayStatus}><span class="sr-only">{displayStatus}</span></span>
               <span class="layer-notes">
-                {watch.launched == null && <span class="approx" title="Launch year unverified">undated</span>}
+                {watch.launched == null && !reason && watch.service?.state !== 'planned' && <span class="approx" title="Launch year unverified">undated</span>}
                 {watch.footprint.fidelity === 'proxy' && <span class="approx" title={watch.footprint.note ?? 'Proxy footprint'}>approx.</span>}
-                {watch.service?.state === 'planned' && <span class="approx">planned</span>}
-                {watch.service?.state === 'paused' && !isAlive(watch, view.year) && <span class="approx" title={serviceLabel(watch) ?? undefined}>paused</span>}
               </span>
               {Boolean(bit) && <button class="plain solo" type="button" aria-label={`Show only ${name}`}
                 onClick={() => { state.preview.value = null; state.solo(watch); }}>only</button>}
@@ -65,13 +76,19 @@ export function LayerPanel({ state }: { state: State }) {
     <div class="layer-modes">
       <Mode label="Watchers" checked={view.watchers} detail="HQ pins" onChange={() => state.update({ watchers: !view.watchers })} />
       <Mode label="The Unwatched" checked={Boolean(view.unwatched)} onChange={() => state.update({ unwatched: view.unwatched ? null : 'all' })} />
-      <Mode label={`Include blanket Watches (${state.blankets.length})`} checked={view.blankets}
+      {view.unwatched && <p class="mode-note">The Unwatched uses all eligible footprints.</p>}
+      <Mode label={`Include blanket Watches (${state.blankets.length})`} checked={view.blankets && !blanketsUnavailable}
+        disabledBy={blanketsUnavailable ? 'blanket-reason' : undefined}
         onChange={() => state.update({ blankets: !view.blankets })} />
+      {blanketsUnavailable && <p class="mode-note" id="blanket-reason">Blanket footprints are approximate.</p>}
     </div>
   </section>;
 }
 
-function Mode({ label, checked, onChange, detail }: { label: string; checked: boolean; onChange: () => void; detail?: string }) {
-  return <label class="toggle-row mode-row"><input type="checkbox" checked={checked} onChange={onChange} />
+function Mode({ label, checked, onChange, detail, disabledBy }: {
+  label: string; checked: boolean; onChange: () => void; detail?: string; disabledBy?: string;
+}) {
+  return <label class="toggle-row mode-row"><input type="checkbox" checked={checked} disabled={Boolean(disabledBy)}
+    aria-describedby={disabledBy} onChange={onChange} />
     <span class="switch" /><span>{label}</span>{detail && <small>{detail}</small>}</label>;
 }

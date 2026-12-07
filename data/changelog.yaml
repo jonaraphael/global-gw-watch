@@ -192,6 +192,14 @@
   id: mining
   text: Removed the Monash grant record from the registry.
 - date: '2026-12-07'
+  type: added
+  id: mining-monash
+  text: Added Monash’s Global Mining Watch with its published mining-footprint study.
+- date: '2026-12-07'
+  type: added
+  id: water-us
+  text: Added the U.S. drinking-water Global Water Watch and its regional footprint.
+- date: '2026-12-07'
   type: candidate-added
   id: locust-watch
   text: Added Locust Watch to Watches to watch for.

@@ -3,8 +3,8 @@ import { geoDistance } from 'd3-geo';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { loadSites, type Coasts } from '../data/load';
 import { globalMeasure, planetMeasure } from '../data/gauge';
-import type { Position, UnwatchedCoverage, UnwatchedShares } from '../data/types';
-import { CURRENT_YEAR, type State } from '../state';
+import type { Position, UnwatchedShares } from '../data/types';
+import type { State } from '../state';
 import { clamp, footprintPoint, isAlive, isolatedCells, nearestCoveredCell, OCEAN, PREVIEW, RAMP, SINGLE, unwatchedShares, watchBit, wrap, type Grid } from '../globe/grid';
 import { interact } from '../globe/interaction';
 import { overlay, pick, pinsFor, type HitPin } from '../globe/overlay';
@@ -19,10 +19,9 @@ interface Props {
   grid: Grid | null;
   coasts: Coasts | null;
   loadError: string | null;
-  coverage?: { year?: number; unwatched?: UnwatchedCoverage };
 }
 
-export function Globe({ state, grid, coasts, loadError, coverage }: Props) {
+export function Globe({ state, grid, coasts, loadError }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const gpu = useRef<HTMLCanvasElement>(null);
   const lines = useRef<HTMLCanvasElement>(null);
@@ -34,9 +33,12 @@ export function Globe({ state, grid, coasts, loadError, coverage }: Props) {
   const [sight, setSight] = useState<HitPin | null>(null);
   const [cursor, setCursor] = useState<Position | null>(null);
   const [restoring, setRestoring] = useState(0);
+  const [figure, setFigure] = useState<{ grid: Grid; mask: number; shares: UnwatchedShares } | null>(null);
   const { unwatched, watchers, year, zoom, blankets } = state.view.value;
   const unwatchedWatches = state.unwatchedWatches.value;
-  const mask = state.unwatchedMask.value;
+  const mask = state.renderMask.value;
+  const calculating = Boolean(unwatched && grid);
+  const currentFigure = figure?.grid === grid && figure.mask === mask;
   const single = !unwatched && state.single.value;
   const reference = single && state.referenceWatch.value;
   const measure = single && globalMeasure(single);
@@ -47,12 +49,11 @@ export function Globe({ state, grid, coasts, loadError, coverage }: Props) {
   const activeWatches = state.alive.value;
   const headquarters = useMemo(() => watchers ? pinsFor(activeWatches).sort((a, b) => a.city.localeCompare(b.city)) : [],
     [watchers, activeWatches]);
-  const published = year === (coverage?.year ?? CURRENT_YEAR) && !blankets ? coverage?.unwatched : undefined;
   const vintages = unwatched ? [...new Set(unwatchedWatches.flatMap(({ footprint }) => footprint.vintage ? [footprint.vintage] : []))].sort() : [];
-  const shares = useMemo(() => {
-    if (!unwatched || !grid) return null;
-    return published?.[unwatched === 'data' ? 'data_only' : 'all'] ?? unwatchedShares(grid, mask);
-  }, [unwatched, published, grid, mask]);
+  useEffect(() => {
+    if (calculating && grid) setFigure({ grid, mask, shares: unwatchedShares(grid, mask) });
+    else setFigure(null);
+  }, [calculating, grid, mask]);
 
   useEffect(() => {
     coastsRef.current = coasts;
@@ -138,7 +139,7 @@ export function Globe({ state, grid, coasts, loadError, coverage }: Props) {
       context.clearRect(0, 0, width, height);
       const preview = state.preview.peek();
       const single = view.unwatched ? undefined : state.single.peek();
-      const mask = !grid ? 0 : view.unwatched ? state.unwatchedMask.peek() : state.densityMask.peek();
+      const mask = grid ? state.renderMask.peek() : 0;
       const paint = { mask, single: Boolean(single),
         preview: grid && preview && preview !== single && isAlive(preview, view.year) &&
           (!view.unwatched || Boolean(mask & watchBit(preview)))
@@ -289,11 +290,12 @@ export function Globe({ state, grid, coasts, loadError, coverage }: Props) {
               <span>{label}</span>
             </label>)}
           </fieldset>
-          {shares && <dl aria-live="polite">
-            <div><dt class="sr-only">Unwatched share</dt><dd>{unwatchedLine(shares)}</dd></div>
-          </dl>}
+          <div aria-live="polite">
+            {figure && <dl><dt class="sr-only">{currentFigure ? 'Unwatched share' : 'Previous mask’s unwatched share'}</dt>
+              <dd>{currentFigure ? '' : 'Previous mask · '}{unwatchedLine(figure.shares)}</dd></dl>}
+            {!currentFigure && <p>Calculating shares for this mask…</p>}
+          </div>
           {unwatched === 'all' && <p>Includes proxies except whole-realm masks.{!blankets && ' Excludes blanket Watches.'}</p>}
-          {unwatched === 'data' && !blankets && <p>Excludes blanket Watches.</p>}
           {vintages.length > 0 ? <details class="unwatched-vintages">
             <summary>Footprint vintages</summary><p>{vintages.join(' · ')}</p>
           </details> : <p>Footprint vintages unverified</p>}

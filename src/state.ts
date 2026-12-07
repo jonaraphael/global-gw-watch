@@ -74,7 +74,7 @@ function matchesFilter(watch: Watch, key: keyof typeof noFilters, value: string)
 }
 
 function matchesSearch(watch: Watch, term: string) {
-  const text = [watch.name, watch.noun, ...watch.operators.flatMap(({ name, short }) => [name, short])].join(' ').toLowerCase();
+  const text = [watch.name, watch.display_name, watch.noun, ...watch.operators.flatMap(({ name, short }) => [name, short])].join(' ').toLowerCase();
   return term.trim().toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }
 
@@ -122,17 +122,24 @@ export function createState(registry: RegistryData) {
     return referenceWatch.value ? watchBit(referenceWatch.value) :
       (aliveMask(watches, year, includeBlankets || Boolean(solo && isBlanket(solo))) & enabled) >>> 0;
   });
+  const renderMask = computed(() => view.value.unwatched ? unwatchedMask.value : densityMask.value);
   const single = computed(() => {
     const mask = densityMask.value;
     return mask && !(mask & (mask - 1)) ? watches.find((watch) => watchBit(watch) === mask) : undefined;
   });
-  const shared = () => new URL(viewHash(view.peek()), location.href).href;
+  const mapHash = computed(() => viewHash(view.value));
+  const shared = () => new URL(mapHash.peek(), location.href).href;
   let syncTimer: number | undefined;
   const cancelSync = () => window.clearTimeout(syncTimer);
   const sync = () => {
     cancelSync();
+    const route = location.hash;
     syncTimer = window.setTimeout(() => {
-      const hash = viewHash(view.peek());
+      if (location.hash !== route) return;
+      const map = document.getElementById('map')?.getBoundingClientRect();
+      const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
+      if (!map || map.bottom <= header || map.top >= innerHeight) return;
+      const hash = mapHash.peek();
       if (location.hash !== hash) history.replaceState(null, '', hash);
     }, 250);
   };
@@ -175,7 +182,7 @@ export function createState(registry: RegistryData) {
   const showOnMap = (watch: Watch) => {
     solo(watch);
     sheet.value = 'layers';
-    document.getElementById('map')?.scrollIntoView();
+    document.getElementById('map')?.scrollIntoView({ behavior: 'instant' });
     document.querySelector<HTMLElement>('.map-surface')?.focus({ preventScroll: true });
   };
   const selectProbe = (probe: Position) => {
@@ -191,7 +198,7 @@ export function createState(registry: RegistryData) {
     const restored = parseView(hash, defaults, earliest, available);
     if (restored) {
       interacted.value = true;
-      view.value = restored;
+      if (hash !== mapHash.peek()) view.value = restored;
       if (restored.probe) hasProbed.value = true;
       sheet.value = restored.probe ? 'probe' : 'layers';
       sheetExpanded.value = Boolean(restored.probe);
@@ -201,7 +208,7 @@ export function createState(registry: RegistryData) {
       if (watch) goToCard(watch.id, false);
     }
   };
-  return { watches, labelFor, available, earliest, view, alive, blankets, unwatchedWatches, unwatchedMask, densityMask, single, referenceWatch, preview,
+  return { watches, labelFor, available, earliest, view, alive, blankets, unwatchedWatches, renderMask, single, referenceWatch, preview, mapHash,
     sheet, sheetExpanded, hasProbed, locateSolo, interacted, update, sync, restore, goToCard, showOnMap, selectProbe, solo, shared,
     search, filters, sort, registryResults, submitSearch };
 }

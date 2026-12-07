@@ -107,12 +107,18 @@ function HowWatchful({ watches, labelFor }: WatchChartProps) {
           <text x={x(cadence)} y={16} text-anchor="middle">{cadenceNames[cadence]}</text>
           <line class="axis-line" x1={x(cadence)} x2={x(cadence)} y1={26} y2={order.length * ROW + 25} />
         </g>)}
-        {order.map(({ watch, label, cadence }, row) => <g key={watch.id + label}>
-          <text x={LEFT - 11} y={40 + row * ROW} text-anchor="end">{label}</text>
-          <circle class={`chart-dot ${watch.service?.state ?? 'operating'}`} cx={x(cadence!)} cy={36 + row * ROW} r={5}>
-            <title>{[label, cadenceLabel(watch, cadence), serviceLabel(watch)].filter(Boolean).join(' · ')}</title>
-          </circle>
-        </g>)}
+        {order.map(({ watch, label, cadence }, row) => {
+          const marker = x(cadence!)!;
+          const labelOnLeft = marker > width - 88;
+          return <g key={watch.id + label}>
+            <text x={LEFT - 11} y={40 + row * ROW} text-anchor="end">{label}</text>
+            <circle class={`chart-dot ${watch.service?.state ?? 'operating'}`} cx={marker} cy={36 + row * ROW} r={5}>
+              <title>{[label, cadenceLabel(watch, cadence), serviceLabel(watch)].filter(Boolean).join(' · ')}</title>
+            </circle>
+            {watch.cadence_basis === 'announced' && <text x={marker + (labelOnLeft ? -9 : 9)} y={40 + row * ROW}
+              text-anchor={labelOnLeft ? 'end' : 'start'}>(announced)</text>}
+          </g>;
+        })}
       </>;
     }}</Plot>
     {order.some(({ watch }) => serviceLabel(watch)) && <p class="chart-note">Hollow dots show cadence before a pause. Dashed rings show planned cadence.</p>}

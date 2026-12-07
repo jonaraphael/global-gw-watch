@@ -294,3 +294,77 @@ test('captures the round 4 views', async ({ browser, baseURL }) => {
     }
   }
 });
+
+test('captures the round 5 views', async ({ page, browser, baseURL }) => {
+  test.skip(process.env.GLOBALWATCH_SCREENSHOTS !== '1', 'review screenshot mode');
+  test.setTimeout(120_000);
+  const output = '.artifacts/round-5';
+  await mkdir(output, { recursive: true });
+  await ready(page);
+  const firstRender = await page.evaluate(() => performance.getEntriesByType('resource')
+    .map((entry) => entry as PerformanceResourceTiming)
+    .filter((entry) => new URL(entry.name).pathname.startsWith('/data/'))
+    .reduce((size, entry) => size + entry.encodedBodySize, 0));
+  expect(firstRender).toBeGreaterThan(0);
+  expect(firstRender).toBeLessThanOrEqual(3_000_000);
+  console.log(`First-render data: ${firstRender} bytes`);
+
+  const capture = (name: string) => page.screenshot({ path: `${output}/${name}.png` });
+  const probe = page.locator('#map-probe');
+  await expect(page.locator('.layer-heading')).toContainText(/selected · \d+ drawing in 2026/);
+  await page.locator('.layers').screenshot({ path: `${output}/layer-panel.png` });
+
+  await ready(page, '/#/map?lon=14&lat=50&y=2026&p=14,50');
+  await expect(probe.getByRole('heading', { name: 'Czechia' })).toBeVisible();
+  await expect(probe.getByText('Twice yearly (announced)', { exact: true })).toBeVisible();
+  await capture('probe-50n-14e-2026');
+
+  await ready(page, '/#/map?lon=26.63&lat=67.37&y=2026&p=26.63,67.37');
+  await expect(probe.getByRole('heading', { name: 'Finland' })).toBeVisible();
+  await expect(probe.locator('[aria-labelledby="probe-watching"] a[href="#/watch/cryosphere"]')).toBeVisible();
+  await capture('probe-sodankyla-2026');
+
+  for (const [mode, name] of [['unwatched', 'all'], ['unwatched-data', 'data']]) {
+    await ready(page, `/#/map?lon=25.125&lat=48.125&z=2&y=2026&m=${mode}`);
+    await expect(page.locator('.unwatched-legend dd')).toHaveText(/^Earth .* · Land .* · Ocean .*%$/);
+    if (name === 'data') await expect(page.getByRole('checkbox', { name: /^Include blanket Watches/ })).toBeDisabled();
+    await capture(`unwatched-${name}`);
+  }
+
+  await ready(page, '/#/map?lon=-114.74&lat=36.02&y=2026&p=-114.74,36.02');
+  const dam = probe.locator('li', { has: page.locator('a[href="#/watch/dam"]') });
+  await expect(dam.getByRole('link', { name: 'Open map →' })).toBeInViewport();
+  await capture('probe-dam-open-map');
+
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  for (const id of ['lake-2017', 'reef', 'renewables', 'dam']) {
+    await ready(page, `/#/watch/${id}`);
+    const card = page.locator(`#watch-${id}`);
+    await expect(card).toBeFocused();
+    await card.locator('img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map((image) => image.decode().catch(() => {}))));
+    await card.screenshot({ path: `${output}/card-${id}.png` });
+  }
+
+  const touch = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  try {
+    const mobile = await touch.newPage();
+    for (const [width, height] of [[320, 667], [390, 844], [820, 1180]]) {
+      await mobile.setViewportSize({ width, height });
+      await ready(mobile, '/#/map?y=2020');
+      const timeline = mobile.locator('.time-bar');
+      await expect(timeline.locator('.time-labels span')).toHaveCount(2);
+      await expect(timeline.locator('.time-event')).toContainText('last verified');
+      await timeline.screenshot({ path: `${output}/timeline-${width}.png` });
+      if (width !== 320) continue;
+
+      const scan = mobile.getByRole('link', { name: 'Scan status' });
+      await expect(scan).toBeInViewport({ ratio: 1 });
+      await mobile.locator('.site-header').screenshot({ path: `${output}/phone-header-320.png` });
+      await scan.click();
+      await expect(mobile.getByRole('heading', { name: 'Daily scan' })).toBeInViewport({ ratio: 1 });
+      await mobile.screenshot({ path: `${output}/phone-scan-status-320.png` });
+    }
+  } finally {
+    await touch.close();
+  }
+});

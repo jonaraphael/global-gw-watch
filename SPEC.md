@@ -166,6 +166,7 @@ The five regions fill the first viewport, and the page scrolls below it.
 - A row holds a toggle, the noun, a status dot, an "approx." tag when the footprint is a proxy, and an info button that scrolls to the registry card.
 - Hovering a row previews that Watch's footprint in the accent color. An "only" control on hover solos it.
 - "Watch density" at the top switches every layer on.
+- The panel header reads "N selected · M drawing in YEAR". A selected layer that does not draw states why under its name: not yet launched, renamed YEAR, paused YEAR, planned, last verified YEAR, or blanket.
 - Below the groups: "Watchers", "The Unwatched", and "Include blanket Watches (n)".
 - Entries in "No map" have no toggle and link to their card.
 
@@ -173,7 +174,7 @@ The five regions fill the first viewport, and the page scrolls below it.
 
 The globe always shows one quantity: the count of enabled, alive Watches covering each cell, on a six-step viridis ramp (1, 2, 3, 4, 5, 6+) chosen by the owner for legibility on the dark globe. The legend reads "Watches per cell" and starts with an outlined swatch for 0.
 
-A **blanket Watch** has a planet share of 0.99 or more; Global Atmosphere Watch is the expected case. Blanket Watches are excluded from density and from The Unwatched by default, and the "Include blanket Watches" toggle adds them back.
+A **blanket Watch** has a planet share of 0.99 or more; Global Atmosphere Watch is the expected case. Blanket Watches are excluded from density and from The Unwatched by default, and the "Include blanket Watches" toggle adds them back. Both current blanket Watches are approximate, so the toggle is disabled, with a one-line reason, while The Unwatched uses Data-derived only.
 
 ### 7.5 Probe
 
@@ -182,10 +183,11 @@ Clicking the globe selects the cell under the pointer and fills the drawer:
 - **Place line.** Country or sea name from bundled Natural Earth polygons, with the coordinates to one decimal. No geocoding service.
 - **Count.** "N Watches", counting every non-blanket Watch alive at the selected year whose bit is set in the cell, followed by its split: "k data-derived · m approximate" (footprint `fidelity`). Layer toggles do not change the probe.
 - **Rows.** One per Watch: noun, provenance and footprint vintage, cadence chip, and "Open here →" when a deep link exists, otherwise "Visit →".
-- **Not watching here.** A collapsed list of mapped Watches whose footprint misses the cell, each with its `not_here` reason ("no ice", "no sea").
+- **Outside mapped footprint.** A collapsed list of mapped Watches whose footprint misses the cell, with the footprint vintage, each with its `not_here` reason ("no ice", "no sea").
 - **Coverage unknown.** A collapsed list of Watches with no map.
 - **Not active in YEAR.** A collapsed list of Watches that are not operating in the selected year (ended, paused, renamed or planned).
-- **Also watching everything.** Blanket Watches.
+- **Global scope (approximate).** Blanket Watches; the title drops "(approximate)" if a blanket Watch has a data-derived footprint.
+- **Report a sighting.** A link in the drawer header (section 11.3).
 - **Copy link.** Copies a URL that restores this probe.
 
 The drawer states the precision once: "Cells are 0.25°, about 28 km at the equator."
@@ -197,12 +199,13 @@ The drawer states the precision once: "Cells are 0.25°, about 28 km at the equa
 - A Watch whose map takes coordinates in a plain query string stores a template in `watches.yaml`, with `{lat}`, `{lon}` and `{zoom}`.
 - A Watch whose map encodes state another way gets a named encoder in `src/data/deeplinks.ts`.
 - Each template is verified by loading it in a browser at two points and confirming the map centers there. A Watch that fails gets no deep link.
+- A Watch with a public map or data viewer but no verified coordinate link shows "Open map →" (`viewer_url`, emitted from `links.map` after the viewer is checked to load). "Visit →" links the main site when neither exists.
 
 ### 7.7 Time slider
 
 - Range: the earliest `launched` year to the current year, in one-year steps. Default: the current year.
-- A Watch is alive from `launched` until `ended`. A rename ends the predecessor and starts the successor in the same year; in that year only the successor counts (a Watch with a `successor` is alive while `year < ended`). A Watch paused by its operator stops counting from the pause year. A Watch whose products are planned, not delivered, stays in the registry and does not count as operating. The map, probe, time-bar count, growth chart and precomputed coverage figures use this one rule (owner-approved clarification, 2026-12-07).
-- Ticks mark each launch, rename and end. Labels show for the earliest event, the latest event and the event nearest the handle.
+- A Watch is alive from `launched` until `ended`. A rename ends the predecessor and starts the successor in the same year; in that year only the successor counts (a Watch with a `successor` is alive while `year < ended`). A Watch paused by its operator stops counting from the pause year. A Watch whose products are planned, not delivered, stays in the registry and does not count as operating. `ended` is set only from a source that states a closure, rename or merger. When the evidence stops without a stated end, the record carries `last_verified: {year, source, note}` and counts through that year; its tick and card read "last verified YEAR", never "ends". The map, probe, time-bar count, growth chart and precomputed coverage figures use this one rule (owner-approved clarification, 2026-12-07).
+- Ticks mark each launch, rename, end and last-verified year. Both endpoint years stay visible at every width. The event nearest the handle is described on its own line below the track, which wraps on small screens.
 - Play advances one year every 600 ms.
 - A counter at the right reads "N Watches / operating in YEAR / M mapped". N is the operating count under the rule above; M is the subset with a footprint. The growth table's count for the same year equals N.
 - The globe, the probe and The Unwatched all follow the selected year.
@@ -217,7 +220,7 @@ Highlights every cell covered by zero alive, non-blanket Watches, in a warm colo
 
 ### 7.10 URL state
 
-The hash carries the view so any state can be shared: rotation, zoom, year, enabled layers, mode and probe point. Mode `m=unwatched` selects All footprints and `m=unwatched-data` selects Data-derived only. `#/watch/<id>` scrolls to a registry card and solos its layer.
+The hash carries the view so any state can be shared, and the wordmark and Map link point at the current serialized view, so returning to the map keeps a shareable address: rotation, zoom, year, enabled layers, mode and probe point. Mode `m=unwatched` selects All footprints and `m=unwatched-data` selects Data-derived only. `#/watch/<id>` scrolls to a registry card and solos its layer.
 
 ### 7.11 Small screens
 
@@ -267,7 +270,7 @@ Each word of the name gets one gauge.
 | `*` | The subject | What is watched, with which sensor types, at what spatial resolution. |
 | `WATCH` | Cadence | Stated update interval, plus the date of the most recent data as of the last check. |
 
-Each card also shows **domain share** where a source supports it: the fraction of the subject's known global extent that the Watch covers, phrased as "x% of the world's mangroves". Planet share never appears without it when it is known, so a small planet share reads as a property of the subject.
+Each card also shows **domain share** where a source supports it: the monitored fraction of the subject's known global extent, in the unit the source reports (area, volume or count; Dam uses reservoir storage volume in km³), with the unit on the card, phrased as "x% of the world's mangroves". Planet share never appears without it when it is known, so a small planet share reads as a property of the subject.
 
 ### 8.3 Status
 
@@ -300,7 +303,7 @@ Four charts, drawn from `registry.json`. Each has a `<details>` data table benea
 
 1. **How global**: one bar per Watch, sorted by planet share, each with its value label and domain share.
 2. **Sensor diet**: a dot matrix of Watches against sensor types.
-3. **How watchful**: Watches placed along a cadence axis from near-real-time to one-off. A Watch with several `series` gets one mark per series, labeled.
+3. **How watchful**: Watches placed along a cadence axis from near-real-time to one-off. A Watch with several `series` gets one mark per series, labeled. A cadence with `cadence_basis: announced` reads "(announced)" here, on its card chip and in the probe.
 4. **Who watches**: lead and partner operators ranked by number of Watches. Founders and funders are excluded. Independent developers are left out of the ranking, and a note gives the number of Watches they are credited on.
 
 Charts follow the `dataviz` skill when it is available.
@@ -327,11 +330,11 @@ GitHub disables schedules on public repos after 60 days without repository activ
 - A person closes each sighting as `not-a-watch` or adds the effort to `watches.yaml` or `candidates.yaml`.
 - Each confirmed change adds a line to `data/changelog.yaml`.
 - Visitors do not sign up for alerts, and the site publishes no feed (owner decision, 2026-12-07). `changelog.yaml` stays as the record of census changes.
-- The nav shows "Last scan: <date> · n sightings under review" from `status.json`.
+- The nav shows "Last scan: <date> · n sightings under review" from `status.json`; the count links to the GitHub issues labeled `sighting`. Below 1024 px a compact header link opens the same scan status.
 
 ### 11.3 Report a sighting
 
-A link in the nav panel and the footer opens a prefilled GitHub issue with the `sighting` label.
+A link in the probe drawer and the footer opens a prefilled GitHub issue with the `sighting` label.
 
 ### 11.4 Link health
 
@@ -372,6 +375,7 @@ One entry per strict Watch. The values below show the shape only.
 ```yaml
 - id: mangrove                 # stable slug
   name: Global Mangrove Watch
+  display_name: null           # optional label that separates Watches sharing a name, e.g. the three Global Water Watches
   noun: Mangrove
   realm: coast                 # ocean | coast | land | freshwater | air | ice
   form: platform               # platform | program | dataset | report | project
@@ -380,7 +384,8 @@ One entry per strict Watch. The values below show the shape only.
   launched: 2000               # year
   launched_on: null            # optional ISO date when a source gives it
   preview_on: null             # optional YYYY-MM of a public preview before launch
-  ended: null
+  ended: null                  # only from a source that states a closure, rename or merger
+  last_verified: null          # optional {year, source, note} when evidence stops without a stated end
   service: { state: operating, since: null, note: null, source: null }   # operating | paused | planned
   predecessor: null
   successor: null
@@ -396,6 +401,7 @@ One entry per strict Watch. The values below show the shape only.
   tagline: { text: "…", source: https://… }
   sensors: [sar, optical]      # ais | sar | optical | thermal | lidar | in-situ | reports | models
   cadence: annual              # near-real-time | weekly | monthly | semiannual | annual | irregular | one-off
+  cadence_basis: observed      # observed | announced (from a plan or announcement, shown as "(announced)")
   series: []                   # optional [{label, cadence, latest_data, source}] when a Watch publishes several data series
   audit:
     planet_share: { value: 0.00029, method: published, source: https://…, basis: "denominator, unit, cutoff, source date" }
@@ -464,6 +470,11 @@ Source preference for each Watch, in order:
 2. A coarse open dataset of the same subject. `fidelity: proxy`.
 3. A realm mask. `fidelity: proxy`.
 
+Recipe notes:
+
+- **Pasture** applies the 50/100 threshold to native 1 km pixels and sets a cell when any pixel passes; it does not average the cell first.
+- **Cryosphere** is the union of land-ice polygons and the geolocated WMO GCW CryoNet and contributing stations from WMO OSCAR/Surface, with the snapshot date in `footprint.retrieved`.
+
 Fall to the next option when a source needs credentials the agent lacks, exceeds 2 GB of downloads, or carries a license that forbids redistributing a derived presence grid. Record the reason in `footprint.note`.
 
 ### 15.3 Outputs
@@ -476,6 +487,8 @@ Fall to the next option when a source needs credentials the agent lacks, exceeds
 | `public/data/thumbs/<id>.png` | 360×180 range thumbnails |
 | `public/data/land.topo.json` | Coastlines at 110 m and 50 m |
 | `pipeline/out/areas.json` | Footprint area per Watch, the input to `planet_share` when `method: computed` |
+
+Each precomputed coverage figure in `data/coverage.json` records the bitmask it was computed from, and the file records `grid_sha256` of the shipped `coverage.u32.gz`; the build fails when either disagrees with the operating rule or the grid. The browser computes the Unwatched figures from the mask it renders and does not read these.
 
 The pipeline prints, for each Watch, the count of cells set and the computed area. A Watch with a non-`none` recipe and zero cells fails the run.
 

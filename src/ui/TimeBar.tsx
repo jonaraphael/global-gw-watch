@@ -27,9 +27,12 @@ export function TimeBar({ state }: { state: State }) {
       if (watch.launched != null && !watch.predecessor) add(watch.launched, `${name} launches`);
       const pause = pauseYear(watch);
       if (pause != null) add(pause, `${watch.noun} pauses`, true);
-      if (watch.ended == null) continue;
-      const next = state.watches.find(({ id }) => id === watch.successor);
-      add(watch.ended, next ? `${name} → ${state.labelFor(next)}` : `${name} ends`, Boolean(next));
+      if (watch.ended != null) {
+        const next = state.watches.find(({ id }) => id === watch.successor);
+        add(watch.ended, next ? `${name} → ${state.labelFor(next)}` : `${name} ends`, Boolean(next));
+      } else if (watch.last_verified) {
+        add(watch.last_verified.year, `${name} last verified`, true);
+      }
     }
     return Array.from(timeline, ([year, { names, milestones }]) => ({ year, names: [...milestones, ...names], milestones }))
       .sort((a, b) => a.year - b.year);
@@ -72,7 +75,6 @@ export function TimeBar({ state }: { state: State }) {
       }}>{play ? 'Ⅱ' : '▶'}</button>
     <div class="time-track">
       <div class="time-top"><label for="watch-year">Watch operating year</label>
-        {nearest && nearest !== first && nearest !== last && <span title={nearest.names.join(', ')}>{eventLabel(nearest)}</span>}
         <output for="watch-year">{year}</output>
       </div>
       <div class="slider-frame">
@@ -110,10 +112,10 @@ export function TimeBar({ state }: { state: State }) {
           onPointerCancel={(event) => { if (gesture.current?.id === event.pointerId) gesture.current = undefined; }} />
       </div>
       <div class="time-labels">
-        <span title={first?.names.join(', ')}><span class="time-first-year">{state.earliest}</span>
-          <span class="time-first-event">{eventLabel(first) || state.earliest}</span></span>
-        {last !== first && <span title={last?.names.join(', ')}>{eventLabel(last)}</span>}
+        <span title={first?.year === state.earliest ? first.names.join(', ') : undefined}>{state.earliest}</span>
+        <span title={last?.year === CURRENT_YEAR ? last.names.join(', ') : undefined}>{CURRENT_YEAR}</span>
       </div>
+      {nearest && <p class="time-event" title={nearest.names.join(', ')}>{eventLabel(nearest)}</p>}
       <p class="time-note" id="time-footprints">Footprints use fixed snapshots.</p>
     </div>
     <p class="watch-count" aria-live={play ? 'off' : 'polite'}>

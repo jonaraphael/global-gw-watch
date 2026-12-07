@@ -33,6 +33,7 @@ export interface Service {
 export interface Watch {
   id: string;
   name: string;
+  display_name?: string;
   noun: string;
   realm: Realm;
   form: Form;
@@ -41,6 +42,7 @@ export interface Watch {
   launched: number | null;
   preview_on?: string;
   ended: number | null;
+  last_verified?: { year: number; source: string; note: string } | null;
   service?: Service;
   predecessor: string | null;
   successor: string | null;
@@ -51,6 +53,7 @@ export interface Watch {
   tagline: { text: string; source: string } | null;
   sensors: Sensor[];
   cadence: Cadence | null;
+  cadence_basis?: 'observed' | 'announced' | null;
   series?: UpdateSeries[];
   audit: {
     planet_share: { value: number; method: 'computed' | 'published'; source: string; basis?: string | null } | null;
@@ -73,6 +76,7 @@ export interface Watch {
   };
   sites: string | null;
   deeplink: DeepLink | null;
+  viewer_url?: string | null;
   not_here: string | null;
   sources: Source[];
   meta?: true;
@@ -107,11 +111,12 @@ export interface RegistryData {
     open_sightings: number;
   };
   fixture?: true;
-  coverage?: boolean | { year?: number; unwatched?: UnwatchedCoverage };
+  coverage?: boolean | { year?: number; grid_sha256?: string; unwatched?: UnwatchedCoverage };
 }
 
 export interface UnwatchedShares { earth: number; land: number; ocean: number }
-export interface UnwatchedCoverage { all: UnwatchedShares; data_only: UnwatchedShares }
+type CoverageFigure = UnwatchedShares & { mask?: number };
+export interface UnwatchedCoverage { all: CoverageFigure; data_only: CoverageFigure }
 
 export const cadences: Cadence[] = ['near-real-time', 'weekly', 'monthly', 'semiannual', 'annual', 'irregular', 'one-off'];
 export const sensorNames: Record<Sensor, string> = {
@@ -143,6 +148,7 @@ export function watchLabels(watches: Watch[]) {
     .map(({ noun }) => noun));
   return (watch: Watch) => {
     if (!duplicates.has(watch.noun)) return watch.noun;
+    if (watch.display_name?.startsWith(`${watch.name} `)) return watch.noun + watch.display_name.slice(watch.name.length);
     const lead = watch.operators.find(({ role }) => role === 'lead');
     const qualifier = lead?.short ?? watch.launched ?? lead?.name ?? 'Undated';
     return `${watch.noun} (${qualifier})`;
@@ -159,6 +165,7 @@ export function serviceLabel(watch: Watch) {
 export function cadenceLabel(watch: Watch, cadence = watch.cadence) {
   if (!cadence) return 'Unverified';
   const label = cadenceNames[cadence];
+  if (watch.cadence_basis === 'announced') return `${label} (announced)`;
   if (watch.service?.state === 'paused') return `${label} (before pause)`;
   if (watch.service?.state === 'planned') return `${label} (planned)`;
   return label;

@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import type { Position } from '../data/types';
+import type { Position, Watch } from '../data/types';
+import { lastOperatingYear, pauseYear } from '../globe/grid';
+import type { State } from '../state';
 export { percent } from '../data/gauge';
 
 export function Out({ href, children, class: className }: { href: string; children: ComponentChildren; class?: string }) {
@@ -11,8 +13,32 @@ export function Wordmark({ noun = '*' }: { noun?: string }) {
   return <span class="wordmark">Global <span>{noun}</span> Watch</span>;
 }
 
+export function MapLink({ state, children, current, label }: {
+  state: State; children: ComponentChildren; current?: boolean; label?: string;
+}) {
+  const href = state.mapHash.value;
+  return <a href={href} aria-current={current ? 'location' : undefined} aria-label={label} onClick={(event) => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || location.hash !== href) return;
+    event.preventDefault();
+    document.getElementById('map')?.scrollIntoView({ behavior: 'instant' });
+  }}>{children}</a>;
+}
+
 export function coordinateLine([lon, lat]: Position) {
   return `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'}  ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`;
+}
+
+export function operatingNote(watch: Watch, year: number) {
+  if (watch.service?.state === 'planned') return 'planned';
+  if (watch.launched == null) return 'launch year unverified';
+  if (year < watch.launched) return 'not yet launched';
+  const last = lastOperatingYear(watch);
+  if (year <= last) return null;
+  const paused = pauseYear(watch);
+  if (paused != null && last === paused - 1) return `paused ${paused}`;
+  if (watch.ended != null) return `${watch.status === 'renamed' ? 'renamed' : 'ended'} ${watch.ended}`;
+  if (watch.last_verified) return `last verified ${watch.last_verified.year}`;
+  return null;
 }
 
 export function CopyLink({ url, class: className }: { url: () => string; class?: string }) {

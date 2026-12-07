@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { RegistryData } from '../../src/data/types';
 
 const map = (page: Page) => page.getByRole('region', { name: 'Coverage map.', exact: false });
 const probe = (page: Page) => page.locator('#map-probe');
@@ -27,7 +28,7 @@ test('probes the WebGL globe, changes layers and year, and opens a registry card
   await expect(probe(page).getByRole('heading', { name: 'Vietnam', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/p=[^&]+/);
   await expect(probe(page).getByRole('heading', { name: 'Watching here', exact: true })).toBeVisible();
-  await expect(probe(page).locator('details[data-group] summary')).toHaveText([/Not watching here/, /Coverage unknown/, /Not active in \d+/]);
+  await expect(probe(page).locator('details[data-group] summary')).toHaveText([/Outside mapped footprint/, /Coverage unknown/, /Not active in \d+/]);
   await expect(probe(page).locator('.probe-count')).toBeVisible();
   const hits = probe(page).locator('.probe-group[aria-labelledby="probe-watching"] li');
   const approximate = await hits.getByText(/^approx\./).count();
@@ -118,35 +119,155 @@ test('shows positive Unwatched land and ocean shares for both selectable masks',
   }
 });
 
-test('switches the Unwatched mask and its published share together', async ({ page }) => {
+async function recomputeUnwatched(page: Page, mode: 'all' | 'data', blankets = false) {
+  return page.evaluate(async ({ mode, blankets }) => {
+    const download = async (asset: string) => {
+      const bytes = await (await fetch(`/data/${asset}`)).arrayBuffer();
+      if (new Uint8Array(bytes)[0] !== 0x1f) return bytes;
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return new Response(stream).arrayBuffer();
+    };
+    const [registry, bytes, landBytes] = await Promise.all([
+      fetch('/data/registry.json').then((response) => response.json() as Promise<RegistryData>),
+      download('coverage.u32.gz'), download('land.u8.gz'),
+    ]);
+    const year = Number((document.getElementById('watch-year') as HTMLInputElement).value);
+    let allMask = 0, dataMask = 0;
+    for (const watch of registry.watches) {
+      if (watch.meta || watch.launched == null || watch.launched > year || watch.footprint.bit == null) continue;
+      const service = watch.service;
+      if (service?.state === 'planned' || service?.state === 'paused' && Number(service.since?.slice(0, 4)) <= year) continue;
+      const last = watch.ended == null ? watch.last_verified?.year ?? Infinity : watch.ended - Number(Boolean(watch.successor));
+      if (year > last || watch.footprint.fidelity === 'planned') continue;
+      if (watch.footprint.kind === 'realm' && watch.footprint.fidelity === 'proxy') continue;
+      if (!blankets && (watch.audit.planet_share?.value ?? 0) >= 0.99) continue;
+      allMask |= 1 << watch.footprint.bit;
+      if (watch.footprint.fidelity !== 'proxy') dataMask |= 1 << watch.footprint.bit;
+    }
+    const mask = mode === 'all' ? allMask : dataMask;
+    const grid = new DataView(bytes);
+    const land = new Uint8Array(landBytes);
+    const total = [0, 0, 0], open = [0, 0, 0];
+    let proxy: [number, number] | null = null;
+    for (let row = 0; row < 720; row++) {
+      const lat = 90 - (row + 0.5) / 4;
+      const weight = Math.cos(lat * Math.PI / 180);
+      for (let col = 0; col < 1440; col++) {
+        const cell = row * 1440 + col;
+        const bits = grid.getUint32(cell * 4, true);
+        const landWeight = weight * land[cell] / 255;
+        total[0] += weight;
+        total[1] += landWeight;
+        total[2] += weight - landWeight;
+        if (!(bits & mask)) {
+          open[0] += weight;
+          open[1] += landWeight;
+          open[2] += weight - landWeight;
+        }
+        const lon = (col + 0.5) / 4 - 180;
+        if (!proxy && lat > 35 && lat < 60 && lon > -15 && lon < 45 && (bits & allMask) && !(bits & dataMask)) proxy = [lon, lat];
+      }
+    }
+    const labels = ['Earth', 'Land', 'Ocean'];
+    const text = open.map((value, index) => {
+      const share = value / total[index];
+      const formatted = share > 0 && share < 0.0001 ? '<0.01%' : new Intl.NumberFormat('en', {
+        style: 'percent', maximumFractionDigits: share < 0.1 ? 2 : 1,
+      }).format(share);
+      return `${labels[index]} ${formatted}`;
+    }).join(' · ');
+    return { text, proxy };
+  }, { mode, blankets });
+}
+
+test('recomputes shares from the rendered masks after a Fishing pause', async ({ page }) => {
+  let paused = false;
   await page.route('**/data/registry.json', async (route) => {
     const response = await route.fetch();
-    const registry = await response.json();
-    registry.coverage = { year: 2026, unwatched: {
-      all: { earth: 0.21, land: 0.2, ocean: 0.22 }, data_only: { earth: 0.41, land: 0.4, ocean: 0.42 },
-    } };
+    const registry: RegistryData = await response.json();
+    if (paused) {
+      registry.watches.find(({ id }) => id === 'fishing')!.service = { state: 'paused', since: '2026-01', source: null, note: null };
+    }
+    // Simulate a registry edit without rebuilding the census figures.
     await route.fulfill({ response, json: registry });
   });
-  // This cell is covered by a proxy and lies outside the operating data-derived footprints.
-  await ready(page, '/#/map?lon=25.125&lat=48.125&z=8&y=2026&m=unwatched');
+  await ready(page, '/#/map?y=2026&m=unwatched');
+  const all = await recomputeUnwatched(page, 'all');
+  expect(all.proxy).not.toBeNull();
+  const [lon, lat] = all.proxy!;
+  await page.goto(`/#/map?lon=${lon}&lat=${lat}&z=8&y=2026&m=unwatched`);
   const center = (await map(page).boundingBox())!;
   const clip = { x: Math.floor(center.x + center.width / 2) - 1, y: Math.floor(center.y + center.height / 2) - 1, width: 3, height: 3 };
   const centerCell = () => page.screenshot({ clip, scale: 'css' });
   const shares = page.locator('.unwatched-legend dd');
-  await expect(shares).toHaveText('Earth 21% · Land 20% · Ocean 22%');
+  await expect(shares).toHaveText(all.text);
   const allCell = await centerCell();
-  await page.getByRole('radio', { name: 'Data-derived only' }).check();
-  await expect(shares).toHaveText('Earth 41% · Land 40% · Ocean 42%');
+  const dataRadio = page.getByRole('radio', { name: 'Data-derived only' });
+  const allRadio = page.getByRole('radio', { name: 'All footprints' });
+  const blanketToggle = page.getByRole('checkbox', { name: /^Include blanket Watches/ });
+  await dataRadio.check();
+  const before = (await recomputeUnwatched(page, 'data')).text;
+  await expect(shares).toHaveText(before);
   await expect.poll(async () => (await centerCell()).equals(allCell)).toBe(false);
+  await expect(blanketToggle).toBeDisabled();
+  await expect(blanketToggle).toHaveAccessibleDescription('Blanket footprints are approximate.');
   await expect(page).toHaveURL(/m=unwatched-data/);
   await page.reload();
-  await expect(page.getByRole('radio', { name: 'Data-derived only' })).toBeChecked();
-  await expect(shares).toHaveText('Earth 41% · Land 40% · Ocean 42%');
-  await page.getByRole('radio', { name: 'All footprints' }).check();
-  await expect(shares).toHaveText('Earth 21% · Land 20% · Ocean 22%');
+  await expect(dataRadio).toBeChecked();
+  await expect(shares).toHaveText(before);
+  await allRadio.check();
+  await expect(shares).toHaveText(all.text);
   await expect.poll(async () => (await centerCell()).equals(allCell)).toBe(true);
-  await page.getByRole('checkbox', { name: /^Include blanket Watches/ }).check();
+  await blanketToggle.check();
+  await expect(shares).toHaveText((await recomputeUnwatched(page, 'all', true)).text);
   await expect(shares).toHaveText('Earth 0% · Land 0% · Ocean 0%');
+  await dataRadio.check();
+  await expect(blanketToggle).toBeDisabled();
+  await expect(shares).toHaveText(before);
+  await expect(page).toHaveURL(/m=unwatched-data/);
+
+  paused = true;
+  await page.reload();
+  const after = (await recomputeUnwatched(page, 'data')).text;
+  expect(after).not.toBe(before);
+  await expect(shares).toHaveText(after);
+  await expect(page.getByRole('checkbox', { name: 'Fishing layer' })).toHaveAccessibleDescription('paused 2026');
+});
+
+test('Map and wordmark links carry the 3× Czechia probe through Registry and into a fresh page', async ({ page, context }) => {
+  await ready(page, '/#/map?lon=14&lat=50&z=3&y=2026');
+  const year = page.getByRole('slider', { name: 'Watch operating year' });
+  await year.press('ArrowLeft');
+  const layer = page.getByRole('checkbox', { name: 'Fishing layer' });
+  await layer.uncheck();
+  await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
+  await page.getByRole('radio', { name: 'Data-derived only' }).check();
+  await map(page).press('Enter');
+  await expect(probe(page).getByRole('heading', { name: 'Czechia' })).toBeVisible();
+  await expect(page).toHaveURL(/p=14%2C50/);
+  const sharedHash = new URL(page.url()).hash;
+  const query = new URLSearchParams(sharedHash.slice('#/map?'.length));
+  expect(Object.fromEntries(query)).toMatchObject({ lon: '14.0000', lat: '50.0000', z: '3.000', y: '2025', m: 'unwatched-data', p: '14,50' });
+  expect(parseInt(query.get('l')!, 16) & 1).toBe(0);
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const mapLink = nav.getByRole('link', { name: 'Map', exact: true });
+  await nav.getByRole('link', { name: 'Registry', exact: true }).click();
+  await expect(page).toHaveURL(/#registry$/);
+  await expect(mapLink).toHaveAttribute('href', sharedHash);
+  await expect(page.locator('.brand a')).toHaveAttribute('href', sharedHash);
+  await mapLink.click();
+  expect(new URL(page.url()).hash).toBe(sharedHash);
+  await expect(map(page)).toBeInViewport();
+  await expect(probe(page).getByRole('heading', { name: 'Czechia' })).toBeVisible();
+
+  const fresh = await context.newPage();
+  await ready(fresh, page.url());
+  await expect(fresh.getByRole('slider', { name: 'Watch operating year' })).toHaveValue('2025');
+  await expect(fresh.locator('.map-coordinate')).toHaveText('3×');
+  await expect(fresh.getByRole('checkbox', { name: 'Fishing layer' })).not.toBeChecked();
+  await expect(fresh.getByRole('radio', { name: 'Data-derived only' })).toBeChecked();
+  await expect(probe(fresh).getByRole('heading', { name: 'Czechia' })).toBeVisible();
+  await expect(probe(fresh).locator('.probe-place p')).toHaveText(/50.0°N\s+14.0°E/);
 });
 
 test('counts only Nature at the 2026 handoff and agrees with the growth table', async ({ page }) => {
@@ -164,6 +285,79 @@ test('counts only Nature at the 2026 handoff and agrees with the growth table', 
   await growth.getByText('View data table', { exact: true }).click();
   await expect(growth.locator('tr', { has: page.getByRole('rowheader', { name: '2026', exact: true }) }).locator('td').first()).toHaveText(count);
   await expect(page.locator('.tick-track [title^="2025"]').first()).toHaveAttribute('title', /Nature preview/);
+  await expect(page.locator('.layer-heading > span')).toHaveText(/\d+ selected · \d+ drawing in 2026/);
+  await expect(page.getByRole('checkbox', { name: 'Forest layer' })).toHaveAccessibleDescription('renamed 2026');
+  await expect(page.getByRole('checkbox', { name: /^Water \(Deltares\) layer$/ })).toHaveAccessibleDescription('paused 2026');
+  await expect(page.getByRole('checkbox', { name: 'Atmosphere layer' })).toHaveAccessibleDescription('blanket');
+  await expect(page.locator('#map-layers a[href="#/watch/greenhouse-gas"]')).toHaveAccessibleDescription('planned');
+  await expect(probe(page).locator('.probe-blankets summary')).toContainText('Global scope (approximate)');
+});
+
+test('shows last-verified years and announced cadence in the map and registry', async ({ page }) => {
+  await ready(page, '/#/map?lon=14&lat=50&y=2026&p=14,50');
+  await expect(page.locator('.tick-track [title^="2020"]')).toHaveAttribute('title', /Lake.*last verified/);
+  await expect(page.locator('.tick-track [title^="2022"]')).toHaveAttribute('title', /Reef last verified/);
+  const inactive = probe(page).locator('[data-group="inactive"]');
+  await inactive.locator('summary').click();
+  for (const [id, launched, verified] of [['lake-2017', '2017', '2020'], ['reef', '2021', '2022']]) {
+    const card = page.locator(`#watch-${id}`);
+    const since = card.locator('.watch-fields div').filter({ has: page.getByText('Since', { exact: true }) });
+    await expect(since).toContainText(`${launched} · last verified ${verified}`);
+    await expect(inactive.locator('li', { has: page.locator(`a[href="#/watch/${id}"]`) })).toContainText(`last verified ${verified}`);
+    await expect(page.locator(`#map-layers a[href="#/watch/${id}"]`)).toHaveAccessibleDescription(`last verified ${verified}`);
+  }
+  const cadence = 'Twice yearly (announced)';
+  const renewables = probe(page).locator('li', { has: page.locator('a[href="#/watch/renewables"]') });
+  await expect(renewables.getByText(cadence, { exact: true })).toBeVisible();
+  await expect(page.locator('#watch-renewables .audit-gauges')).toContainText(cadence);
+  const chart = page.locator('.chart', { has: page.getByRole('heading', { name: 'How watchful' }) });
+  await expect(chart.locator('svg title').filter({ hasText: 'Renewables' })).toHaveText(`Renewables · ${cadence}`);
+  await chart.getByText('View data table', { exact: true }).click();
+  await expect(chart.getByRole('row', { name: /Renewables Twice yearly \(announced\)/ })).toBeVisible();
+});
+
+test('keeps footprint reasons and distinguishes a map viewer from a coordinate link', async ({ page }) => {
+  await ready(page, '/#/map?lon=14&lat=50&y=2026&p=14,50');
+  const misses = probe(page).locator('[data-group="absent"]');
+  await misses.locator('summary').click();
+  const miss = misses.locator('li', { has: page.locator('a[href="#/watch/dam"]') });
+  await expect(miss).toContainText('No reservoir polygon or river barrier point in this cell.');
+  await expect(miss).toContainText('Version 1 inventory (2024 release)');
+  const nature = probe(page).locator('li', { has: page.locator('a[href="#/watch/nature"]') });
+  await expect(nature.getByRole('link', { name: 'Open here →' })).toHaveAttribute('href', /[?&]map=/);
+
+  await ready(page, '/#/map?lon=-114.74&lat=36.02&y=2026&p=-114.74,36.02');
+  const dam = probe(page).locator('li', { has: page.locator('a[href="#/watch/dam"]') });
+  await expect(dam.getByRole('link', { name: 'Open map →' })).toHaveAttribute('href', 'https://gdw-viewer.web.app/');
+  await expect(page.locator('#watch-dam .audit-basis').last()).toContainText('8,110 km³');
+  await expect(page.locator('#method')).toContainText('in the unit its source reports, such as area, volume or count');
+});
+
+test('shows both timeline endpoints and reaches scan status at 320, 390 and 820 px', async ({ page }) => {
+  for (const width of [320, 390, 820]) {
+    await page.setViewportSize({ width, height: width === 820 ? 1180 : 720 });
+    await ready(page, '/#/map?y=2020');
+    const status = page.getByRole('link', { name: 'Scan status' });
+    await expect(status).toBeInViewport({ ratio: 1 });
+    const year = page.getByRole('slider', { name: 'Watch operating year' });
+    const endpoints = page.locator('.time-labels span');
+    await expect(endpoints).toHaveText([(await year.getAttribute('min'))!, (await year.getAttribute('max'))!]);
+    for (const endpoint of await endpoints.all()) await expect(endpoint).toBeInViewport({ ratio: 1 });
+    const event = page.locator('.time-event');
+    await expect(event).toContainText('last verified');
+    expect(await event.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    expect((await event.boundingBox())!.y).toBeGreaterThan((await endpoints.last().boundingBox())!.y);
+
+    await status.click();
+    await expect(page).toHaveURL(/#scan-status$/);
+    await expect(page.getByRole('heading', { name: 'Daily scan' })).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.reading .scan-line')).toContainText('Last successful scan');
+    await expect(page.locator('.reading .scan-line').getByRole('link', { name: /sightings? under review/ }))
+      .toHaveAttribute('href', 'https://github.com/jonaraphael/global-gw-watch/issues?q=is%3Aissue+label%3Asighting');
+    await page.getByRole('link', { name: 'Map', exact: true }).click();
+    await page.getByRole('tab', { name: 'Probe' }).click();
+    await expect(probe(page).getByRole('link', { name: 'Report a sighting ↗' })).toBeInViewport();
+  }
 });
 
 test('header search preserves applicable filters and clears filters hiding the result', async ({ page }) => {
@@ -199,7 +393,7 @@ test('maps an undated Watch only in a current reference view', async ({ page }) 
   });
   await ready(page);
   await page.getByRole('slider', { name: 'Watch operating year' }).press('Home');
-  const undated = page.locator('.layer-row').filter({ hasText: 'undated' }).filter({ has: page.getByRole('button', { name: /^Show only/ }) }).first();
+  const undated = page.locator('.layer-row').filter({ hasText: 'launch year unverified' }).filter({ has: page.getByRole('button', { name: /^Show only/ }) }).first();
   await undated.getByRole('button', { name: /^Show only/ }).click();
   await expect(page.locator('.single-legend')).toContainText('Undated reference');
   await expect(page.getByRole('slider', { name: 'Watch operating year' })).toHaveValue(String(new Date().getUTCFullYear()));

@@ -1,13 +1,15 @@
 import { useState } from 'preact/hooks';
 import { dataAsset } from '../data/load';
 import { statusNames, type RegistryData, type Watch } from '../data/types';
-import { Out, SectionHeading, Wordmark } from './common';
+import type { State } from '../state';
+import { MapLink, Out, SectionHeading, Wordmark } from './common';
 
 const REPO = 'https://github.com/jonaraphael/global-gw-watch';
 const REPORT = REPO + '/issues/new?template=sighting.yml';
+const SIGHTINGS = REPO + '/issues?q=is%3Aissue+label%3Asighting';
 
-export function ReportLink() {
-  return <Out href={REPORT}>Report a sighting ↗</Out>;
+export function ReportLink({ class: className }: { class?: string }) {
+  return <Out href={REPORT} class={className}>Report a sighting ↗</Out>;
 }
 
 export function ScanLine({ scan }: { scan: RegistryData['scan'] }) {
@@ -16,7 +18,7 @@ export function ScanLine({ scan }: { scan: RegistryData['scan'] }) {
   const incomplete = scan.ct_incomplete?.join(', ');
   return <span class="scan-line">Last successful scan {lastSuccess
     ? <time dateTime={lastSuccess}>{lastSuccess.slice(0, 10)}</time> : 'pending'}
-    {' · '}{count} {count === 1 ? 'sighting' : 'sightings'} under review
+    {' · '}<Out href={SIGHTINGS}>{count} {count === 1 ? 'sighting' : 'sightings'} under review</Out>
     {incomplete && <span class="scan-incomplete"> · Certificate search incomplete ({incomplete})</span>}</span>;
 }
 
@@ -63,7 +65,6 @@ const statusRules: Record<keyof typeof statusNames, string> = {
 export function Method({ registry, watches }: { registry: RegistryData; watches: Watch[] }) {
   const proxies = watches.filter(({ footprint }) => footprint.fidelity === 'proxy');
   const sources = watches.filter(({ footprint }) => footprint.source != null);
-  const incomplete = registry.scan.ct_incomplete?.join(', ');
   return <section id="method" class="content-section">
     <SectionHeading title="Method" />
     <div class="reading">
@@ -83,12 +84,12 @@ export function Method({ registry, watches }: { registry: RegistryData; watches:
       </ul></details>}
       <h3>Name audit and status</h3>
       <p>Planet share divides the footprint’s source-resolution area by 510,072,000 km², or uses a published figure.
-        Domain share divides monitored area by the known global extent of the subject. The other gauges record the subject,
-        sensors, spatial resolution, stated update cadence and latest known data.</p>
+        Domain share is the monitored fraction of the subject in the unit its source reports, such as area, volume or count.
+        The other gauges record the subject, sensors, spatial resolution, stated update cadence and latest known data.</p>
       <dl class="method-status">{Object.entries(statusNames).map(([key, label]) =>
         <div key={key}><dt>{label}</dt><dd>{statusRules[key as keyof typeof statusRules]}</dd></div>)}</dl>
-      <h3>Daily scan</h3>
-      {incomplete && <p>The latest certificate search was incomplete for {incomplete}.</p>}
+      <h3 id="scan-status">Daily scan</h3>
+      {!registry.fixture && <p><ScanLine scan={registry.scan} /></p>}
       <p>The scan searches certificate-transparency logs for names of the form global…watch under ten suffixes. When
         certificate queries fail or time out, the DNS fallback checks names from a fixed noun list under all ten suffixes.
         It uses DNS over HTTPS and retries failed lookups once. A fallback run succeeds when at most 1% of DNS lookups fail.
@@ -97,8 +98,9 @@ export function Method({ registry, watches }: { registry: RegistryData; watches:
       <h3>Limitations</h3>
       <p>Cells are 0.25°, about 28 km at the equator. A covered cell can include places outside the original footprint.
         Proxy footprints give an approximate range. Registry cards give the date each status was checked.</p>
-      <p>The timeline counts a Watch from its recorded launch through its end year. A rename or pause removes it in
-        the year of the change. Planned services and Watches without a launch year stay out of the count.</p>
+      <p>The timeline counts a Watch from its recorded launch through its sourced end year or its last verified year when an
+        end year is unverified. A rename or pause removes it in the year of the change. Planned services and Watches without a
+        launch year stay out of the count.</p>
       <p>Global Watches covering at least 99% of the planet are blanket Watches. The map excludes them from density and
         The Unwatched by default. The Unwatched excludes whole-realm proxy masks and can show data-derived footprints
         alone. Unwatched area uses cosine latitude weights and the Natural Earth land-mask fraction.</p>
@@ -150,8 +152,8 @@ export function Unclaimed({ registry }: { registry: RegistryData }) {
   </section>;
 }
 
-export function Footer() {
-  return <footer class="footer"><a href="#map"><Wordmark /></a>
+export function Footer({ state }: { state: State }) {
+  return <footer class="footer"><MapLink state={state}><Wordmark /></MapLink>
     <div><ReportLink /><Out href={REPO}>Source on GitHub ↗</Out></div>
   </footer>;
 }

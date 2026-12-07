@@ -41,7 +41,9 @@ export function pauseYear(watch: Watch): number | null {
 }
 
 export function lastOperatingYear(watch: Watch): number {
-  const end = watch.ended == null ? (watch.successor ? -Infinity : Infinity) : watch.ended - (watch.successor ? 1 : 0);
+  const end = watch.ended == null
+    ? watch.last_verified?.year ?? (watch.successor ? -Infinity : Infinity)
+    : watch.ended - (watch.successor ? 1 : 0);
   return Math.min(end, (pauseYear(watch) ?? Infinity) - 1);
 }
 

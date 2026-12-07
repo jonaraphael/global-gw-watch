@@ -1,9 +1,9 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { aliveMask, CELLS, cellAt, HEIGHT, isAlive, isolatedCells, nearestCoveredCell, popcount, positionAt, unwatchedShares, WIDTH } from '../src/globe/grid';
-import { DEFAULT_CENTER, type View, parseView, viewHash } from '../src/state';
-import type { Position, Watch } from '../src/data/types';
+import { createState, DEFAULT_CENTER, type View, parseView, viewHash } from '../src/state';
+import type { Position, RegistryData, Watch } from '../src/data/types';
 
 const makeWatch = (bit: number | null, launched: number, ended: number | null, share = 0.3, meta?: true) =>
   ({ footprint: { bit }, launched, ended, audit: { planet_share: { value: share } }, meta }) as Watch;
@@ -53,6 +53,15 @@ describe('coverage grid', () => {
     expect(aliveMask([paused], 2026)).toBe(0);
   });
 
+  test('counts a last-verified year inclusively and gives a sourced end precedence', () => {
+    const last_verified = { year: 2020, source: 'https://example.org', note: 'Latest dated evidence.' };
+    const historical = { ...watches[0], ended: null, last_verified };
+    expect(isAlive(historical, 2020)).toBe(true);
+    expect(isAlive(historical, 2021)).toBe(false);
+    expect(isAlive({ ...historical, ended: 2022 }, 2022)).toBe(true);
+    expect(isAlive({ ...historical, ended: 2022, successor: 'successor' }, 2022)).toBe(false);
+  });
+
   test('excludes planned services from operating counts and map masks', () => {
     const planned: Watch = { ...watches[1], service: { state: 'planned', since: null, note: null, source: null } };
     expect(isAlive(planned, 2026)).toBe(false);
@@ -83,6 +92,25 @@ describe('coverage grid', () => {
     expect(shares.earth).toBeCloseTo(0.5);
     expect(shares.land).toBeCloseTo(1);
     expect(shares.ocean).toBeCloseTo(0);
+  });
+
+  test('changes all three shares when a Watch pauses in the selected year', () => {
+    const coverage = new Uint32Array(CELLS).fill(1, CELLS / 2);
+    const grid = { coverage, land: new Uint8Array(CELLS).fill(128) };
+    const watch = { ...watches[0], ended: null };
+    const paused: Watch = { ...watch, service: { state: 'paused', since: '2026-01', source: null, note: null } };
+    const data = (watch: Watch) => ({ watches: [watch] }) as RegistryData;
+    vi.stubGlobal('location', { hash: '#/map?y=2026&m=unwatched-data' });
+    try {
+      const operating = unwatchedShares(grid, createState(data(watch)).renderMask.value);
+      const stopped = unwatchedShares(grid, createState(data(paused)).renderMask.value);
+      for (const realm of ['earth', 'land', 'ocean'] as const) {
+        expect(operating[realm]).toBeCloseTo(0.5);
+        expect(stopped[realm]).toBeCloseTo(1);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

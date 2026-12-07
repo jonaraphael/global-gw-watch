@@ -170,7 +170,7 @@ Checked 2026-12-07. The launch year is the earliest dated public artifact under 
 | Global Lake Watch, 2017 | Strict historical record. The earlier authors document the `.org` platform. The reviewed sources establish no transfer or shared operator with the UNEP platform. [2020 preprint](https://sentinel-hub.github.io/custom-scripts/sentinel-2/ulyssys_water_quality_viewer/doc/Ulyssys_Water_Quality_Viewer_supplementary_preprint.pdf#page=3) |
 | Global Ocean Watch | Strict. OceanSITES describes its multidisciplinary fixed mooring initiative. A 2019 OceanSITES report documents the name. WRI’s Ocean Watch is a separate candidate. [OceanSITES](https://ocean-sites.org/index.php/resarch-framework/), [2019 report](https://atlantos-h2020.eu/download/deliverables/D3.8_OceanSITES%20Networking%20Report_final.pdf#page=13) |
 | Global Water Watch, Auburn | Strict, id `water-auburn`. Auburn’s community monitoring project ran public workshops by 2004. [Operator](https://aaes.auburn.edu/globalwaterwatch/), [workshop history](https://gww.auburn.edu/2025/02/14/thank-you-again-gww-friends/) |
-| globalwaterwatch.com | Candidate. GlobalWaterWatch is a joined name and its EPA PFAS tap-water data cover the United States. [Project](https://www.globalwaterwatch.com/) |
+| globalwaterwatch.com | The initial review used the joined logo and U.S. scope. The round 5 review below documents strict inclusion. [Project](https://www.globalwaterwatch.com/) |
 | Global Overberg Renosterveld Watch | Strict. SAEON Fynbos Node published a regional application in 2021 to monitor vegetation loss. [Launch](https://overbergrenosterveld.org.za/saeon-fynbos-node-launches-the-global-overberg-renosterveld-watch-application/) |
 | Global Barn Swallow Nest Watch | Strict. The English title is followed by translations. iNaturalist records confirm a public collection created in 2022. The footprint uses the project’s publicly available CC0 subset. [Project metadata](https://api.inaturalist.org/v1/projects/global-barn-swallow-nest-watch) |
 | Global Sand Watch | Strict. The repository dates to 2026-11-19 and the site publishes a structured archive of extraction evidence. [Public artifact](https://sadiulchyon.github.io/global-sand-watch/), [repository metadata](https://api.github.com/repos/sadiulchyon/global-sand-watch) |
@@ -178,7 +178,7 @@ Checked 2026-12-07. The launch year is the earliest dated public artifact under 
 | Global Biodiversity Watch by German Alumni Experts | Excluded. The full name adds words after Watch and describes an expert network. [Network](https://international-calice.org/reseaugbw.html) |
 | Global Flood Watch | Strict historical program. The 2010 Sentinel Asia paper documents flood monitoring with Dartmouth Flood Observatory. [Proceedings](https://www.isprs.org/proceedings/xxxviii/part8/pdf/jts35_20100301164014.pdf#page=3) |
 | Global Glacier Watch | Candidate under the monitoring section’s published name Glacier Watch. Glaciers.com uses an expanded document title. [Project](https://www.glaciers.com/) |
-| Global Mining Watch | Excluded for Monash. The grant page supplies no public artifact. The separately published Earth Engine tool is titled Global Mining Activities, and its paper gives no Monash connection. [Monash record](https://research.monash.edu/en/projects/global-mining-watch-a-large-scale-geo-spatial-analysis-from-globa/), [paper](https://doi.org/10.1038/s41467-025-67501-1) |
+| Global Mining Watch | The initial review found the Monash grant and separately published Global Mining Activities tool. The round 5 review below documents the Monash research output. [Monash grant](https://research.monash.edu/en/projects/global-mining-watch-a-large-scale-geo-spatial-analysis-from-globa/) · [Global Mining Activities paper](https://doi.org/10.1038/s41467-025-67501-1) |
 | Locust Watch, CropWatch, NASA Ozone Watch | Candidates. The FAO tracks desert locusts across their range. CropWatch reports on crop production worldwide. NASA publishes ozone maps for both hemispheres. [FAO](https://www.fao.org/locust-watch/en), [CropWatch](https://cloud.cropwatch.com.cn/web/about), [NASA](https://ozonewatch.gsfc.nasa.gov/) |
 
 ### Additional exact phrases
@@ -320,3 +320,72 @@ The last published scan status came from fixed-noun DNS alone. It records all te
 All 106,635 Forest cells overlap Nature. The handoff leaves the 612,132 covered cells in place and raises the single-Watch share from 65.09% (398,445 cells) to 72.14% (441,579 cells).
 
 UNEP reports about 13 million km² mapped by Global Wetland Watch, about 2.55% of Earth’s surface. The GLWD proxy still covers 92,631 display cells and represents 17.39 million km² by the pipeline’s native-pixel calculation. Mangrove’s 2020 v4.0.19 raster yields 151,389 km². The 2024 State of the World’s Mangroves report tabulates 147,256 km² for its v4.0 baseline. The v4.1 release provides annual extent through 2025 and monthly loss alerts through June 2026. [UNEP release](https://www.unep.org/en/news-and-stories/press-release/un-partners-launch-high-res-portal-track-changing-wetlands-worldwide) · [GLWD method](https://doi.org/10.5194/essd-17-2277-2025) · [Mangrove raster](https://zenodo.org/records/12756047) · [Report figure 4](https://wwfeu.awsassets.panda.org/downloads/sowm-2024-hr.pdf#page=10) · [Mangrove 4.1 release](https://www.mangrovealliance.org/news/global-mangrove-watch-4-launch)
+
+### Sighting issues, 2026-12-07
+
+Scan run 47923131559 (dispatched at 21:27 UTC) queried certificates for all ten suffixes. The .com query hit the replica's statement timeout and .info and .app could not connect, so the run also resolved 2,190 fixed-noun names over DNS (4 failures). It found 59 certificate domains and opened 7 sighting issues (#1–#7).
+
+| Issue | Domain | Disposition |
+| --- | --- | --- |
+| #3 | globalmarketwatch.world | Closed as not-a-watch. The domain serves a parked page ("This domain may be for sale"); "market" is not an environmental subject. |
+| #1, #2, #4–#7 | globaljetwatch.net/.org, globalmbwatch.org, globalskywatch.net, globalwaterpollutionwatch.net/.org | Open for owner review. |
+
+### Round 5 census and end-date audit, 2026-12-07
+
+| Lead | Disposition |
+| --- | --- |
+| Global Water Watch, U.S. drinking water | Strict under SPEC 4.1. The About heading uses the spaced name. The public lookup reports EPA results for 10,313 water systems across the United States and five territories. The coverage recipe uses those administrative areas as a scope proxy. The publisher’s dated 2026 terms and methods establish the first verified year. [About](https://www.globalwaterwatch.com/about) · [Lookup](https://www.globalwaterwatch.com/) · [Methods](https://www.globalwaterwatch.com/how-we-read-the-data) · [Dated terms](https://www.globalwaterwatch.com/terms) · [Natural Earth boundaries](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson) |
+| Global Mining Watch, Monash | Strict under SPEC 4.1. Monash gives the exact short title, and the project bibliography identifies the published mapping study of 37 mining locations. The paper was available online on 2024-12-28 and appeared in the March 2025 issue. The entry is data-deficient and has no verified redistributable Watch footprint. The 2022–2023 grant dates describe one grant. The separate Earth Engine viewer retains its published provenance as Global Mining Activities. [Monash grant](https://research.monash.edu/en/projects/global-mining-watch-a-large-scale-geo-spatial-analysis-from-globa/) · [Institutional programme](https://www.monash.edu/indonesia/our-research/mining-ai-and-gis) · [Project bibliography](https://risqiutama.github.io/research/) · [Publication](https://research.monash.edu/en/publications/multi-modal-deep-learning-approaches-to-semantic-segmentation-of-/) · [Published paper](https://research.monash.edu/files/653422472/649874084-oa.pdf) · [Separate viewer](https://ee-xzrscph.projects.earthengine.app/view/global-mining-watch) |
+| Global Fire Watch | RSPO guidance and a certification audit refer to a fire data source by this name. The audited company identifies it as part of WRI’s Global Forest Watch tool. WRI released the public artifact under the name Global Forest Watch-Fires. The lead falls outside the strict census. NASA’s FIRMS remains a candidate under its published name. [RSPO guidance](https://rspo.org/wp-content/uploads/rspo-next-guidance-document-english.pdf#page=12) · [RSPO audit](https://rspo.org/wp-content/uploads/UP_UIE_POM_NEXT_RSPO_Summary_Report.pdf#page=18) · [United Plantations monitoring policy](https://unitedplantations.com/policies-and-commitments/) · [WRI launch](https://www.wri.org/news/release-indonesias-government-and-global-forest-watch-join-forces-launch-powerful-new-system) |
+
+All entries with a recorded `ended` year were reviewed.
+
+| Watch | Decision |
+| --- | --- |
+| Global Forest Watch | Keep `ended: 2026`. WRI confirms the September 2026 handoff to Global Nature Watch. [WRI](https://www.wri.org/news/release-global-forest-watch-becomes-global-nature-watch-expanding-cover-more-land-ecosystems) |
+| Global Lake Watch, 2017 | Move 2020 to `last_verified`. The preprint documents the published platform and periods of lost functionality. [Technical preprint](https://sentinel-hub.github.io/custom-scripts/sentinel-2/ulyssys_water_quality_viewer/doc/Ulyssys_Water_Quality_Viewer_supplementary_preprint.pdf#page=3) |
+| Global Reef Watch | Move 2022 to `last_verified`. The January capture describes the platform. The September 2024 archive replay returned HTTP 403. [January 2022 capture](https://web.archive.org/web/20220110035846/https://www.globalreefwatch.org/) · [September 2024 capture](https://web.archive.org/web/20240930080748/https://www.globalreefwatch.org/) |
+
+### Round 5 cadence and viewer audit, 2026-12-07
+
+| Cadence basis | Evidence |
+| --- | --- |
+| Announced | Plastic’s FAQ gives monthly as the intended service update interval and describes monthly tracking within the initial inventory. Renewables’ twice-yearly plan describes updates to the atlas. The Greenhouse Gas implementation plan describes monthly net flux products. [Plastic FAQ](https://www.globalplasticwatch.org/faqs) · [Renewables announcement](https://news.microsoft.com/source/2022/09/22/microsoft-planet-and-the-nature-conservancy-launch-the-global-renewables-watch/) · [Greenhouse Gas overview](https://g3w.wmo.int/site/global-greenhouse-gas-watch-g3w/g3w-overview) |
+| Observed, annual | Forest and Nature use the published annual forest-loss series. Mangrove and Wetland publish annual extent products. Pasture releases annual grassland maps. Atmosphere publishes an annual greenhouse-gas bulletin. Eutrophication exposes an annual maximum chlorophyll series. [Forest and Nature](https://developers.google.com/earth-engine/datasets/catalog/UMD_hansen_global_forest_change_2025_v1_13) · [Mangrove](https://www.mangrovealliance.org/news/global-mangrove-watch-4-launch) · [Wetland](https://unepdhi.org/global-wetland-watch-a-new-global-platform-for-mapping-and-monitoring-wetlands/) · [Pasture](https://research.wur.nl/en/datasets/global-pasture-watch-annual-grassland-class-and-extent-maps-at-30/) · [Atmosphere](https://public.wmo.int/resources/wmo-bulletin/wmo-bulletin-vol-74-1-2025/wmo-research-programmes-promoting-science-action) · [Eutrophication](https://eutrophicationwatch.org/docs) |
+| Observed, near real time | Fishing publishes rolling recent data. Deltares describes its former water service’s latency. Cryosphere’s Snow Watch documents live GTS snow data. Bat and Pollinator publish rolling community observations. LATMOS publishes dated aerosol observations and describes its latency. The 2017 Lake tool fetched available imagery on demand. Quake and RiverData publish rolling events. [Fishing](https://globalfishingwatch.org/global-fishing-watch-data-availability/) · [Water](https://www.globalwaterwatch.earth/) · [Cryosphere](https://globalcryospherewatch.org/snow-reporting/) · [Bat observations](https://api.inaturalist.org/v2/observations?project_id=global-bat-watch&license=cc0) · [Pollinator observations](https://api.inaturalist.org/v2/observations?project_id=global-pollinator-watch&license=cc0) · [Stratospheric Aerosol](https://aerosolstrato.projet.latmos.ipsl.fr/) · [Lake](https://meetingorganizer.copernicus.org/EGU2017/EGU2017-18950.pdf) · [Quake feed](https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php) · [RiverData feed](https://riverdata.org/api/flood-events) |
+| Observed, weekly | Renosterveld ran its model every five days at launch. Glacier Watch publishes a weekly synthesis. [Renosterveld](https://grassland.org.za/sites/default/files/2023-11/December%202021.pdf#page=37) · [Glacier](https://www.glaciers.com/watch) |
+| Observed, irregular | Dam has dated map and inventory releases. Cooling has dated reports. Barn Swallow and Sand have dated records on variable schedules. This registry records dated census changes. [Dam](https://www.globaldamwatch.org/database) · [Cooling](https://www.unep.org/en/publications/report/global-cooling-watch-2025) · [Barn Swallow records](https://api.inaturalist.org/v2/observations?project_id=global-barn-swallow-nest-watch&license=cc0) · [Sand archive](https://sadiulchyon.github.io/global-sand-watch/data/archive.json) · [Census changes](changelog.yaml) |
+| Unverified | Seagrass, Pollution, UNEP Lake, Ocean, Auburn Water, Bioenergy, Reef, Sentinel Asia Flood, U.S. Drinking Water and Monash Mining. |
+
+The public viewers below returned HTTP 200 on 2026-12-07. The Wetland, Dam, GAWSIS, OSCAR and Quake app scripts also returned HTTP 200. The existing two-point results continue to govern coordinate links.
+
+| Watch | Public viewer |
+| --- | --- |
+| Mangrove | [Extent and change viewer](https://www.globalmangrovewatch.org/) |
+| Wetland | [Global Wetland Watch map](https://map.globalwetlandwatch.org/) |
+| Plastic | [Waste-site map](https://globalplasticwatch.org/map/) |
+| Pasture | [Pasture grassland extent viewer](https://global-pasture-watch.projects.earthengine.app/view/ggc-30m) |
+| Dam | [Consensus database viewer](https://gdw-viewer.web.app/) |
+| Atmosphere | [GAWSIS station viewer](https://gawsis.meteoswiss.ch/GAWSIS/) |
+| Cryosphere | [OSCAR/Surface station viewer](https://oscar.wmo.int/surface/) |
+| Eutrophication | [Coastal eutrophication viewer](https://eutrophicationwatch.org/) |
+| Stratospheric Aerosol | [LATMOS optical-depth viewer](https://aerosolstrato.projet.latmos.ipsl.fr/o/data/GlobalSAOD/GlobalSAOD.html) |
+| Quake | [Global Quake Watch map](https://globalquakewatch.netlify.app/) |
+| U.S. Drinking Water | [Water-system lookup and state map](https://www.globalwaterwatch.com/) |
+
+The Renewables atlas and the Bat, Pollinator and Barn Swallow iNaturalist viewers returned HTTP 403. The probe falls back to each Watch’s main site. [Renewables atlas](https://www.globalrenewableswatch.org/) · [Bat project](https://www.inaturalist.org/projects/global-bat-watch) · [Pollinator project](https://www.inaturalist.org/projects/global-pollinator-watch) · [Barn Swallow project](https://www.inaturalist.org/projects/global-barn-swallow-nest-watch)
+
+### Round 5 coverage rebuild
+
+Pasture marks 157,013 cells, up from 42,043. Its 2022 source has 30,235,451 qualifying 1 km² pixels. The grid tests cover samples in Kansas, France, Alaska and Hawaii. [Pasture source raster](https://zenodo.org/records/14933679)
+
+Cryosphere marks 112,949 cells, up from 112,296. The OSCAR/Surface snapshot of 2026-12-07 supplies 755 stations, including 558 CryoNet stations and 197 contributing stations. They occupy 695 distinct cells, of which 653 extend beyond the existing land-ice footprint. Sodankylä Arctic Research Centre is at 67.36663° N, 26.62901° E. [Station query](https://oscar.wmo.int/surface/rest/api/search/station?programAffiliation=GCWCryoNet,GCWcontributing) · [Land ice](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-glaciated-areas/)
+
+| 2026 grid | Unwatched with proxies, Earth / land / ocean | Unwatched data only, Earth / land / ocean | Covered cells at count 1, with proxies |
+| --- | --- | --- | --- |
+| Round 4 | 38.74061% / 14.23272% / 48.62848% | 56.65350% / 66.02771% / 52.87141% | 72.13787% |
+| Pasture updated | 37.57265% / 10.17247% / 48.62744% | 47.99838% / 36.51257% / 52.63240% | 64.99308% |
+| Cryosphere stations added | 37.57245% / 10.17202% / 48.62733% | 47.99838% / 36.51257% / 52.63240% | 64.98425% |
+| U.S. Drinking Water proxy added | 37.56972% / 10.16252% / 48.62733% | 47.99838% / 36.51257% / 52.63240% | 64.72099% |
+
+The strict census moves from 33 to 35 Watches and from 12 to 14 data-deficient Watches. The 2026 operating count moves from 28 to 30, with 17 to 18 mapped. The total grid has 20 populated Watch bits, including historical footprints. The census retains 20 candidates and seven recorded exclusions.
