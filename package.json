@@ -1,0 +1,35 @@
+{
+  "name": "global-watch",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "data": "python3 scripts/build-data --stage",
+    "dev": "npm run data && vite",
+    "build": "npm run data && vite build",
+    "preview": "vite preview",
+    "test": "vitest run && python3 -m unittest discover -s tests -p 'test_*.py'",
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test --grep-invert 'captures the five round 1 views'",
+    "screenshots": "GLOBALWATCH_SCREENSHOTS=1 playwright test screenshots.spec.ts"
+  },
+  "dependencies": {
+    "@preact/signals": "2.3.2",
+    "d3-geo": "3.1.1",
+    "d3-scale": "4.0.2",
+    "preact": "10.28.2",
+    "topojson-client": "3.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/d3-geo": "3.1.0",
+    "@types/d3-scale": "4.0.9",
+    "@types/node": "20.19.33",
+    "@types/topojson-client": "3.1.5",
+    "vite": "6.4.1",
+    "vitest": "3.2.4",
+    "typescript": "5.9.3",
+    "world-atlas": "2.0.2"
+  }
+}

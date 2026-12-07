@@ -1,0 +1,50 @@
+name: Check Watch links
+
+on:
+  schedule:
+    - cron: '41 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+concurrency:
+  group: watch-link-checks
+  cancel-in-progress: false
+
+jobs:
+  links:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install link check dependencies
+        run: python -m pip install PyYAML==6.0.2 tldextract==5.3.0
+      - name: Retrieve the last successful check
+        run: |
+          run_id="$(gh run list --workflow links.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if [ -n "$run_id" ]; then
+            artifact="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" \
+              --jq '.artifacts[] | select(.name == "link-health" and .expired == false) | .id')"
+            if [ -n "$artifact" ]; then
+              gh run download "$run_id" --name link-health --dir "$RUNNER_TEMP/link-health"
+            fi
+          fi
+      - name: Check links
+        run: |
+          python scripts/check_links.py \
+            --previous "$RUNNER_TEMP/link-health/link-health.json" \
+            --output "$RUNNER_TEMP/link-health.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: link-health
+          path: ${{ runner.temp }}/link-health.json
+          retention-days: 90

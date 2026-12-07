@@ -1,0 +1,104 @@
+import type { Position, Watch } from '../data/types';
+
+export const WIDTH = 1440;
+export const HEIGHT = 720;
+export const CELLS = WIDTH * HEIGHT;
+export const STEP = 0.25;
+export const RAMP = ['#1d2f5c', '#27468f', '#3563c4', '#4f86f0', '#86b0ff', '#d6e4ff'];
+export const UNWATCHED = '#ffb454';
+export const OCEAN = '#0c1424';
+export const LAND = '#1a2740';
+export const PREVIEW = '#78d6ff';
+
+export interface Grid {
+  coverage: Uint32Array;
+  land: Uint8Array;
+}
+
+export const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
+export const wrap = (lon: number) => lon >= -180 && lon < 180 ? lon : ((lon + 180) % 360 + 360) % 360 - 180;
+export const radians = Math.PI / 180;
+
+export function cellAt(lon: number, lat: number): number {
+  const col = clamp(Math.floor((lon + 180) / STEP), 0, WIDTH - 1);
+  const row = clamp(Math.floor((90 - lat) / STEP), 0, HEIGHT - 1);
+  return row * WIDTH + col;
+}
+
+export function positionAt(cell: number): Position {
+  return [(cell % WIDTH + 0.5) * STEP - 180, 90 - (Math.floor(cell / WIDTH) + 0.5) * STEP];
+}
+
+export function watchBit(watch: Watch): number {
+  return watch.footprint.bit == null || watch.meta ? 0 : (1 << watch.footprint.bit) >>> 0;
+}
+
+export function isAlive(watch: Watch, year: number): boolean {
+  return !watch.meta && watch.launched != null && watch.launched <= year && (watch.ended == null || year < watch.ended);
+}
+
+export function isBlanket(watch: Watch): boolean {
+  return watchBit(watch) !== 0 && (watch.audit.planet_share?.value ?? 0) >= 0.99;
+}
+
+export function maskOf(watches: readonly Watch[]): number {
+  return watches.reduce((mask, watch) => (mask | watchBit(watch)) >>> 0, 0);
+}
+
+export function aliveMask(watches: readonly Watch[], year: number, blankets = false): number {
+  return maskOf(watches.filter((watch) => isAlive(watch, year) && (blankets || !isBlanket(watch))));
+}
+
+export function popcount(value: number): number {
+  value -= (value >>> 1) & 0x55555555;
+  value = (value & 0x33333333) + ((value >>> 2) & 0x33333333);
+  return Math.imul((value + (value >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
+}
+
+export function unwatchedShares({ coverage, land }: Grid, mask: number) {
+  let total = 0;
+  let landTotal = 0;
+  let open = 0;
+  let landOpen = 0;
+  for (let row = 0; row < HEIGHT; row++) {
+    const weight = Math.cos((90 - (row + 0.5) * STEP) * radians);
+    const start = row * WIDTH;
+    let landRow = 0;
+    let openRow = 0;
+    let landOpenRow = 0;
+    for (let cell = start; cell < start + WIDTH; cell++) {
+      landRow += land[cell];
+      if (!(coverage[cell] & mask)) {
+        openRow++;
+        landOpenRow += land[cell];
+      }
+    }
+    total += WIDTH * weight;
+    landTotal += landRow * weight / 255;
+    open += openRow * weight;
+    landOpen += landOpenRow * weight / 255;
+  }
+  return { surface: open / total, land: landOpen / landTotal, ocean: (open - landOpen) / (total - landTotal) };
+}
+
+export function footprintPoint(coverage: Uint32Array, bit: number): Position | null {
+  let x = 0, y = 0, z = 0, first = -1;
+  const longitude = Array.from({ length: WIDTH }, (_, col) => ((col + 0.5) * STEP - 180) * radians);
+  const sin = longitude.map(Math.sin);
+  const cos = longitude.map(Math.cos);
+  for (let row = 0; row < HEIGHT; row++) {
+    const latitude = (90 - (row + 0.5) * STEP) * radians;
+    const weight = Math.cos(latitude);
+    const offset = row * WIDTH;
+    for (let col = 0; col < WIDTH; col++) {
+      if (!(coverage[offset + col] & bit)) continue;
+      if (first < 0) first = offset + col;
+      x += cos[col] * weight ** 2;
+      y += sin[col] * weight ** 2;
+      z += Math.sin(latitude) * weight;
+    }
+  }
+  if (first < 0) return null;
+  if (Math.hypot(x, y, z) < 0.000001) return [0, 0];
+  return [Math.atan2(y, x) / radians, Math.atan2(z, Math.hypot(x, y)) / radians];
+}

@@ -1,0 +1,90 @@
+{
+  "fishing": {
+    "cells": 711643,
+    "area_km2": 363334655.761506
+  },
+  "forest": {
+    "cells": 360070,
+    "area_km2": 146737344.238494
+  },
+  "nature": {
+    "cells": 360070,
+    "area_km2": 146737344.238494
+  },
+  "mangrove": {
+    "cells": 7803,
+    "area_km2": 151389.358813
+  },
+  "water": {
+    "cells": 27687,
+    "area_km2": 0.0
+  },
+  "wetland": {
+    "cells": 255547,
+    "area_km2": 13000000.0
+  },
+  "plastic": {
+    "cells": 7436,
+    "area_km2": 4412016.33806
+  },
+  "renewables": {
+    "cells": 23850,
+    "area_km2": 14514.948893
+  },
+  "pasture": {
+    "cells": 194719,
+    "area_km2": 32761013.99
+  },
+  "dam": {
+    "cells": 24800,
+    "area_km2": 522938.157214
+  },
+  "seagrass": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "atmosphere": {
+    "cells": 1036800,
+    "area_km2": 510072000
+  },
+  "cryosphere": {
+    "cells": 112296,
+    "area_km2": 14564318.602557
+  },
+  "cooling": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "mining": {
+    "cells": 12398,
+    "area_km2": 101583.0
+  },
+  "bat": {
+    "cells": 841,
+    "area_km2": 0.0
+  },
+  "pollinator": {
+    "cells": 87,
+    "area_km2": 0.0
+  },
+  "eutrophication": {
+    "cells": 58579,
+    "area_km2": 12335043.762775
+  },
+  "stratospheric-aerosol": {
+    "cells": 1036800,
+    "area_km2": 510072000
+  },
+  "greenhouse-gas": {
+    "cells": 1036800,
+    "area_km2": 510072000
+  },
+  "pollution": {
+    "cells": 18561,
+    "area_km2": 6465371.292785
+  },
+  "global-watch": {
+    "cells": 0,
+    "area_km2": null
+  }
+}

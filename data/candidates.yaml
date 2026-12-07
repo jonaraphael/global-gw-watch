@@ -1,0 +1,309 @@
+- id: kelpwatch
+  name: Kelpwatch
+  operators:
+  - name: The Nature Conservancy
+    url: https://www.nature.org/
+    role: lead
+    hq: null
+  - name: Woods Hole Oceanographic Institution
+    url: https://www.whoi.edu/
+    role: partner
+    hq: null
+  url: https://kelpwatch.org/
+  realm: coast
+  scope: global
+  rule: b
+  proposed_name: Global Kelp Watch
+  summary: Kelpwatch uses satellite observations to map surface kelp canopy and compare its extent over time.
+  why: Its name omits Global.
+  sources:
+  - url: https://www.nature.org/en-us/newsroom/kelpwatch-expansion/
+    supports: name, operators, realm, scope, summary, why
+- id: seagrass-watch
+  name: Seagrass-Watch
+  operators:
+  - name: Seagrass-Watch
+    url: https://www.seagrasswatch.org/
+    role: lead
+    hq: null
+  url: https://www.seagrasswatch.org/seagrasswatch/
+  realm: coast
+  scope: global
+  rule: b
+  proposed_name: Global Seagrass Watch
+  summary: Seagrass-Watch coordinates field surveys of seagrass beds with standardized sampling and community participation.
+  why: Its name omits Global.
+  sources:
+  - url: https://www.seagrasswatch.org/seagrasswatch/
+    supports: name, operators, realm, scope, summary, why
+- id: methane-watch
+  name: Methane Watch
+  operators:
+  - name: Kayrros
+    url: https://www.kayrros.com/
+    role: lead
+    hq: null
+  - name: European Space Agency
+    url: https://www.esa.int/
+    role: partner
+    hq: null
+  url: https://business.esa.int/projects/methane-watch
+  realm: air
+  scope: global
+  rule: b
+  proposed_name: Global Methane Watch
+  summary: Kayrros analyzes satellite measurements to detect and quantify methane releases from industrial infrastructure.
+  why: Its name omits Global.
+  sources:
+  - url: https://business.esa.int/projects/methane-watch
+    supports: name, operators, realm, scope, summary, why
+- id: amazon-mining-watch
+  name: Amazon Mining Watch
+  operators:
+  - name: Earth Genome
+    url: https://www.earthgenome.org/
+    role: lead
+    hq: null
+  - name: Pulitzer Center
+    url: https://pulitzercenter.org/
+    role: partner
+    hq: null
+  - name: Amazon Conservation
+    url: https://www.amazonconservation.org/
+    role: partner
+    hq: null
+  url: https://amazonminingwatch.org/en/about
+  realm: land
+  scope: regional
+  rule: b
+  proposed_name: Global Mining Watch
+  summary: Amazon Mining Watch analyzes satellite imagery to map mining-related land disturbance across the Amazon.
+  why: Its name identifies a region.
+  sources:
+  - url: https://amazonminingwatch.org/en/about
+    supports: name, operators, realm, scope, summary, why
+- id: climate-watch
+  name: Climate Watch
+  operators:
+  - &id001
+    name: World Resources Institute
+    url: https://www.wri.org/
+    role: lead
+    hq:
+      city: Washington, DC
+      country: US
+      lat: 38.895
+      lon: -77.036
+  url: https://www.wri.org/initiatives/climate-watch
+  realm: air
+  scope: global
+  rule: b
+  proposed_name: Global Climate Watch
+  summary: Climate Watch compiles historical greenhouse gas emissions and national climate commitments in one data
+    platform.
+  why: Its name omits Global.
+  sources:
+  - url: https://www.wri.org/initiatives/climate-watch
+    supports: name, operators, realm, scope, summary, why
+- id: ocean-watch
+  name: Ocean Watch
+  operators:
+  - *id001
+  url: https://www.wri.org/initiatives/ocean-watch
+  realm: ocean
+  scope: global
+  rule: b
+  proposed_name: Global Ocean Watch
+  summary: Ocean Watch brings together data on marine ecosystems and human activities for ocean planning and policy.
+  why: Its name omits Global.
+  sources:
+  - url: https://www.wri.org/initiatives/ocean-watch
+    supports: name, operators, realm, scope, summary, why
+- id: resource-watch
+  name: Resource Watch
+  operators:
+  - *id001
+  url: https://www.wri.org/initiatives/resource-watch
+  realm: land
+  scope: global
+  rule: b
+  proposed_name: Global Resource Watch
+  summary: Resource Watch combines datasets about natural resources, environmental conditions and people in a shared
+    map interface.
+  why: Its name omits Global.
+  sources:
+  - url: https://www.wri.org/initiatives/resource-watch
+    supports: name, operators, realm, scope, summary, why
+- id: coral-reef-watch
+  name: Coral Reef Watch
+  operators:
+  - name: NOAA
+    url: https://www.noaa.gov/
+    role: lead
+    hq: null
+  url: https://coralreefwatch.noaa.gov/
+  realm: coast
+  scope: global
+  rule: b
+  proposed_name: Global Coral Reef Watch
+  summary: NOAA Coral Reef Watch uses satellite sea-surface temperatures to track heat stress and coral bleaching
+    risk.
+  why: Its name omits Global.
+  sources:
+  - url: https://coralreefwatch.noaa.gov/
+    supports: name, operators, realm, scope, summary, why
+- id: climate-trace
+  name: Climate TRACE
+  operators:
+  - name: Climate TRACE coalition
+    url: https://climatetrace.org/
+    role: lead
+    hq: null
+  url: https://www.climatetrace.org/about
+  realm: air
+  scope: global
+  rule: a
+  proposed_name: Global Emissions Watch
+  summary: Climate TRACE combines satellite observations, facility data and models to estimate greenhouse gas emissions
+    from countries, sectors and individual sources.
+  why: It tracks emissions worldwide.
+  sources:
+  - url: https://www.climatetrace.org/about
+    supports: name, operators, realm, scope, summary, why
+- id: energy-monitor
+  name: Global Energy Monitor
+  operators:
+  - name: Global Energy Monitor
+    url: https://globalenergymonitor.org/
+    role: lead
+    hq: null
+  url: https://globalenergymonitor.org/
+  realm: land
+  scope: global
+  rule: a
+  proposed_name: Global Energy Watch
+  summary: Global Energy Monitor tracks energy infrastructure, including mines, fossil-fuel plants, pipelines and
+    renewable energy projects.
+  why: It tracks energy infrastructure worldwide.
+  sources:
+  - url: https://globalenergymonitor.org/
+    supports: name, operators, realm, scope, summary, why
+- id: allen-coral-atlas
+  name: Allen Coral Atlas
+  operators:
+  - name: Arizona State University
+    url: https://www.asu.edu/
+    role: lead
+    hq: null
+  - name: Planet
+    url: https://www.planet.com/
+    role: partner
+    hq: null
+  - name: The University of Queensland
+    url: https://www.uq.edu.au/
+    role: partner
+    hq: null
+  url: https://allencoralatlas.org/resources/
+  realm: coast
+  scope: global
+  rule: a
+  proposed_name: Global Coral Watch
+  summary: The Allen Coral Atlas maps shallow coral reef habitats with high-resolution satellite imagery and provides
+    tools for monitoring changes.
+  why: It maps and monitors shallow coral reefs worldwide.
+  sources:
+  - url: https://allencoralatlas.org/resources/
+    supports: name, operators, realm, scope, summary, why
+- id: marine-sand-watch
+  name: Marine Sand Watch
+  operators:
+  - name: UNEP/GRID-Geneva
+    url: https://unepgrid.ch/
+    role: lead
+    hq: null
+  url: https://www.unep.org/en/news-and-stories/press-release/unep-marine-sand-watch-reveals-massive-extraction-worlds-oceans
+  realm: coast
+  scope: global
+  rule: b
+  proposed_name: Global Sand Watch
+  summary: Marine Sand Watch uses vessel tracking and machine learning to estimate marine dredging activity.
+  why: Its name omits Global.
+  sources:
+  - url: https://www.unep.org/en/news-and-stories/press-release/unep-marine-sand-watch-reveals-massive-extraction-worlds-oceans
+    supports: name, operators, realm, scope, summary, why
+- id: surface-water-explorer
+  name: Global Surface Water Explorer
+  operators:
+  - name: European Commission Joint Research Centre
+    url: https://joint-research-centre.ec.europa.eu/
+    role: lead
+    hq: null
+  url: https://global-surface-water.appspot.com/
+  realm: freshwater
+  scope: global
+  rule: a
+  proposed_name: Global Surface Water Watch
+  summary: The Global Surface Water Explorer maps where surface water occurs and how its extent and persistence
+    change in the Landsat record.
+  why: It tracks surface water worldwide.
+  sources:
+  - url: https://global-surface-water.appspot.com/
+    supports: name, operators, realm, scope, summary, why
+- id: firms
+  name: Fire Information for Resource Management System
+  operators:
+  - name: NASA
+    url: https://www.nasa.gov/
+    role: lead
+    hq: null
+  url: https://firms.modaps.eosdis.nasa.gov/
+  realm: land
+  scope: global
+  rule: a
+  proposed_name: Global Fire Watch
+  summary: FIRMS distributes satellite detections of active fires and thermal anomalies through maps, alerts and
+    downloadable data.
+  why: It monitors active fires worldwide.
+  sources:
+  - url: https://firms.modaps.eosdis.nasa.gov/
+    supports: name, operators, realm, scope, summary, why
+- id: methane-alert-response
+  name: Methane Alert and Response System
+  operators:
+  - name: UN Environment Programme
+    url: https://www.unep.org/
+    role: lead
+    hq:
+      city: Nairobi
+      country: KE
+      lat: -1.286
+      lon: 36.817
+  url: https://methanedata.unep.org/methane-alert-response-system
+  realm: air
+  scope: global
+  rule: a
+  proposed_name: Global Methane Watch
+  summary: UNEP’s system uses satellite observations to identify large methane emissions and relay detections to
+    governments and facility operators.
+  why: It tracks large methane emission events worldwide.
+  sources:
+  - url: https://methanedata.unep.org/methane-alert-response-system
+    supports: name, operators, realm, scope, summary, why
+- id: globalriverwatch
+  name: GlobalRiverWatch
+  operators:
+  - name: GlobalRiverWatch
+    url: https://globalriverwatch.com/
+    role: lead
+    hq: null
+  url: https://globalriverwatch.com/about.html
+  realm: freshwater
+  scope: global
+  rule: a
+  proposed_name: Global River Watch
+  summary: GlobalRiverWatch combines river level readings from national gauge networks and its own sensors in a
+    shared map.
+  why: It combines river gauge feeds worldwide.
+  sources:
+  - url: https://globalriverwatch.com/about.html
+    supports: name, operators, realm, scope, summary, why

@@ -1,0 +1,21 @@
+- id: fixture-seed
+  name: Fixture Seed Atlas
+  operators:
+  - name: Fixture Observatory
+    url: https://fixture.test
+    role: lead
+    hq:
+      city: Geneva
+      country: CH
+      lon: 6.14
+      lat: 46.2
+  url: https://fixture.test
+  realm: land
+  scope: global
+  rule: a
+  proposed_name: Global Seed Watch
+  summary: The fixture catalogs seed distribution.
+  why: Global scope with an atlas name.
+  sources:
+  - url: https://fixture.test
+    supports: name, operators, realm, scope, summary, why

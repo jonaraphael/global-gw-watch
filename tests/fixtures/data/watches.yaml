@@ -1,0 +1,481 @@
+- id: fixture-current
+  name: Global Current Watch
+  noun: Current
+  realm: ocean
+  form: platform
+  status: extant
+  status_checked: '2026-12-07'
+  launched: 2007
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - &id001
+    name: Fixture Institute
+    url: https://fixture.test
+    role: lead
+    hq:
+      city: Singapore
+      country: SG
+      lon: 103.82
+      lat: 1.35
+  links:
+    site: https://fixture.test/fixture-current
+    map: https://fixture.test/fixture-current
+    data: https://fixture.test/fixture-current
+    api: null
+    wayback: null
+  problem: Current observations need a common reference.
+  summary: The fixture records current observations and groups them in a public inventory.
+  tagline: null
+  sensors:
+  - ais
+  cadence: weekly
+  audit:
+    planet_share:
+      value: 0.7132857164673267
+      method: computed
+      source: https://fixture.test/fixture-current
+    domain_share: null
+    resolution: 0.25°
+    latest_data: 2026-12
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0
+    api: false
+    account_required: false
+  footprint:
+    kind: realm
+    bit: 0
+    fidelity: proxy
+    source: https://fixture.test/fixture-current
+    license: CC BY 4.0
+    retrieved: '2026-12-07'
+    note: Synthetic proxy used for development.
+  sites: null
+  deeplink: null
+  not_here: no ocean
+  sources:
+  - url: https://fixture.test/fixture-current
+    supports: name, realm, form, status, launched, ended, operators, problem, summary,
+      sensors, cadence, not_here, access, lineage, audit
+- id: fixture-tidal
+  name: Global Tidal Watch
+  noun: Tidal
+  realm: coast
+  form: dataset
+  status: extant
+  status_checked: '2026-12-07'
+  launched: 2015
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - &id002
+    name: Fixture Observatory
+    url: https://fixture.test
+    role: lead
+    hq:
+      city: Geneva
+      country: CH
+      lon: 6.14
+      lat: 46.2
+  links:
+    site: https://fixture.test/fixture-tidal
+    map: https://fixture.test/fixture-tidal
+    data: https://fixture.test/fixture-tidal
+    api: null
+    wayback: null
+  problem: Tidal observations need a common reference.
+  summary: The fixture records tidal observations and groups them in a public inventory.
+  tagline: null
+  sensors:
+  - sar
+  cadence: annual
+  audit:
+    planet_share:
+      value: 0.07586943353387995
+      method: computed
+      source: https://fixture.test/fixture-tidal
+    domain_share: null
+    resolution: 0.25°
+    latest_data: 2026-12
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0
+    api: false
+    account_required: false
+  footprint:
+    kind: polygons
+    bit: 1
+    fidelity: data
+    source: https://fixture.test/fixture-tidal
+    license: CC BY 4.0
+    retrieved: '2026-12-07'
+    note: null
+  sites: null
+  deeplink:
+    template: https://fixture.test/fixture-tidal?lat={lat}&lon={lon}&z={zoom}
+    zoom: 8
+  not_here: outside the tidal footprint
+  sources:
+  - url: https://fixture.test/fixture-tidal
+    supports: name, realm, form, status, launched, ended, operators, problem, summary,
+      sensors, cadence, not_here, access, lineage, audit
+- id: fixture-canopy
+  name: Global Canopy Watch
+  noun: Canopy
+  realm: land
+  form: platform
+  status: renamed
+  status_checked: '2026-12-07'
+  launched: 1997
+  ended: 2021
+  predecessor: null
+  successor: fixture-grove
+  operators:
+  - &id003
+    name: Fixture Survey
+    url: https://fixture.test
+    role: lead
+    hq:
+      city: Wellington
+      country: NZ
+      lon: 174.78
+      lat: -41.29
+  links:
+    site: https://fixture.test/fixture-canopy
+    map: https://fixture.test/fixture-canopy
+    data: https://fixture.test/fixture-canopy
+    api: null
+    wayback: null
+  problem: Canopy observations need a common reference.
+  summary: The fixture records canopy observations and groups them in a public inventory.
+  tagline: null
+  sensors:
+  - optical
+  cadence: annual
+  audit:
+    planet_share:
+      value: 0.2260485822326716
+      method: computed
+      source: https://fixture.test/fixture-canopy
+    domain_share: null
+    resolution: 0.25°
+    latest_data: 2026-12
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0
+    api: false
+    account_required: false
+  footprint:
+    kind: raster
+    bit: 2
+    fidelity: data
+    source: https://fixture.test/fixture-canopy
+    license: CC BY 4.0
+    retrieved: '2026-12-07'
+    note: null
+  sites: null
+  deeplink: null
+  not_here: outside the forest footprint
+  sources:
+  - url: https://fixture.test/fixture-canopy
+    supports: name, realm, form, status, launched, ended, operators, problem, summary,
+      sensors, cadence, not_here, access, lineage, audit
+- id: fixture-grove
+  name: Global Grove Watch
+  noun: Grove
+  realm: land
+  form: platform
+  status: extant
+  status_checked: '2026-12-07'
+  launched: 2021
+  ended: null
+  predecessor: fixture-canopy
+  successor: null
+  operators:
+  - *id001
+  links:
+    site: https://fixture.test/fixture-grove
+    map: https://fixture.test/fixture-grove
+    data: https://fixture.test/fixture-grove
+    api: null
+    wayback: null
+  problem: Grove observations need a common reference.
+  summary: The fixture records grove observations and groups them in a public inventory.
+  tagline: null
+  sensors:
+  - optical
+  cadence: annual
+  audit:
+    planet_share:
+      value: 0.2761790043160794
+      method: computed
+      source: https://fixture.test/fixture-grove
+    domain_share: null
+    resolution: 0.25°
+    latest_data: 2026-12
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0
+    api: false
+    account_required: false
+  footprint:
+    kind: raster
+    bit: 3
+    fidelity: data
+    source: https://fixture.test/fixture-grove
+    license: CC BY 4.0
+    retrieved: '2026-12-07'
+    note: null
+  sites: null
+  deeplink: null
+  not_here: outside the grove footprint
+  sources:
+  - url: https://fixture.test/fixture-grove
+    supports: name, realm, form, status, launched, ended, operators, problem, summary,
+      sensors, cadence, not_here, access, lineage, audit
+- id: fixture-basin
+  name: Global Basin Watch
+  noun: Basin
+  realm: freshwater
+  form: dataset
+  status: newly-described
+  status_checked: '2026-12-07'
+  launched: 2026
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - *id002
+  links:
+    site: https://fixture.test/fixture-basin
+    map: https://fixture.test/fixture-basin
+    data: https://fixture.test/fixture-basin
+    api: null
+    wayback: null
+  problem: Basin observations need a common reference.
+  summary: The fixture records basin observations and groups them in a public inventory.
+  tagline: null
+  sensors:
+  - in-situ
+  cadence: monthly
+  audit:
+    planet_share:
+      value: 0.00133177286199402
+      method: computed
+      source: https://fixture.test/fixture-basin
+    domain_share: null
+    resolution: 0.25°
+    latest_data: 2026-12
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0
+    api: false
+    account_required: false
+  footprint:
+    kind: points
+    bit: 4
+    fidelity: data
+    source: https://fixture.test/fixture-basin
+    license: CC BY 4.0
+    retrieved: '2026-12-07'
+    note: null
+  sites: sites/fixture-basin.json
+  deeplink: null
+  not_here: no station in this cell
+  sources:
+  - url: https://fixture.test/fixture-basin
+    supports: name, realm, form, status, launched, ended, operators, problem, summary,
+      sensors, cadence, not_here, access, lineage, audit
+- id: fixture-sky
+  name: Global Sky Watch
+  noun: Sky
+  realm: air
+  form: program
+  status: extant
+  status_checked: '2026-12-07'
+  launched: 1989
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - *id003
+  links:
+    site: https://fixture.test/fixture-sky
+    map: https://fixture.test/fixture-sky
+    data: https://fixture.test/fixture-sky
+    api: null
+    wayback: null
+  problem: Sky observations need a common reference.
+  summary: The fixture records sky observations and groups them in a public inventory.
+  tagline: null
+  sensors:
+  - in-situ
+  cadence: near-real-time
+  audit:
+    planet_share:
+      value: 1.0
+      method: computed
+      source: https://fixture.test/fixture-sky
+    domain_share: null
+    resolution: 0.25°
+    latest_data: 2026-12
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0
+    api: false
+    account_required: false
+  footprint:
+    kind: global
+    bit: 31
+    fidelity: data
+    source: https://fixture.test/fixture-sky
+    license: CC BY 4.0
+    retrieved: '2026-12-07'
+    note: null
+  sites: null
+  deeplink: null
+  not_here: outside the operating period
+  sources:
+  - url: https://fixture.test/fixture-sky
+    supports: name, realm, form, status, launched, ended, operators, problem, summary,
+      sensors, cadence, not_here, access, lineage, audit
+- id: fixture-frost
+  name: Global Frost Watch
+  noun: Frost
+  realm: ice
+  form: program
+  status: dormant
+  status_checked: '2026-12-07'
+  launched: 2013
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - *id001
+  links:
+    site: https://fixture.test/fixture-frost
+    map: https://fixture.test/fixture-frost
+    data: https://fixture.test/fixture-frost
+    api: null
+    wayback: null
+  problem: Frost observations need a common reference.
+  summary: The fixture records frost observations and groups them in a public inventory.
+  tagline: null
+  sensors:
+  - thermal
+  cadence: irregular
+  audit:
+    planet_share:
+      value: 0.09369221296335005
+      method: computed
+      source: https://fixture.test/fixture-frost
+    domain_share: null
+    resolution: 0.25°
+    latest_data: 2026-12
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0
+    api: false
+    account_required: false
+  footprint:
+    kind: polygons
+    bit: 5
+    fidelity: proxy
+    source: https://fixture.test/fixture-frost
+    license: CC BY 4.0
+    retrieved: '2026-12-07'
+    note: Synthetic proxy used for development.
+  sites: null
+  deeplink: null
+  not_here: no ice in this cell
+  sources:
+  - url: https://fixture.test/fixture-frost
+    supports: name, realm, form, status, launched, ended, operators, problem, summary,
+      sensors, cadence, not_here, access, lineage, audit
+- id: fixture-briefing
+  name: Global Briefing Watch
+  noun: Briefing
+  realm: land
+  form: report
+  status: extant
+  status_checked: '2026-12-07'
+  launched: 2022
+  ended: null
+  predecessor: null
+  successor: null
+  operators: &id004
+  - *id002
+  links: &id005
+    site: https://fixture.test/fixture-briefing
+    map: null
+    data: https://fixture.test/fixture-briefing
+    api: null
+    wayback: null
+  problem: Briefing observations need a common reference.
+  summary: The fixture records briefing observations and groups them in a public inventory.
+  tagline: null
+  sensors: &id006
+  - reports
+  cadence: one-off
+  audit: &id007
+    planet_share: null
+    domain_share: null
+    resolution: null
+    latest_data: 2026-12
+    checked: '2026-12-07'
+  access: &id008
+    open: true
+    license: CC BY 4.0
+    api: false
+    account_required: false
+  footprint: &id009
+    kind: none
+    bit: null
+    fidelity: null
+    source: null
+    license: null
+    retrieved: null
+    note: null
+  sites: null
+  deeplink: null
+  not_here: no mapped footprint
+  sources: &id010
+  - url: https://fixture.test/fixture-briefing
+    supports: name, realm, form, status, launched, ended, operators, problem, summary,
+      sensors, cadence, not_here, access, lineage, audit
+- id: global-watch
+  name: Global * Watch
+  noun: '*'
+  realm: land
+  form: report
+  status: extant
+  status_checked: '2026-12-07'
+  launched: 2022
+  ended: null
+  predecessor: null
+  successor: null
+  operators: *id004
+  links: *id005
+  problem: Briefing observations need a common reference.
+  summary: The fixture records briefing observations and groups them in a public inventory.
+  tagline: null
+  sensors: *id006
+  cadence: one-off
+  audit: *id007
+  access: *id008
+  footprint: *id009
+  sites: null
+  deeplink: null
+  not_here: no mapped footprint
+  sources: *id010
+  meta: true

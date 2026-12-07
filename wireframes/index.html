@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global * Watch: five wireframe directions</title>
+<style>
+/*FALLBACK*/
+:root{--background:#fafaf8;--foreground:#1b1c1e;--card:#ffffff;--border:#d9d9d6;--primary:#2f6fed;--radius:10px;--font-sans:system-ui,-apple-system,"Segoe UI",sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--background:#131416;--foreground:#ececec;--card:#1b1c1f;--border:#33353a;--primary:#6ea0ff}}
+body{background:var(--background);color:var(--foreground);font-family:var(--font-sans);margin:0 auto;padding:40px 20px 80px;max-width:1120px}
+h1{font-size:28px;margin:0 0 6px}
+.intro{font-size:15px;line-height:1.5;margin:0 0 44px;opacity:.75;max-width:70ch}
+/*END-FALLBACK*/
+.wf{--line:color-mix(in srgb,var(--foreground) 42%,transparent);--soft:color-mix(in srgb,var(--foreground) 13%,transparent);--softer:color-mix(in srgb,var(--foreground) 6%,transparent);--mid:color-mix(in srgb,var(--foreground) 64%,transparent);--hl:color-mix(in srgb,var(--primary) 78%,var(--foreground));--tint:color-mix(in srgb,var(--hl) 14%,transparent);font-family:var(--font-sans);color:var(--foreground);margin:0 0 64px}
+.wf *{box-sizing:border-box}
+.wf h2{font-size:22px;margin:0 0 4px}
+.premise{font-size:14px;line-height:1.5;margin:0 0 12px;color:var(--mid)}
+.premise b{color:var(--foreground)}
+.screen{container-type:inline-size;position:relative;width:100%;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);overflow:hidden}
+.s{position:absolute;inset:0;line-height:1.2;font-size:1.45cqw}
+.abs{position:absolute}
+.row{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.grow{flex:1}
+.f0{font-size:1.3cqw}
+.f1{font-size:1.45cqw}
+.f2{font-size:1.65cqw}
+.f3{font-size:2cqw}
+.f4{font-size:2.6cqw}
+.f5{font-size:3.4cqw}
+.b{font-weight:700}
+.caps{text-transform:uppercase;letter-spacing:.08em}
+.mut{color:var(--mid)}
+.hl{color:var(--hl)}
+.it{font-style:italic}
+.serif{font-family:Georgia,"Iowan Old Style","Times New Roman",serif}
+.sans{font-family:var(--font-sans)}
+.nw{white-space:nowrap}
+.bx{border:1px solid var(--line)}
+.dash{border:1px dashed var(--line)}
+.ln{display:block;height:.6cqw;border-radius:.3cqw;background:var(--soft)}
+.field{border:1px solid var(--line);border-radius:.5cqw;padding:.5cqw .8cqw;color:var(--mid);white-space:nowrap;overflow:hidden}
+.btn{background:var(--foreground);color:var(--background);border-radius:.5cqw;padding:.55cqw 1cqw;font-weight:600;white-space:nowrap}
+.pill{border:1px solid var(--line);border-radius:9cqw;padding:.35cqw .9cqw;white-space:nowrap}
+.badge{border:1px solid currentColor;border-radius:.3cqw;padding:.15cqw .55cqw;font-size:1.25cqw;letter-spacing:.08em;font-weight:700;white-space:nowrap;font-family:var(--font-sans)}
+.logo{width:2.4cqw;height:2.4cqw;border-radius:50%;border:.3cqw solid var(--foreground);position:relative;flex:none}
+.logo::after{content:"";position:absolute;inset:.42cqw;border-radius:50%;background:var(--foreground)}
+.bar5{left:0;top:0;width:100cqw;height:5cqw;border-bottom:1px solid var(--line);padding:0 1.5cqw;gap:1.8cqw}
+.on{border-bottom:.25cqw solid var(--hl);padding:.3cqw 0;font-weight:700}
+.pin{position:absolute;width:2.5cqw;height:2.5cqw;border-radius:50%;background:var(--hl);color:var(--card);font-size:1.5cqw;font-weight:700;display:grid;place-items:center;z-index:5;box-shadow:0 0 0 .25cqw var(--card);font-family:var(--font-sans);font-style:normal}
+.tg{width:2.4cqw;height:1.3cqw;border-radius:1cqw;border:1px solid var(--line);position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:.13cqw;left:.15cqw;width:.9cqw;height:.9cqw;border-radius:50%;background:var(--mid)}
+.tg.is{background:var(--hl);border-color:var(--hl)}
+.tg.is::after{left:auto;right:.15cqw;background:var(--card)}
+.lr{gap:.9cqw}
+.pr{border-top:1px solid var(--soft);padding-top:.8cqw}
+.fold{position:absolute;left:0;width:100cqw;border-top:1px dashed var(--line)}
+.fold span{position:absolute;right:1.5cqw;top:-.9cqw;background:var(--card);padding:0 .8cqw;font-size:1.3cqw;color:var(--mid);letter-spacing:.08em;text-transform:uppercase;font-family:var(--font-sans)}
+.dot{width:.9cqw;height:.9cqw;border-radius:50%;border:1px solid var(--mid);background:var(--mid);flex:none}
+.dot.o{background:none}
+.ix{gap:.8cqw}
+.g{display:block;width:100%;height:.6cqw;border-radius:.3cqw;background:var(--soft);position:relative}
+.g::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w);background:var(--mid);border-radius:.3cqw}
+.g.h::after{background:var(--hl)}
+.card{width:35.25cqw;height:12.5cqw;display:flex;gap:1.2cqw;padding:.9cqw}
+.card>svg,.card>.nomap{width:9cqw;height:100%;border:1px solid var(--soft);flex:none}
+.card>.nomap{border:1px dashed var(--line);display:grid;place-items:center}
+.card>div:last-child{display:flex;flex-direction:column;gap:.75cqw;align-items:flex-start;min-width:0;flex:1}
+.br{gap:1cqw;height:1.8cqw}
+.lab{width:11.5cqw;text-align:right;flex:none}
+.bar{display:block;height:1.5cqw;background:var(--mid);flex:none}
+.au{width:11.5cqw;gap:.55cqw}
+.rc{width:39.5cqw;height:6.6cqw;padding:0 1.2cqw;gap:1cqw;border-radius:.6cqw}
+.mx{display:grid;grid-template-columns:7cqw repeat(5,1fr);gap:1.05cqw .4cqw;align-items:center;justify-items:center}
+.mx .ln{width:5.6cqw;justify-self:start}
+.big{font-weight:800;letter-spacing:-.02em;line-height:1}
+.tk{display:block;width:1.1cqw;height:.3cqw;background:var(--mid);border-radius:.2cqw}
+.tk.u{background:none;border-top:.25cqw dotted var(--mid);height:0}
+.tk.c{width:1.9cqw;background:var(--hl);height:.45cqw}
+.notes{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;font-size:13px;line-height:1.45}
+.notes li{display:flex;gap:8px}
+.notes i{flex:none;width:18px;height:18px;border-radius:50%;background:var(--hl);color:var(--card);font:700 11px/18px var(--font-sans);text-align:center;font-style:normal;margin-top:1px}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 20px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;line-height:1.45}
+.meta b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mid);font-weight:600;margin-bottom:2px}
+@media (max-width:520px){.notes,.meta{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Global * Watch: five wireframe directions</h1>
+<p class="intro">Each direction organizes the site around a different thing: a place, the catalog, an argument, the visitor, or the name. Modules are portable between them.</p>
+
+<!--DEFS-->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hat" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="currentColor" stroke-width="1" opacity=".4"/></pattern>
+    <clipPath id="gclip"><circle cx="100" cy="100" r="96"/></clipPath>
+  </defs>
+  <symbol id="globe" viewBox="0 0 200 200">
+    <circle cx="100" cy="100" r="96" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-opacity=".6" stroke-width="1.2"/>
+    <g fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width=".8">
+      <ellipse cx="100" cy="100" rx="32" ry="96"/><ellipse cx="100" cy="100" rx="66" ry="96"/>
+      <line x1="100" y1="4" x2="100" y2="196"/><line x1="4" y1="100" x2="196" y2="100"/>
+      <line x1="9.5" y1="68" x2="190.5" y2="68"/><line x1="9.5" y1="132" x2="190.5" y2="132"/>
+      <line x1="28.4" y1="36" x2="171.6" y2="36"/><line x1="28.4" y1="164" x2="171.6" y2="164"/>
+    </g>
+    <g clip-path="url(#gclip)" fill="url(#hat)" stroke="currentColor" stroke-opacity=".55" stroke-width=".9">
+      <path d="M40 38 C60 22 100 18 132 30 C150 36 160 52 150 66 C142 78 128 76 122 90 C118 100 124 112 114 120 C106 126 100 112 96 100 C90 88 76 96 66 86 C54 76 30 70 28 56 C27 48 32 42 40 38Z"/>
+      <path d="M120 142 C132 134 152 136 160 148 C166 158 158 170 144 172 C130 174 116 166 114 154 C113 148 116 145 120 142Z"/>
+      <ellipse cx="128" cy="118" rx="4.5" ry="3"/><ellipse cx="141" cy="124" rx="3.5" ry="2.5"/><ellipse cx="111" cy="132" rx="6" ry="2.6"/>
+    </g>
+  </symbol>
+  <symbol id="flat" viewBox="0 0 400 120">
+    <g fill="url(#hat)" stroke="currentColor" stroke-opacity=".5" stroke-width=".8">
+      <path d="M40 22 C60 10 100 12 114 24 C122 32 106 40 96 46 C88 52 82 58 74 56 C64 50 54 44 46 36 C38 30 34 26 40 22Z"/>
+      <path d="M94 62 C106 58 120 64 120 74 C120 86 110 100 102 106 C96 100 94 88 90 78 C88 70 88 64 94 62Z"/>
+      <path d="M184 22 C200 16 218 20 222 30 C214 36 200 36 200 42 C216 44 230 54 226 68 C224 82 214 96 206 98 C194 92 190 78 186 66 C178 58 174 48 178 40 C174 32 176 26 184 22Z"/>
+      <path d="M228 20 C262 8 320 10 350 24 C360 32 346 42 334 46 C326 54 314 52 306 60 C298 66 288 58 278 56 C264 58 256 48 242 44 C232 38 222 28 228 20Z"/>
+      <path d="M326 78 C340 72 360 76 362 86 C360 94 342 98 328 92 C320 88 320 82 326 78Z"/>
+      <ellipse cx="316" cy="66" rx="6" ry="3"/><ellipse cx="333" cy="70" rx="5" ry="2.5"/>
+    </g>
+  </symbol>
+</svg>
+<!--/DEFS-->
+
+<section class="wf" id="a">
+<h2>A · Mission Control</h2>
+<p class="premise">Organized around <b>a place</b>. The site is a Global ___ Watch platform in its own right and plays the genre straight: globe, layer panel, time slider.</p>
+<div class="screen" style="aspect-ratio:100/62.5"><div class="s">
+
+  <div class="abs row bar5">
+    <span class="logo"></span><span class="f2 b nw" style="margin-left:-1cqw">GLOBAL * WATCH</span>
+    <span class="nw on">Map</span><span class="mut nw">Registry</span><span class="mut nw">State of the Watches</span><span class="mut nw">Method</span>
+    <span class="grow"></span>
+    <span class="field" style="width:15cqw">Search 18 Watches</span><span class="btn">Get alerts</span>
+  </div>
+
+  <div class="abs col" style="left:0;top:5cqw;width:23cqw;height:57.5cqw;border-right:1px solid var(--line);padding:1.5cqw;gap:.72cqw">
+    <span class="f0 caps mut b">Layers</span>
+    <div class="row lr"><i class="tg is"></i><span class="b">Watch density</span><span class="grow"></span><span class="mut">all 18</span></div>
+    <span class="f0 caps mut" style="margin-top:.5cqw">Ocean &amp; coast</span>
+    <div class="row lr"><i class="tg"></i><span>Fishing</span></div>
+    <div class="row lr"><i class="tg"></i><span>Mangrove</span></div>
+    <div class="row lr"><i class="tg"></i><span>Seagrass</span></div>
+    <span class="f0 caps mut" style="margin-top:.5cqw">Land</span>
+    <div class="row lr"><i class="tg"></i><span>Nature <span class="mut">(was Forest)</span></span></div>
+    <div class="row lr"><i class="tg"></i><span>Pasture</span></div>
+    <div class="row lr"><i class="tg"></i><span>Renewables</span></div>
+    <div class="row lr"><i class="tg"></i><span>Plastic</span></div>
+    <span class="f0 caps mut" style="margin-top:.5cqw">Freshwater</span>
+    <div class="row lr"><i class="tg"></i><span>Water</span></div>
+    <div class="row lr"><i class="tg"></i><span>Wetland</span></div>
+    <div class="row lr"><i class="tg"></i><span>Dam</span></div>
+    <span class="f0 caps mut" style="margin-top:.5cqw">Air &amp; ice ▸ 2</span>
+    <span class="f0 caps mut">No map ▸ 5</span>
+    <span style="border-top:1px solid var(--line);margin:.3cqw 0"></span>
+    <div class="row lr"><i class="tg"></i><span>Watchers (HQ pins)</span></div>
+    <div class="row lr"><i class="tg"></i><span>The Unwatched</span></div>
+  </div>
+
+  <svg class="abs" style="left:28.5cqw;top:7.5cqw;width:42cqw;height:42cqw;overflow:visible" viewBox="0 0 200 200">
+    <use href="#globe" width="200" height="200"/>
+    <g fill="var(--hl)" clip-path="url(#gclip)">
+      <circle cx="121" cy="110" r="26" opacity=".14"/><circle cx="121" cy="110" r="15" opacity=".2"/><circle cx="121" cy="110" r="7" opacity=".3"/>
+      <circle cx="70" cy="62" r="22" opacity=".12"/><circle cx="72" cy="62" r="10" opacity=".2"/>
+      <circle cx="146" cy="152" r="18" opacity=".13"/><circle cx="58" cy="142" r="28" opacity=".1"/>
+      <circle cx="152" cy="58" r="13" opacity=".15"/><circle cx="172" cy="104" r="20" opacity=".1"/>
+    </g>
+    <g stroke="var(--hl)" fill="none" stroke-width="1.4"><circle cx="121" cy="110" r="5"/><path d="M121 101v-6M121 119v6M112 110h-6M130 110h6"/><path d="M127 107 L226 72" stroke-dasharray="3 3"/></g>
+  </svg>
+  <div class="abs row f0 mut" style="left:25cqw;top:49.6cqw;gap:.5cqw">
+    <span>Watches per cell</span><span style="margin-left:.6cqw">0</span>
+    <i style="width:1.6cqw;height:1.2cqw;background:var(--hl);opacity:.15"></i><i style="width:1.6cqw;height:1.2cqw;background:var(--hl);opacity:.35"></i><i style="width:1.6cqw;height:1.2cqw;background:var(--hl);opacity:.55"></i><i style="width:1.6cqw;height:1.2cqw;background:var(--hl);opacity:.75"></i><i style="width:1.6cqw;height:1.2cqw;background:var(--hl)"></i>
+    <span>9</span>
+  </div>
+
+  <div class="abs col" style="left:76cqw;top:5cqw;width:24cqw;height:48cqw;border-left:1px solid var(--line);padding:1.5cqw;gap:.85cqw">
+    <span class="f0 caps mut b">Who's watching here?</span>
+    <span class="b">Mekong Delta</span>
+    <span class="mut" style="margin-top:-.5cqw">10.2°N 106.7°E</span>
+    <span class="f4 b" style="margin:.3cqw 0">7 Watches</span>
+    <div class="row pr"><span>Mangrove</span><span class="grow"></span><span class="hl nw">Open here →</span></div>
+    <div class="row pr"><span>Wetland</span><span class="grow"></span><span class="hl nw">Open here →</span></div>
+    <div class="row pr"><span>Water</span><span class="grow"></span><span class="hl nw">Open here →</span></div>
+    <div class="row pr"><span>Dam</span><span class="grow"></span><span class="hl nw">Open here →</span></div>
+    <div class="row pr"><span>Pasture</span><span class="grow"></span><span class="hl nw">Open here →</span></div>
+    <div class="row pr"><span>Nature</span><span class="grow"></span><span class="hl nw">Open here →</span></div>
+    <div class="row pr"><span>Plastic</span><span class="grow"></span><span class="hl nw">Open here →</span></div>
+    <span class="grow"></span>
+    <span class="mut">11 not watching here ▸</span>
+  </div>
+
+  <div class="abs" style="left:23cqw;top:53cqw;width:77cqw;height:9.5cqw;border-top:1px solid var(--line)">
+    <span class="abs" style="left:2.2cqw;top:3.1cqw;width:3.2cqw;height:3.2cqw;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center">▶</span>
+    <span class="abs" style="left:8cqw;top:4.55cqw;width:44cqw;border-top:.3cqw solid var(--line)"></span>
+    <i class="abs dot" style="left:7.6cqw;top:4.25cqw"></i>
+    <i class="abs dot" style="left:17.1cqw;top:4.25cqw"></i>
+    <i class="abs dot" style="left:39.7cqw;top:4.25cqw"></i>
+    <i class="abs dot" style="left:44.2cqw;top:4.25cqw"></i>
+    <i class="abs dot" style="left:46.8cqw;top:4.25cqw"></i>
+    <i class="abs" style="left:51.1cqw;top:3.75cqw;width:1.9cqw;height:1.9cqw;border-radius:50%;background:var(--hl)"></i>
+    <span class="abs f0 mut nw" style="left:7.6cqw;top:6.1cqw">1989 Atmosphere</span>
+    <span class="abs f0 mut nw" style="left:13.6cqw;top:1.7cqw">1997 Forest</span>
+    <span class="abs f0 mut nw" style="left:35.8cqw;top:6.1cqw">2016 Fishing</span>
+    <span class="abs f0 nw" style="right:23.8cqw;top:1.7cqw">2026 Forest → Nature</span>
+    <div class="abs" style="left:58.5cqw;top:2.2cqw"><div class="f3 b nw">18 Watches</div><div class="mut nw">under observation</div></div>
+  </div>
+
+  <b class="pin" style="left:19.3cqw;top:6.1cqw">1</b>
+  <b class="pin" style="left:55.6cqw;top:31.6cqw">2</b>
+  <b class="pin" style="left:96.2cqw;top:13.2cqw">3</b>
+  <b class="pin" style="left:27.4cqw;top:51.8cqw">4</b>
+</div></div>
+<ol class="notes">
+  <li><i>1</i><span>Layer panel: one toggle per Watch, grouped by realm. Watch density is on by default.</span></li>
+  <li><i>2</i><span>Probe: click any point to list the Watches covering it.</span></li>
+  <li><i>3</i><span>Each result opens the same coordinates on that Watch's own map.</span></li>
+  <li><i>4</i><span>Time slider: coverage accretes from 1989. Renames and shutdowns play as events.</span></li>
+</ol>
+<div class="meta">
+  <div><b>Strongest at</b>The parody: the site is the thing it catalogs. Shows overlap and gaps at a glance.</div>
+  <div><b>Weakest at</b>Phones, and the 5 Watches with no map. The registry is a drawer behind the nav.</div>
+  <div><b>Build</b>Heavy. WebGL globe and the coverage grid are required on day one.</div>
+</div>
+</section>
+
+<section class="wf" id="b">
+<h2>B · Field Guide</h2>
+<p class="premise">Organized around <b>the catalog</b>. A naturalist's guide in which every Watch is a species with a range map, a diet and a conservation status.</p>
+<div class="screen" style="aspect-ratio:100/96"><div class="s serif">
+
+  <div class="abs" style="left:3cqw;top:1.9cqw">
+    <div class="b caps nw" style="font-size:1.8cqw;letter-spacing:.06em">A Field Guide to the Global Watches</div>
+    <div class="mut it" style="margin-top:.4cqw">18 species described · December 2026 edition</div>
+  </div>
+  <div class="abs row sans" style="right:3cqw;top:2.3cqw;gap:.8cqw">
+    <span class="field" style="width:13cqw">Find a species…</span><span class="pill">Habitat ▾</span><span class="pill">Diet ▾</span><span class="pill">Status ▾</span>
+  </div>
+  <div class="abs" style="left:0;top:8cqw;width:100cqw;border-top:1px solid var(--line)"></div>
+
+  <svg class="abs bx" style="left:3cqw;top:10cqw;width:94cqw;height:20cqw" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice">
+    <use href="#flat" width="400" height="120"/>
+    <g fill="var(--hl)">
+      <ellipse cx="150" cy="72" rx="28" ry="20" opacity=".12"/><ellipse cx="18" cy="62" rx="32" ry="24" opacity=".12"/><ellipse cx="386" cy="52" rx="26" ry="22" opacity=".12"/><ellipse cx="270" cy="86" rx="32" ry="14" opacity=".12"/>
+      <ellipse cx="102" cy="78" rx="16" ry="15" opacity=".22"/><ellipse cx="208" cy="64" rx="15" ry="13" opacity=".22"/><ellipse cx="314" cy="60" rx="22" ry="11" opacity=".24"/>
+      <ellipse cx="290" cy="30" rx="44" ry="10" opacity=".12"/><ellipse cx="76" cy="30" rx="32" ry="10" opacity=".12"/><ellipse cx="200" cy="28" rx="16" ry="8" opacity=".14"/>
+      <g opacity=".9"><circle cx="86" cy="50" r="1.5"/><circle cx="122" cy="72" r="1.5"/><circle cx="92" cy="64" r="1.5"/><circle cx="228" cy="66" r="1.5"/><circle cx="188" cy="62" r="1.5"/><circle cx="246" cy="46" r="1.5"/><circle cx="282" cy="58" r="1.5"/><circle cx="300" cy="62" r="1.5"/><circle cx="318" cy="56" r="1.5"/><circle cx="336" cy="48" r="1.5"/><circle cx="328" cy="78" r="1.5"/><circle cx="352" cy="78" r="1.5"/></g>
+    </g>
+  </svg>
+  <div class="abs mut it" style="left:3cqw;top:30.8cqw">Plate I. Combined ranges of all 18 species. Hover a range to isolate one species.</div>
+
+  <div class="abs col" style="left:3cqw;top:35cqw;width:19cqw;gap:.68cqw">
+    <span class="f0 caps mut b sans">Key to species</span>
+    <span class="row ix"><i class="dot"></i>Atmosphere</span>
+    <span class="row ix"><i class="dot"></i>Dam</span>
+    <span class="row ix"><i class="dot"></i>Fishing</span>
+    <span class="row ix"><i class="dot o"></i>Forest → Nature</span>
+    <span class="row ix b" style="background:var(--tint);box-shadow:-.4cqw 0 0 var(--hl);padding:.35cqw .5cqw;margin:-.35cqw -.5cqw"><i class="dot"></i>Mangrove</span>
+    <span class="row ix"><i class="dot"></i>Pasture</span>
+    <span class="row ix"><i class="dot o"></i>Plastic</span>
+    <span class="row ix"><i class="dot"></i>Water</span>
+    <span class="row ix"><i class="dot"></i>Wetland</span>
+    <span class="mut it">+ 9 more</span>
+  </div>
+  <div class="abs" style="left:3cqw;top:65.5cqw;width:19cqw">
+    <span class="f0 caps mut b sans">Lineage</span>
+    <svg style="display:block;width:19cqw;height:15cqw;margin-top:.6cqw" viewBox="0 0 190 150">
+      <g fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.5">
+        <path d="M8 24 H46"/><path d="M8 88 H84 C102 88 100 62 118 62 H124"/><path d="M84 88 C102 88 100 116 118 116 H124"/>
+      </g>
+      <g fill="currentColor"><circle cx="8" cy="24" r="3.5"/><circle cx="8" cy="88" r="3.5"/><circle cx="124" cy="62" r="3.5"/><circle cx="124" cy="116" r="3.5"/></g>
+      <g fill="currentColor" font-size="13" font-family="Georgia,serif">
+        <text x="54" y="28">Atmosphere 1989</text><text x="6" y="78">Forest 1997</text><text x="132" y="66">Nature</text><text x="132" y="120">Pasture</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="abs bx" style="left:25cqw;top:35cqw;width:72cqw;height:26cqw">
+    <svg class="abs" style="left:1.5cqw;top:1.5cqw;width:23cqw;height:23cqw;border:1px solid var(--soft)" viewBox="262 24 92 88" preserveAspectRatio="xMidYMid slice">
+      <use href="#flat" width="400" height="120"/>
+      <g fill="var(--hl)"><circle cx="334" cy="47" r="2"/><circle cx="318" cy="53" r="2"/><circle cx="306" cy="61" r="2"/><circle cx="296" cy="63" r="2"/><circle cx="286" cy="58" r="2"/><circle cx="276" cy="57" r="2"/><circle cx="314" cy="68" r="2"/><circle cx="324" cy="66" r="2"/><circle cx="334" cy="73" r="2"/><circle cx="328" cy="78" r="2"/><circle cx="342" cy="75" r="2"/><circle cx="352" cy="78" r="2"/><circle cx="322" cy="86" r="2"/></g>
+    </svg>
+    <span class="abs f0 caps mut b sans" style="left:2.2cqw;top:2.1cqw;background:var(--card);padding:.2cqw .5cqw">Range</span>
+    <div class="abs row" style="left:27cqw;top:1.6cqw;width:43.5cqw;gap:1.2cqw">
+      <span class="f4 b nw">Global <span class="hl">Mangrove</span> Watch</span><span class="grow"></span><span class="badge">EXTANT</span>
+    </div>
+    <div class="abs mut it" style="left:27cqw;top:5.3cqw">Vigilia globalis subsp. mangrovia</div>
+    <div class="abs" style="left:27cqw;top:8.2cqw;width:43.5cqw;display:grid;grid-template-columns:11cqw 1fr;gap:.6cqw 0;align-items:center">
+      <span class="f0 caps mut sans">Habitat</span><span>tropical coasts</span>
+      <span class="f0 caps mut sans">Diet</span><span>radar and optical satellites</span>
+      <span class="f0 caps mut sans">Keepers</span><i class="ln" style="width:17cqw"></i>
+      <span class="f0 caps mut sans">Described</span><i class="ln" style="width:6cqw"></i>
+    </div>
+    <div class="abs row" style="left:27cqw;top:17.3cqw;gap:1.6cqw;align-items:flex-start">
+      <div class="col au"><span class="f0 caps b sans">Global</span><i class="g h" style="--w:4%"></i><span class="nw">0.03% of Earth</span></div>
+      <div class="col au"><span class="f0 caps b sans">______</span><i class="g" style="--w:100%"></i><span class="nw">mangroves</span></div>
+      <div class="col au"><span class="f0 caps b sans">Watch</span><i class="g" style="--w:35%"></i><span class="nw">yearly</span></div>
+    </div>
+    <div class="abs row" style="left:27cqw;top:22.3cqw;width:43.5cqw">
+      <span class="mut it nw">Similar species: Seagrass, Wetland</span><span class="grow"></span><span class="btn sans">Visit ↗</span>
+    </div>
+  </div>
+
+  <div class="fold" style="top:62.6cqw"><span>fold</span></div>
+
+  <span class="abs f0 caps mut b sans" style="left:25cqw;top:64.7cqw">More species</span>
+  <div class="abs bx card" style="left:25cqw;top:67.5cqw">
+    <svg viewBox="110 30 80 80" preserveAspectRatio="xMidYMid slice"><use href="#flat" width="400" height="120"/><ellipse cx="152" cy="72" rx="26" ry="22" fill="var(--hl)" opacity=".2"/></svg>
+    <div><span class="f2 nw">Global <b>Fishing</b> Watch</span><span class="badge">EXTANT</span><i class="g" style="--w:70%"></i><i class="g" style="--w:60%"></i><i class="g" style="--w:90%"></i></div>
+  </div>
+  <div class="abs bx card" style="left:61.75cqw;top:67.5cqw">
+    <svg viewBox="60 30 80 80" preserveAspectRatio="xMidYMid slice"><use href="#flat" width="400" height="120"/><ellipse cx="103" cy="78" rx="15" ry="16" fill="var(--hl)" opacity=".25"/></svg>
+    <div><span class="f2 nw">Global <b>Forest</b> Watch</span><span class="badge">RENAMED → NATURE</span><i class="g" style="--w:30%"></i><i class="g" style="--w:80%"></i><i class="g" style="--w:75%"></i></div>
+  </div>
+  <div class="abs bx card" style="left:25cqw;top:81.5cqw">
+    <svg viewBox="170 10 80 80" preserveAspectRatio="xMidYMid slice"><use href="#flat" width="400" height="120"/><ellipse cx="206" cy="62" rx="12" ry="10" fill="var(--hl)" opacity=".25"/><ellipse cx="236" cy="34" rx="12" ry="8" fill="var(--hl)" opacity=".25"/></svg>
+    <div><span class="f2 nw">Global <b>Wetland</b> Watch</span><span class="badge hl">NEWLY DESCRIBED</span><i class="g" style="--w:10%"></i><i class="g" style="--w:70%"></i><i class="g" style="--w:50%"></i></div>
+  </div>
+  <div class="abs bx card" style="left:61.75cqw;top:81.5cqw">
+    <span class="nomap f0 mut sans">no map</span>
+    <div><span class="f2 nw">Global <b>Trade</b> Watch</span><span class="badge mut">DATA DEFICIENT</span><i class="g" style="--w:0%"></i><i class="g" style="--w:45%"></i><i class="g" style="--w:20%"></i></div>
+  </div>
+
+  <b class="pin" style="left:93.4cqw;top:11.1cqw">1</b>
+  <b class="pin" style="left:95.7cqw;top:33.7cqw">2</b>
+  <b class="pin" style="left:19.2cqw;top:34.2cqw">3</b>
+  <b class="pin" style="left:95.7cqw;top:66.2cqw">4</b>
+</div></div>
+<ol class="notes">
+  <li><i>1</i><span>Plate I: one flat map of every range. The globe is an illustration, not the interface.</span></li>
+  <li><i>2</i><span>Species plate: range map, field rows, the three-word name audit, link out.</span></li>
+  <li><i>3</i><span>The key is the navigation. The lineage tree records renames and spin-offs.</span></li>
+  <li><i>4</i><span>Status badges use Red List terms, with Data Deficient for unverified entries.</span></li>
+</ol>
+<div class="meta">
+  <div><b>Strongest at</b>Depth per Watch. Map-less entries are equal citizens. Works on phones and without WebGL.</div>
+  <div><b>Weakest at</b>No single shareable moment. Overlap and gaps live only in Plate I.</div>
+  <div><b>Build</b>Light. Static pages and flat SVG maps.</div>
+</div>
+</section>
+
+<section class="wf" id="c">
+<h2>C · The Audit</h2>
+<p class="premise">Organized around <b>an argument</b>. A scrolling audit that grades each name one word at a time, with the leaderboard as the opening image.</p>
+<div class="screen" style="aspect-ratio:100/98"><div class="s">
+
+  <div class="abs row bar5">
+    <span class="logo"></span><span class="f2 b nw" style="margin-left:-1cqw">GLOBAL * WATCH</span><span class="grow"></span>
+    <span class="nw on">1 Global</span><span class="mut nw">2 ______</span><span class="mut nw">3 Watch</span><span class="mut nw">4 The Unwatched</span><span class="mut nw">Registry</span>
+  </div>
+
+  <div class="abs" style="left:4cqw;top:8cqw">
+    <div class="big nw" style="font-size:5cqw">How Global is a Global Watch?</div>
+    <div class="f3 mut" style="margin-top:1.2cqw">18 names, audited one word at a time.</div>
+  </div>
+
+  <div class="abs" style="left:4cqw;top:20.6cqw">
+    <div class="f0 caps hl b">Chapter 1 · Global</div>
+    <div class="f3 b nw" style="margin-top:.5cqw">Share of Earth's surface each Watch covers</div>
+  </div>
+  <div class="abs" style="left:3cqw;top:54.3cqw;width:56.5cqw;height:2.7cqw;background:var(--tint)"></div>
+  <div class="abs col" style="left:4cqw;top:27.5cqw;width:56cqw;gap:1.2cqw">
+    <div class="row br"><span class="lab">Atmosphere</span><i class="bar" style="width:38cqw"></i><span class="mut">100%</span></div>
+    <div class="row br"><span class="lab">Fishing</span><i class="bar" style="width:26cqw"></i></div>
+    <div class="row br"><span class="lab">Cryosphere</span><i class="bar" style="width:15cqw"></i></div>
+    <div class="row br"><span class="lab">Nature</span><i class="bar" style="width:11.5cqw"></i></div>
+    <div class="row br"><span class="lab">Pasture</span><i class="bar" style="width:9cqw"></i></div>
+    <div class="row br"><span class="lab">Water</span><i class="bar" style="width:5.5cqw"></i></div>
+    <div class="row br"><span class="lab">Wetland</span><i class="bar" style="width:4cqw"></i></div>
+    <div class="row br"><span class="lab">Renewables</span><i class="bar" style="width:1.6cqw"></i></div>
+    <div class="row br"><span class="lab">Dam</span><i class="bar" style="width:.8cqw"></i></div>
+    <div class="row br"><span class="lab b hl">Mangrove</span><i class="bar" style="width:.3cqw;background:var(--hl)"></i><span class="b hl">0.03%</span></div>
+  </div>
+  <div class="abs f0 mut" style="left:4cqw;top:58.3cqw">Only 100% and 0.03% are computed. Other bar lengths are placeholders.</div>
+
+  <svg class="abs" style="left:65.5cqw;top:19.5cqw;width:30cqw;height:30cqw" viewBox="0 0 200 200">
+    <use href="#globe" width="200" height="200"/>
+    <g fill="var(--hl)"><circle cx="146" cy="70" r="2.6"/><circle cx="134" cy="78" r="2.6"/><circle cx="124" cy="88" r="2.6"/><circle cx="120" cy="104" r="2.6"/><circle cx="115" cy="118" r="2.6"/><circle cx="100" cy="108" r="2.6"/><circle cx="92" cy="96" r="2.6"/><circle cx="128" cy="118" r="2.6"/><circle cx="141" cy="124" r="2.6"/><circle cx="111" cy="132" r="2.6"/><circle cx="124" cy="141" r="2.6"/><circle cx="138" cy="137" r="2.6"/><circle cx="152" cy="140" r="2.6"/></g>
+  </svg>
+  <span class="abs pill f0 mut" style="left:89cqw;top:19.6cqw;background:var(--card)">sticky</span>
+  <div class="abs bx" style="left:62.5cqw;top:50.6cqw;width:34.5cqw;padding:1.1cqw 1.3cqw;background:var(--card)">Mangroves occupy 0.03% of the planet, so 0.03% is full coverage of the subject.</div>
+
+  <div class="fold" style="top:62.6cqw"><span>fold</span></div>
+
+  <div class="abs col" style="left:4cqw;top:66cqw;width:29.3cqw;gap:.5cqw">
+    <span class="f0 caps mut b">Chapter 2 · ______</span><span class="f2 b nw">What is watched, with what</span>
+    <div class="bx mx f0 mut" style="height:15cqw;padding:1.2cqw 1cqw;margin-top:.5cqw;align-content:space-between">
+      <span></span><span>AIS</span><span>SAR</span><span>OPT</span><span>SITU</span><span>PDF</span>
+      <i class="ln"></i><i class="dot"></i><i class="dot o"></i><i class="dot o"></i><i class="dot o"></i><i class="dot o"></i>
+      <i class="ln"></i><i class="dot o"></i><i class="dot"></i><i class="dot"></i><i class="dot o"></i><i class="dot o"></i>
+      <i class="ln"></i><i class="dot o"></i><i class="dot o"></i><i class="dot"></i><i class="dot"></i><i class="dot o"></i>
+      <i class="ln"></i><i class="dot o"></i><i class="dot o"></i><i class="dot o"></i><i class="dot"></i><i class="dot o"></i>
+      <i class="ln"></i><i class="dot o"></i><i class="dot o"></i><i class="dot o"></i><i class="dot o"></i><i class="dot"></i>
+    </div>
+  </div>
+  <div class="abs col" style="left:35.35cqw;top:66cqw;width:29.3cqw;gap:.5cqw">
+    <span class="f0 caps mut b">Chapter 3 · Watch</span><span class="f2 b nw">How often it looks</span>
+    <div class="bx" style="height:15cqw;margin-top:.5cqw;position:relative">
+      <span class="abs" style="left:1.5cqw;right:1.5cqw;top:9.4cqw;border-top:.25cqw solid var(--line)"></span>
+      <i class="abs dot" style="left:2.6cqw;top:7.6cqw"></i><i class="abs dot" style="left:4cqw;top:6.2cqw"></i><i class="abs dot" style="left:3.6cqw;top:4.6cqw"></i>
+      <i class="abs dot" style="left:10.4cqw;top:7.6cqw"></i><i class="abs dot" style="left:11.6cqw;top:6.2cqw"></i>
+      <i class="abs dot" style="left:17.6cqw;top:7.6cqw"></i><i class="abs dot" style="left:18.8cqw;top:6.2cqw"></i><i class="abs dot" style="left:17.4cqw;top:4.6cqw"></i><i class="abs dot" style="left:19cqw;top:3cqw"></i><i class="abs dot" style="left:20.2cqw;top:7.6cqw"></i>
+      <i class="abs dot" style="left:25cqw;top:7.6cqw"></i><i class="abs dot" style="left:26.2cqw;top:6.2cqw"></i>
+      <span class="abs f0 mut" style="left:1.8cqw;top:10.6cqw">live</span><span class="abs f0 mut" style="left:8.6cqw;top:10.6cqw">monthly</span><span class="abs f0 mut" style="left:16.8cqw;top:10.6cqw">yearly</span><span class="abs f0 mut nw" style="left:22.6cqw;top:10.6cqw">one PDF</span>
+    </div>
+  </div>
+  <div class="abs col" style="left:66.7cqw;top:66cqw;width:29.3cqw;gap:.5cqw">
+    <span class="f0 caps mut b">Chapter 4 · The Unwatched</span><span class="f2 b nw">Where nobody is watching</span>
+    <svg class="bx" style="height:15cqw;width:100%;margin-top:.5cqw" viewBox="100 0 235 120" preserveAspectRatio="xMidYMid slice">
+      <use href="#flat" width="400" height="120"/>
+      <g fill="var(--hl)" opacity=".28"><ellipse cx="200" cy="38" rx="16" ry="7"/><ellipse cx="290" cy="22" rx="30" ry="8"/><ellipse cx="342" cy="86" rx="12" ry="6"/><ellipse cx="150" cy="104" rx="34" ry="9"/></g>
+    </svg>
+  </div>
+
+  <div class="abs bx row" style="left:4cqw;top:90.4cqw;width:92cqw;height:5cqw;padding:0 1.5cqw">
+    <span>Registry: all 18 Watches as a sortable table</span><span class="grow"></span><span class="hl b">Open ▸</span>
+  </div>
+
+  <b class="pin" style="left:.9cqw;top:27.2cqw">1</b>
+  <b class="pin" style="left:63cqw;top:21.4cqw">2</b>
+  <b class="pin" style="left:.9cqw;top:65.6cqw">3</b>
+  <b class="pin" style="left:.9cqw;top:91.6cqw">4</b>
+</div></div>
+<ol class="notes">
+  <li><i>1</i><span>The leaderboard is the opening image: one bar per Watch, ranked by share of the planet.</span></li>
+  <li><i>2</i><span>Sticky globe lights the footprint of whichever bar is in focus.</span></li>
+  <li><i>3</i><span>One chapter per word of the name, then the gap map.</span></li>
+  <li><i>4</i><span>The registry is a sortable table at the end of the story.</span></li>
+</ol>
+<div class="meta">
+  <div><b>Strongest at</b>Press and social: a leaderboard screenshot travels. Teaches the audit in one read.</div>
+  <div><b>Weakest at</b>Return visits. The framing is the most pointed toward partner organizations.</div>
+  <div><b>Build</b>Medium. Scroll choreography, and every Global score computed before launch.</div>
+</div>
+</section>
+
+<section class="wf" id="d">
+<h2>D · Who Is Watching Here?</h2>
+<p class="premise">Organized around <b>the visitor</b>. One question, one input: name a place and get the Watches covering it, each linked to that same place.</p>
+<div class="screen" style="aspect-ratio:100/52"><div class="s">
+
+  <span class="abs f0 caps mut b" style="left:2cqw;top:1.8cqw">1 · Landing</span>
+  <span class="abs f0 caps mut b" style="left:53cqw;top:1.8cqw">2 · Result</span>
+  <span class="abs f4 mut" style="left:48.4cqw;top:24cqw">→</span>
+
+  <div class="abs bx" style="left:2cqw;top:5cqw;width:45cqw;height:44.5cqw;overflow:hidden;border-radius:.8cqw">
+    <div class="abs row" style="left:1.5cqw;right:1.5cqw;top:1.3cqw;gap:.8cqw">
+      <span class="logo"></span><span class="b nw">GLOBAL * WATCH</span><span class="grow"></span><span class="mut">Registry</span><span class="mut" style="margin-left:.8cqw">About</span>
+    </div>
+    <div class="abs big f5" style="left:0;width:100%;top:8.4cqw;text-align:center">Who is watching</div>
+    <div class="abs row" style="left:4.5cqw;top:14.2cqw;width:36cqw;height:5cqw;border:.3cqw solid var(--foreground);border-radius:.7cqw;padding:0 .5cqw 0 1.2cqw;gap:1cqw">
+      <span class="f3 nw">Mekong Delta<span class="hl">|</span></span><span class="grow"></span><span class="btn f2">Check</span>
+    </div>
+    <div class="abs row" style="left:0;width:100%;top:21cqw;gap:1cqw;justify-content:center">
+      <span class="hl nw">◎ Use my location</span><span class="pill">Svalbard</span><span class="pill">my house</span>
+    </div>
+    <div class="abs f0 mut" style="left:0;width:100%;top:25.6cqw;text-align:center">18 Watches. One planet.</div>
+    <svg class="abs" style="left:-9.5cqw;top:29.5cqw;width:64cqw;height:64cqw" viewBox="0 0 200 200">
+      <use href="#globe" width="200" height="200"/>
+      <g fill="none" stroke="var(--hl)" stroke-width="1"><circle cx="112" cy="24" r="3" fill="var(--hl)"/><circle cx="112" cy="24" r="7" opacity=".6"/><circle cx="112" cy="24" r="12" opacity=".3"/></g>
+    </svg>
+  </div>
+
+  <div class="abs bx" style="left:53cqw;top:5cqw;width:45cqw;height:44.5cqw;border-radius:.8cqw">
+    <span class="abs f2 mut nw" style="left:2cqw;top:1.7cqw">Mekong Delta is watched by</span>
+    <span class="abs big f5 nw" style="left:2cqw;top:4.4cqw">7 Watches</span>
+    <span class="abs pill" style="right:2cqw;top:2.2cqw">Share ↗</span>
+    <div class="abs col" style="left:2cqw;top:10.3cqw;gap:.8cqw">
+      <div class="row bx rc"><div class="col" style="gap:.9cqw"><span class="f2 nw">Global <b>Mangrove</b> Watch</span><i class="ln" style="width:19cqw"></i></div><span class="grow"></span><span class="hl b nw">Open here →</span></div>
+      <div class="row bx rc"><div class="col" style="gap:.9cqw"><span class="f2 nw">Global <b>Wetland</b> Watch</span><i class="ln" style="width:15cqw"></i></div><span class="grow"></span><span class="hl b nw">Open here →</span></div>
+      <div class="row bx rc"><div class="col" style="gap:.9cqw"><span class="f2 nw">Global <b>Dam</b> Watch</span><i class="ln" style="width:17cqw"></i></div><span class="grow"></span><span class="hl b nw">Open here →</span></div>
+    </div>
+    <span class="abs mut" style="left:2cqw;top:32.9cqw">+ 4 more</span>
+    <div class="abs dash col" style="left:2cqw;top:36cqw;width:39.5cqw;height:6.6cqw;padding:0 1.2cqw;justify-content:center;gap:.5cqw;border-radius:.6cqw">
+      <span>11 Watches are not watching here ▸</span><span class="f0 mut">Cryosphere: no ice. Fishing: no sea.</span>
+    </div>
+  </div>
+
+  <b class="pin" style="left:3.1cqw;top:20.4cqw">1</b>
+  <b class="pin" style="left:74cqw;top:9.8cqw">2</b>
+  <b class="pin" style="left:95cqw;top:17.3cqw">3</b>
+  <b class="pin" style="left:95cqw;top:43.1cqw">4</b>
+</div></div>
+<ol class="notes">
+  <li><i>1</i><span>One input is the entire landing page.</span></li>
+  <li><i>2</i><span>The result is a count and one card per Watch covering that place.</span></li>
+  <li><i>3</i><span>Every card opens the same place on that Watch's own map.</span></li>
+  <li><i>4</i><span>Watches that do not cover the place are listed with the reason.</span></li>
+</ol>
+<div class="meta">
+  <div><b>Strongest at</b>A personal, shareable result from one action. The deep-link switchboard is the whole product.</div>
+  <div><b>Weakest at</b>The overview: the ecosystem sits behind a search, and map-less Watches rarely appear.</div>
+  <div><b>Build</b>Medium. Coverage grid plus a geocoder.</div>
+</div>
+</section>
+
+<section class="wf" id="e">
+<h2>E · Fill in the Blank</h2>
+<p class="premise">Organized around <b>the name</b>. The template is the interface: the middle word is a drum that spins through every noun, claimed or not.</p>
+<div class="screen" style="aspect-ratio:100/62.5"><div class="s">
+
+  <div class="abs row bar5">
+    <span class="logo"></span><span class="f2 b nw" style="margin-left:-1cqw">GLOBAL * WATCH</span><span class="grow"></span>
+    <span class="mut">List view</span><span class="pill">Spin ↻</span>
+  </div>
+
+  <div class="abs col" style="left:1.7cqw;top:8cqw;height:38cqw;justify-content:space-between;align-items:flex-start">
+    <i class="tk"></i><i class="tk"></i><i class="tk"></i><i class="tk u"></i><i class="tk"></i><i class="tk"></i><i class="tk"></i><i class="tk"></i><i class="tk u"></i><i class="tk c"></i><i class="tk"></i><i class="tk"></i><i class="tk u"></i><i class="tk"></i><i class="tk"></i><i class="tk"></i><i class="tk u"></i><i class="tk"></i><i class="tk"></i><i class="tk"></i><i class="tk"></i><i class="tk"></i>
+  </div>
+
+  <div class="abs big" style="left:6cqw;top:6.8cqw;font-size:8cqw">GLOBAL</div>
+  <div class="abs row" style="left:6.3cqw;top:16.4cqw;gap:1.4cqw">
+    <span class="big" style="font-size:3.4cqw;color:var(--card);-webkit-text-stroke:.3cqw var(--mid);paint-order:stroke fill">KELP</span>
+    <span class="pill f0 mut" style="border-style:dashed">unclaimed · claim it →</span>
+  </div>
+  <div class="abs row" style="left:5cqw;top:21.6cqw;width:55cqw;height:11.5cqw;border:.3cqw solid var(--hl);background:var(--tint);border-radius:.8cqw;padding:0 1.6cqw 0 1cqw">
+    <span class="big hl" style="font-size:8.6cqw">MANGROVE</span><span class="grow"></span>
+    <span class="col f3 hl" style="gap:1.6cqw"><span>▲</span><span>▼</span></span>
+  </div>
+  <div class="abs big" style="left:6.3cqw;top:35cqw;font-size:3.4cqw;opacity:.4">NATURE</div>
+  <div class="abs big" style="left:6cqw;top:40.2cqw;font-size:8cqw">WATCH</div>
+
+  <svg class="abs" style="left:64cqw;top:8.5cqw;width:32cqw;height:32cqw" viewBox="0 0 200 200">
+    <use href="#globe" width="200" height="200"/>
+    <g fill="var(--hl)"><circle cx="146" cy="70" r="2.6"/><circle cx="134" cy="78" r="2.6"/><circle cx="124" cy="88" r="2.6"/><circle cx="120" cy="104" r="2.6"/><circle cx="115" cy="118" r="2.6"/><circle cx="100" cy="108" r="2.6"/><circle cx="92" cy="96" r="2.6"/><circle cx="128" cy="118" r="2.6"/><circle cx="141" cy="124" r="2.6"/><circle cx="111" cy="132" r="2.6"/><circle cx="124" cy="141" r="2.6"/><circle cx="138" cy="137" r="2.6"/><circle cx="152" cy="140" r="2.6"/></g>
+  </svg>
+  <div class="abs mut" style="left:64cqw;width:32cqw;top:42cqw;text-align:center">Globe relights with each noun</div>
+  <div class="abs f0 mut" style="left:64cqw;width:32cqw;top:44.8cqw;text-align:center">↑ ↓ spin · enter to visit · type to jump</div>
+
+  <div class="abs" style="left:0;top:50cqw;width:100cqw;height:12.5cqw;border-top:1px solid var(--line)">
+    <div class="abs col" style="left:6cqw;top:1.8cqw;width:30cqw;gap:1.1cqw">
+      <span class="f0 caps mut b">What it watches</span><i class="ln" style="width:30cqw"></i><i class="ln" style="width:27cqw"></i><i class="ln" style="width:16cqw"></i>
+    </div>
+    <div class="abs row" style="left:41cqw;top:1.8cqw;gap:1.6cqw;align-items:flex-start">
+      <div class="col au"><span class="f0 caps b">Global</span><i class="g h" style="--w:4%"></i><span class="nw">0.03% of Earth</span></div>
+      <div class="col au"><span class="f0 caps b">______</span><i class="g" style="--w:100%"></i><span class="nw">mangroves</span></div>
+      <div class="col au"><span class="f0 caps b">Watch</span><i class="g" style="--w:35%"></i><span class="nw">yearly</span></div>
+    </div>
+    <span class="abs btn f2" style="right:3cqw;top:4.2cqw">Visit the Watch ↗</span>
+  </div>
+
+  <b class="pin" style="left:58.8cqw;top:20.3cqw">1</b>
+  <b class="pin" style="left:36cqw;top:16.2cqw">2</b>
+  <b class="pin" style="left:62.6cqw;top:9.2cqw">3</b>
+  <b class="pin" style="left:1.6cqw;top:51.6cqw">4</b>
+</div></div>
+<ol class="notes">
+  <li><i>1</i><span>The name is the navigation: the middle word is a drum of nouns.</span></li>
+  <li><i>2</i><span>Unclaimed nouns sit in the drum between the claimed ones.</span></li>
+  <li><i>3</i><span>The globe relights with the selected Watch's footprint.</span></li>
+  <li><i>4</i><span>A fixed strip holds the problem statement, the audit gauges and the link out.</span></li>
+</ol>
+<div class="meta">
+  <div><b>Strongest at</b>The joke lands before any interaction. The most memorable identity of the five.</div>
+  <div><b>Weakest at</b>Comparison: one Watch at a time. Long nouns (Information Society) strain the type.</div>
+  <div><b>Build</b>Light to medium. Globe and drum, no coverage grid.</div>
+</div>
+</section>
+
+</body>
+</html>

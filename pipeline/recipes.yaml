@@ -1,0 +1,64 @@
+fishing:
+  realm: ocean
+forest:
+  realm: land
+nature:
+  realm: land
+mangrove:
+  inputs:
+    - path: mangrove-v4-2020.zip
+      above: 0
+      sparse_tiles: true
+water:
+  inputs:
+    - path: water.nc
+wetland:
+  inputs:
+    - path: wetland-glwd.zip
+      member_contains: GLWD_v2_0_area_pct.tif
+      above: 0
+      fraction_divisor: 100
+plastic:
+  inputs:
+    - path: ne_50m_admin_0_countries.geojson
+      iso3: [BRN, KHM, IDN, LAO, MYS, MMR, PHL, SGP, THA, TLS, VNM]
+renewables:
+  inputs:
+    - path: solar.gpkg
+    - path: wind.gpkg
+      kind: points
+pasture:
+  inputs:
+    - path: pasture-potential-2022.tif
+      above: 0
+      fraction_divisor: 100
+      equal_area: true
+dam:
+  inputs:
+    - path: dam-reservoirs.geojson
+    - path: dam-points.geojson
+      kind: points
+atmosphere: {}
+cryosphere:
+  inputs:
+    - path: cryosphere-ice.geojson
+mining:
+  inputs:
+    - path: mining.gpkg
+bat:
+  inputs:
+    - path: bat-points.geojson
+pollinator:
+  inputs:
+    - path: pollinator-points.geojson
+eutrophication:
+  inputs:
+    - path: ne_50m_land.geojson
+      coastal_buffer_degrees: 0.25
+stratospheric-aerosol: {}
+greenhouse-gas: {}
+pollution:
+  inputs:
+    - path: ne_50m_land.geojson
+      coastal_buffer_degrees: 0.25
+      max_latitude: 35

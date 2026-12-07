@@ -1,0 +1,4 @@
+- name: Global Ledger Watch
+  operator: Fixture Survey
+  url: https://fixture.test
+  reason: Financial records.

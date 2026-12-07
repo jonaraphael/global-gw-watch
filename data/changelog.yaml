@@ -1,0 +1,152 @@
+- date: '2026-12-07'
+  type: added
+  id: fishing
+  text: Added Global Fishing Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: forest
+  text: Added Global Forest Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: nature
+  text: Added Global Nature Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: mangrove
+  text: Added Global Mangrove Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: water
+  text: Added Global Water Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: wetland
+  text: Added Global Wetland Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: plastic
+  text: Added Global Plastic Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: renewables
+  text: Added Global Renewables Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: pasture
+  text: Added Global Pasture Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: dam
+  text: Added Global Dam Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: seagrass
+  text: Added Global Seagrass Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: atmosphere
+  text: Added Global Atmosphere Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: cryosphere
+  text: Added Global Cryosphere Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: cooling
+  text: Added Global Cooling Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: mining
+  text: Added Global Mining Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: bat
+  text: Added Global Bat Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: pollinator
+  text: Added Global Pollinator Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: eutrophication
+  text: Added Global Eutrophication Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: stratospheric-aerosol
+  text: Added Global Stratospheric Aerosol Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: greenhouse-gas
+  text: Added Global Greenhouse Gas Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: pollution
+  text: Added Global Pollution Watch to the registry.
+- date: '2026-12-07'
+  type: added
+  id: global-watch
+  text: Added Global * Watch to the registry.
+- date: '2026-12-07'
+  type: candidate-added
+  id: kelpwatch
+  text: Added Kelpwatch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: seagrass-watch
+  text: Added Seagrass-Watch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: methane-watch
+  text: Added Methane Watch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: amazon-mining-watch
+  text: Added Amazon Mining Watch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: climate-watch
+  text: Added Climate Watch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: ocean-watch
+  text: Added Ocean Watch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: resource-watch
+  text: Added Resource Watch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: coral-reef-watch
+  text: Added Coral Reef Watch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: climate-trace
+  text: Added Climate TRACE to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: energy-monitor
+  text: Added Global Energy Monitor to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: allen-coral-atlas
+  text: Added Allen Coral Atlas to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: marine-sand-watch
+  text: Added Marine Sand Watch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: surface-water-explorer
+  text: Added Global Surface Water Explorer to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: firms
+  text: Added Fire Information for Resource Management System to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: methane-alert-response
+  text: Added Methane Alert and Response System to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: globalriverwatch
+  text: Added GlobalRiverWatch to Watches to watch for.

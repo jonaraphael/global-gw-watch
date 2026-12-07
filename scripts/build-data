@@ -1,0 +1,503 @@
+#!/usr/bin/env python3
+"""Validate the hand-edited census and build the registry and Atom feed."""
+import argparse
+import importlib.util
+import json
+import os
+import re
+import shutil
+import sys
+from datetime import date, datetime
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests/fixtures"
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+NAME = re.compile(r"Global (.+) Watch", re.I)
+STATUS = "extant newly-described renamed dormant extinct data-deficient".split()
+REALMS = "ocean coast land freshwater air ice".split()
+FORMS = "platform program dataset report project".split()
+SENSORS = "ais sar optical thermal lidar in-situ reports models".split()
+CADENCES = "near-real-time weekly monthly annual irregular one-off".split()
+FOOTPRINTS = "global realm polygons raster points countries none".split()
+CHANGE_TYPES = "added renamed status removed candidate-added".split()
+
+
+class CensusLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        self.flatten_mapping(node)
+        mapping = {}
+        for key_node, value_node in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if not isinstance(key, str) or key in mapping:
+                raise yaml.MarkedYAMLError(problem=f"Invalid or repeated YAML key {key!r}",
+                                           problem_mark=key_node.start_mark)
+            mapping[key] = self.construct_object(value_node, deep=deep)
+        return mapping
+
+
+def load_date(loader, node):
+    return loader.construct_scalar(node)
+
+
+CensusLoader.add_constructor("tag:yaml.org,2002:timestamp", load_date)
+
+
+def valid_url(value):
+    try:
+        return (isinstance(value, str) and not any(char.isspace() for char in value)
+                and urlsplit(value).scheme in {"https", "http"} and bool(urlsplit(value).hostname))
+    except ValueError:
+        return False
+
+
+def valid_date(value):
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return False
+    try:
+        date.fromisoformat(value)
+        return True
+    except ValueError:
+        return False
+
+
+class Validator:
+    def __init__(self):
+        self.errors = []
+
+    def require(self, condition, path, message):
+        if not condition:
+            self.errors.append(f"{path}: {message}")
+        return condition
+
+    def obj(self, value, path, required, optional=()):
+        if not self.require(isinstance(value, dict), path, "expected a mapping"):
+            return {}
+        for key in sorted(set(required) - value.keys()):
+            self.require(False, f"{path}.{key}", "required key")
+        for key in sorted(value.keys() - set(required) - set(optional)):
+            self.require(False, f"{path}.{key}", "unknown key")
+        return value
+
+    def items(self, value, path):
+        return value if self.require(isinstance(value, list), path, "expected a list") else []
+
+    def text(self, value, path, words=None, sentences=None):
+        if not self.require(isinstance(value, str) and bool(value.strip()), path, "expected text"):
+            return
+        if words:
+            self.require(len(value.split()) <= words, path, f"maximum {words} words")
+        if sentences:
+            # A period inside an abbreviation or a decimal does not end a sentence.
+            boundaries = re.findall(r"(?<!\b[A-Z])(?<!\b[eE]\.[gG])(?<!\b[iI]\.[eE])[.!?](?:[\"”’')]+)?\s+(?=[A-Z0-9])", value.strip())
+            self.require(len(boundaries) < sentences, path, f"maximum {sentences} sentence(s)")
+
+    def enum(self, value, allowed, path):
+        self.require(value in allowed, path, f"expected one of {', '.join(allowed)}")
+
+    def url(self, value, path):
+        self.require(valid_url(value), path, "expected an absolute HTTP(S) URL")
+
+    def date(self, value, path):
+        self.require(valid_date(value), path, "expected YYYY-MM-DD")
+
+    def number(self, value, low, high, path):
+        self.require(type(value) in (float, int) and low <= value <= high, path,
+                     f"expected a number from {low} to {high}")
+
+    def year(self, value, path):
+        self.require(type(value) is int and 1 <= value <= date.today().year, path,
+                     "expected a year through the current year")
+
+    def sources(self, value, path):
+        supported = set()
+        for i, item in enumerate(self.items(value, path)):
+            field = f"{path}[{i}]"
+            source = self.obj(item, field, ("url", "supports"))
+            self.url(source.get("url"), field + ".url")
+            self.text(source.get("supports"), field + ".supports")
+            if valid_url(source.get("url")) and isinstance(source.get("supports"), str):
+                supported.update(filter(None, re.split(r"\s*(?:[,;]|\band\b)\s*", source["supports"].lower().strip())))
+        return supported
+
+    def coverage(self, field, supported, path, aliases=()):
+        variants = {field, *aliases}
+        self.require(any(variant in supported or any(item.startswith(variant + ".") for item in supported)
+                         for variant in variants), path, "missing source in sources.supports")
+
+    def operators(self, value, path, allow_empty):
+        rows = self.items(value, path)
+        self.require(bool(rows) or allow_empty, path, "expected at least one operator")
+        for i, item in enumerate(rows):
+            op = f"{path}[{i}]"
+            row = self.obj(item, op, ("name", "url", "role", "hq"))
+            self.text(row.get("name"), op + ".name")
+            self.url(row.get("url"), op + ".url")
+            self.enum(row.get("role"), ["lead", "partner", "funder"], op + ".role")
+            if row.get("hq") is not None:
+                hq = self.obj(row["hq"], op + ".hq", ("city", "country", "lat", "lon"))
+                self.text(hq.get("city"), op + ".hq.city")
+                self.require(isinstance(hq.get("country"), str) and re.fullmatch(r"[A-Z]{2}", hq["country"]),
+                             op + ".hq.country", "expected a two-letter country code")
+                self.number(hq.get("lat"), -90, 90, op + ".hq.lat")
+                self.number(hq.get("lon"), -180, 180, op + ".hq.lon")
+
+    def watch(self, value, path):
+        required = ("id name noun realm form status status_checked launched ended predecessor successor "
+                    "operators links problem summary tagline sensors cadence audit access footprint sites deeplink "
+                    "not_here sources").split()
+        row = self.obj(value, path, required, ("meta",))
+        slug, name, noun = (row.get(key) for key in ("id", "name", "noun"))
+        self.require(isinstance(slug, str) and SLUG.fullmatch(slug), path + ".id", "expected a stable slug")
+        match = NAME.fullmatch(name) if isinstance(name, str) else None
+        self.require(bool(match) and isinstance(noun, str) and match[1].casefold() == noun.casefold(),
+                     path + ".name", "expected Global <noun> Watch, matching noun")
+        deficient = row.get("status") == "data-deficient"
+        if "meta" in row:
+            self.require(row["meta"] is True and slug == "global-watch" and name == "Global * Watch",
+                         path + ".meta", "reserved for the Global * Watch registry card")
+        self.enum(row.get("realm"), REALMS, path + ".realm")
+        self.enum(row.get("form"), FORMS, path + ".form")
+        self.enum(row.get("status"), STATUS, path + ".status")
+        self.date(row.get("status_checked"), path + ".status_checked")
+        if row.get("launched") is not None or not deficient:
+            self.year(row.get("launched"), path + ".launched")
+        if row.get("ended") is not None:
+            self.year(row["ended"], path + ".ended")
+            if type(row.get("launched")) is int and type(row["ended"]) is int:
+                self.require(row["ended"] >= row["launched"], path + ".ended", "precedes launch year")
+        for key in ("predecessor", "successor"):
+            previous = row.get(key)
+            self.require(previous is None or (isinstance(previous, str) and SLUG.fullmatch(previous) and previous != slug),
+                         f"{path}.{key}", "expected a different Watch id or null")
+        if row.get("status") == "renamed":
+            self.require(row.get("successor") is not None and row.get("ended") is not None, path + ".status",
+                         "renamed entries require an end year and successor")
+        self.operators(row.get("operators"), path + ".operators", deficient)
+        links = self.obj(row.get("links"), path + ".links", ("site", "map", "data", "api", "wayback"))
+        self.require(bool(links.get("site") or links.get("wayback")), path + ".links", "requires a site or archive")
+        if row.get("status") == "extinct":
+            self.require(bool(links.get("wayback")), path + ".links.wayback", "required for extinct Watches")
+        for key in ("site", "map", "data", "api", "wayback"):
+            if links.get(key) is not None:
+                self.url(links[key], f"{path}.links.{key}")
+        for key, word_limit, sentence_limit in (("problem", 30, 1), ("summary", 60, 3), ("not_here", None, None)):
+            if row.get(key) is not None or not deficient:
+                self.text(row.get(key), f"{path}.{key}", word_limit, sentence_limit)
+        if row.get("tagline") is not None:
+            tagline = self.obj(row["tagline"], path + ".tagline", ("text", "source"))
+            self.text(tagline.get("text"), path + ".tagline.text")
+            self.url(tagline.get("source"), path + ".tagline.source")
+        sensors = self.items(row.get("sensors"), path + ".sensors")
+        for i, sensor in enumerate(sensors):
+            self.enum(sensor, SENSORS, f"{path}.sensors[{i}]")
+        self.require(len({str(sensor) for sensor in sensors}) == len(sensors), path + ".sensors", "duplicate sensor")
+        if row.get("cadence") is not None or not deficient:
+            self.enum(row.get("cadence"), CADENCES, path + ".cadence")
+
+        audit = self.obj(row.get("audit"), path + ".audit",
+                         ("planet_share", "domain_share", "resolution", "latest_data", "checked"))
+        for key, fields in (("planet_share", ("value", "method", "source")), ("domain_share", ("value", "of", "source"))):
+            if audit.get(key) is not None:
+                share_path = f"{path}.audit.{key}"
+                share = self.obj(audit[key], share_path, fields)
+                self.number(share.get("value"), 0, 1, share_path + ".value")
+                self.url(share.get("source"), share_path + ".source")
+                if key == "planet_share":
+                    self.enum(share.get("method"), ["computed", "published"], share_path + ".method")
+                else:
+                    self.text(share.get("of"), share_path + ".of")
+        if audit.get("resolution") is not None:
+            self.text(audit["resolution"], path + ".audit.resolution")
+        latest = audit.get("latest_data")
+        if latest is not None:
+            valid_month = isinstance(latest, str) and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", latest)
+            self.require(valid_month or valid_date(latest) or (str(latest).isdigit() and 1 <= int(latest) <= date.today().year),
+                         path + ".audit.latest_data", "expected a year, YYYY-MM or YYYY-MM-DD")
+        self.date(audit.get("checked"), path + ".audit.checked")
+
+        access = self.obj(row.get("access"), path + ".access", ("open", "license", "api", "account_required"))
+        for key in ("open", "api", "account_required"):
+            self.require(type(access.get(key)) is bool or (deficient and access.get(key) is None),
+                         f"{path}.access.{key}", "expected a boolean")
+        if access.get("license") is not None:
+            self.text(access["license"], path + ".access.license")
+
+        footprint = self.obj(row.get("footprint"), path + ".footprint",
+                             ("kind", "bit", "fidelity", "source", "license", "retrieved", "note"))
+        self.enum(footprint.get("kind"), FOOTPRINTS, path + ".footprint.kind")
+        mapped = footprint.get("kind") != "none"
+        if mapped:
+            self.require(type(footprint.get("bit")) is int and 0 <= footprint["bit"] <= 31,
+                         path + ".footprint.bit", "expected a bit from 0 to 31")
+            self.url(footprint.get("source"), path + ".footprint.source")
+            self.text(footprint.get("license"), path + ".footprint.license")
+            self.date(footprint.get("retrieved"), path + ".footprint.retrieved")
+            self.require(audit.get("planet_share") is not None, path + ".audit.planet_share", "required for mapped Watches")
+        else:
+            self.require(footprint.get("bit") is None, path + ".footprint.bit", "no-map entries have null bits")
+            for key, validate in (("source", self.url), ("license", self.text), ("retrieved", self.date)):
+                if footprint.get(key) is not None:
+                    validate(footprint[key], f"{path}.footprint.{key}")
+        if mapped or footprint.get("fidelity") is not None:
+            self.enum(footprint.get("fidelity"), ["data", "proxy"], path + ".footprint.fidelity")
+        if footprint.get("note") is not None or footprint.get("fidelity") == "proxy":
+            self.text(footprint.get("note"), path + ".footprint.note")
+
+        if row.get("sites") is not None:
+            sites = row["sites"]
+            self.require(isinstance(sites, str) and bool(re.fullmatch(r"(?:data/)?sites/[a-z0-9-]+\.json", sites)),
+                         path + ".sites", "expected sites/<id>.json")
+        if row.get("deeplink") is not None:
+            link = self.obj(row["deeplink"], path + ".deeplink", ("zoom",), ("template", "encoder"))
+            self.require(("template" in link) != ("encoder" in link), path + ".deeplink",
+                         "expected one template or named encoder")
+            self.number(link.get("zoom"), 0, 24, path + ".deeplink.zoom")
+            if "template" in link:
+                template = link["template"]
+                self.require(valid_url(template) and all("{" + part + "}" in template for part in ("lat", "lon", "zoom"))
+                             and all("{" + part + "}" in urlsplit(template).query for part in ("lat", "lon", "zoom"))
+                             and set(re.findall(r"\{[^}]+\}", template)) <= {"{lat}", "{lon}", "{zoom}"},
+                             path + ".deeplink.template", "expected an absolute URL with {lat}, {lon}, {zoom} in the query")
+            if "encoder" in link:
+                self.require(isinstance(link["encoder"], str) and link["encoder"] in encoder_names(),
+                             path + ".deeplink.encoder", "unknown encoder")
+
+        supported = self.sources(row.get("sources"), path + ".sources")
+        for field in ("name", "realm", "form", "status", "launched", "ended", "operators", "problem",
+                      "summary", "sensors", "cadence", "not_here", "access", "predecessor", "successor"):
+            field_value = row.get(field)
+            if field == "access" and all(value is None for value in access.values()):
+                continue
+            if field_value is not None and field_value != [] and field_value != {}:
+                self.coverage(field, supported, f"{path}.{field}", FACT_ALIASES.get(field, ()))
+        for field in ("resolution", "latest_data"):
+            if audit.get(field) is not None:
+                self.coverage("audit." + field, supported, f"{path}.audit.{field}", ("audit", field))
+        return row
+
+    def candidate(self, value, path):
+        row = self.obj(value, path, ("id name operators url realm scope rule proposed_name summary why sources").split())
+        slug = row.get("id")
+        self.require(isinstance(slug, str) and SLUG.fullmatch(slug), path + ".id", "expected a stable slug")
+        self.text(row.get("name"), path + ".name")
+        self.operators(row.get("operators"), path + ".operators", False)
+        self.url(row.get("url"), path + ".url")
+        self.enum(row.get("realm"), REALMS, path + ".realm")
+        self.enum(row.get("scope"), ["global", "regional"], path + ".scope")
+        self.enum(row.get("rule"), ["a", "b"], path + ".rule")
+        if row.get("rule") == "a":
+            self.require(row.get("scope") == "global", path + ".scope", "rule (a) requires global scope")
+        proposed = row.get("proposed_name")
+        self.require(isinstance(proposed, str) and NAME.fullmatch(proposed), path + ".proposed_name",
+                     "expected Global <noun> Watch")
+        self.text(row.get("summary"), path + ".summary", 60)
+        self.text(row.get("why"), path + ".why")
+        supported = self.sources(row.get("sources"), path + ".sources")
+        for field in ("name", "operators", "realm", "scope", "summary", "why"):
+            self.coverage(field, supported, f"{path}.{field}", ("rule",) if field == "why" else ())
+        return row
+
+
+FACT_ALIASES = {
+    "name": ("existence", "identity"),
+    "realm": ("subject",),
+    "not_here": ("footprint", "realm", "subject"),
+    "predecessor": ("lineage", "rename"),
+    "successor": ("lineage", "rename"),
+    "ended": ("lineage", "rename"),
+}
+
+
+def encoder_names():
+    source = (ROOT / "src/data/deeplinks.ts").read_text()
+    return re.findall(r'^  "([a-z][a-z0-9-]+)":', source, re.M)
+
+
+def read_yaml(data, filename, validator):
+    try:
+        value = yaml.load((data / filename).read_text(), Loader=CensusLoader)
+    except (OSError, yaml.YAMLError) as error:
+        validator.require(False, filename, str(error))
+        return []
+    return validator.items(value, filename)
+
+
+def read_json(data, filename, validator):
+    try:
+        return json.loads((data / filename).read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        validator.require(False, filename, str(error))
+        return {}
+
+
+def census(data):
+    validator = Validator()
+    kinds = (("watches.yaml", validator.watch), ("candidates.yaml", validator.candidate))
+    collections = {
+        name: [validate(row, f"{name}[{i}] ({row.get('id', '?') if isinstance(row, dict) else '?'})")
+               for i, row in enumerate(read_yaml(data, name, validator))]
+        for name, validate in kinds
+    }
+    watches, candidates = (collections[name] for name, _ in kinds)
+
+    all_ids = set()
+    strict = {}
+    bits = set()
+    for row in watches + candidates:
+        slug = row.get("id")
+        if not isinstance(slug, str):
+            continue
+        validator.require(slug not in all_ids, f"{slug}.id", "duplicate id")
+        all_ids.add(slug)
+    metas = []
+    for row in watches:
+        slug = row.get("id")
+        if not isinstance(slug, str):
+            continue
+        strict[slug] = row
+        if row.get("meta") is True:
+            metas.append(row)
+        footprint = row.get("footprint")
+        bit = footprint.get("bit") if isinstance(footprint, dict) else None
+        if type(bit) is int:
+            validator.require(bit not in bits, f"{slug}.footprint.bit", f"duplicate bit {bit}")
+            bits.add(bit)
+    validator.require(len(metas) <= 1, "watches.yaml", "expected at most one meta card")
+    for slug, row in strict.items():
+        for key, other_key in (("successor", "predecessor"), ("predecessor", "successor")):
+            ref = row.get(key)
+            if ref is None:
+                continue
+            target = strict.get(ref) if isinstance(ref, str) else None
+            if validator.require(target is not None, f"{slug}.{key}", f"unresolved Watch id {ref!r}"):
+                validator.require(target.get(other_key) == slug, f"{slug}.{key}", f"{ref} must link back")
+                if key == "successor":
+                    validator.require(row.get("ended") is not None and row.get("ended") == target.get("launched"),
+                                      f"{slug}.{key}", "rename end year must match the successor launch year")
+
+    excluded = read_yaml(data, "excluded.yaml", validator)
+    for i, item in enumerate(excluded):
+        path = f"excluded.yaml[{i}]"
+        row = validator.obj(item, path, ("name", "operator", "url", "reason"))
+        for key in ("name", "operator", "reason"):
+            validator.text(row.get(key), path + "." + key)
+        validator.url(row.get("url"), path + ".url")
+
+    changes = read_yaml(data, "changelog.yaml", validator)
+    seen_changes = set()
+    for i, item in enumerate(changes):
+        path = f"changelog.yaml[{i}]"
+        row = validator.obj(item, path, ("date", "type", "id", "text"))
+        validator.date(row.get("date"), path + ".date")
+        validator.enum(row.get("type"), CHANGE_TYPES, path + ".type")
+        validator.require(isinstance(row.get("id"), str) and SLUG.fullmatch(row["id"]), path + ".id", "expected a slug")
+        validator.text(row.get("text"), path + ".text")
+        identity = tuple(str(row.get(key)) for key in ("date", "type", "id"))
+        validator.require(identity not in seen_changes, path, "duplicate change")
+        seen_changes.add(identity)
+
+    try:
+        nouns = [line.strip() for line in (data / "nouns.txt").read_text().splitlines() if line.strip()]
+    except OSError as error:
+        validator.require(False, "nouns.txt", str(error))
+        nouns = []
+    scan = validator.obj(read_json(data, "scan/status.json", validator), "scan/status.json",
+                         ("last_run", "ok", "new_count", "open_sightings"))
+    last_run = scan.get("last_run")
+    if last_run is not None:
+        try:
+            datetime.fromisoformat(last_run)
+        except (ValueError, TypeError):
+            validator.require(False, "scan/status.json.last_run", "expected an ISO date or timestamp")
+    validator.require(type(scan.get("ok")) is bool, "scan/status.json.ok", "expected a boolean")
+    for key in ("new_count", "open_sightings"):
+        validator.require(type(scan.get(key)) is int and scan[key] >= 0,
+                          f"scan/status.json.{key}", "expected a non-negative integer")
+    seen = read_json(data, "scan/seen.json", validator)
+    if validator.require(isinstance(seen, dict), "scan/seen.json", "expected a mapping"):
+        for domain, first_seen in seen.items():
+            validator.require(bool(re.fullmatch(r"global[a-z0-9-]*watch\.[a-z0-9.-]+", domain)),
+                              f"scan/seen.json.{domain}", "expected a Global * Watch domain")
+            validator.date(first_seen, f"scan/seen.json.{domain}")
+    if validator.errors:
+        return None, None, validator.errors
+
+    registry = {
+        "watches": [row for row in watches if not row.get("meta")] + metas,
+        "candidates": candidates,
+        "excluded": excluded,
+        "nouns": nouns,
+        "scan": scan,
+    }
+    return registry, changes, []
+
+
+def write_output(registry, changes, output):
+    spec = importlib.util.spec_from_file_location("build_feed", ROOT / "scripts/build-feed.py")
+    feed = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(feed)
+    names = {row["id"]: ("registry", row["name"]) for row in registry["watches"]}
+    names.update({row["id"]: ("candidates", row["name"]) for row in registry["candidates"]})
+    (output / "data").mkdir(parents=True, exist_ok=True)
+    (output / "data/registry.json").write_text(json.dumps(registry, ensure_ascii=False, separators=(",", ":")) + "\n",
+                                               encoding="utf-8")
+    (output / "feed.xml").write_bytes(feed.atom(changes, names))
+
+
+def stage_assets(source, output):
+    if output.exists():
+        shutil.rmtree(output)
+    output.mkdir()
+    if source.exists():
+        shutil.copytree(source, output, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("registry.json", "feed.xml"))
+    atlas = ROOT / "node_modules/world-atlas"
+    target = output / "data"
+    target.mkdir(exist_ok=True)
+    shutil.copyfile(atlas / "countries-110m.json", target / "countries.topo.json")
+    if not (target / "land.topo.json").exists():
+        shutil.copyfile(atlas / "land-110m.json", target / "land.topo.json")
+        shutil.copyfile(atlas / "land-50m.json", target / "land-50m.topo.json")
+    shutil.copyfile(ROOT / "src/data/marine.geojson", target / "marine.geojson")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="validate without writing")
+    parser.add_argument("--stage", action="store_true", help="build into Vite's staging directory")
+    parser.add_argument("--fixtures", action="store_true", help="use the synthetic test census")
+    parser.add_argument("--data", type=Path, help="validate an alternate census directory")
+    args = parser.parse_args()
+    fixtures = args.fixtures or (args.stage and os.environ.get("GLOBALWATCH_FIXTURES") == "1")
+    data = args.data or (FIXTURES / "data" if fixtures else ROOT / "data")
+    registry, changes, errors = census(data)
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        print(f"Validation failed: {len(errors)} error(s).", file=sys.stderr)
+        return 1
+    if not args.check:
+        assets = FIXTURES / "public" if fixtures else ROOT / "public"
+        coverage_files = ("coverage.u32.gz", "land.u8.gz")
+        missing = [name for name in coverage_files if not (assets / "data" / name).is_file()]
+        if args.stage and missing:
+            print(f"Missing coverage files in {assets / 'data'}: {', '.join(missing)}.", file=sys.stderr)
+            return 1
+        registry["coverage"] = not missing
+        if fixtures:
+            registry["fixture"] = True
+        output = ROOT / (".generated" if args.stage else "public")
+        if args.stage:
+            stage_assets(assets, output)
+        write_output(registry, changes, output)
+    print(f"Validated {sum(not row.get('meta') for row in registry['watches'])} Watches, "
+          f"{len(registry['candidates'])} candidates, {len(registry['excluded'])} exclusions, "
+          f"{len(changes)} feed entries ({'fixtures' if fixtures else 'census'}).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,20 @@
+- name: Global Trade Watch
+  operator: Public Citizen
+  url: https://www.citizen.org/article/about-public-citizens-global-trade-watch/
+  reason: Monitors trade agreements and trade policy.
+- name: Global Health Watch
+  operator: People’s Health Movement
+  url: https://phmovement.org/global-health-watch-6-about
+  reason: Reports on health policy and access to health care.
+- name: Global Information Society Watch
+  operator: Association for Progressive Communications
+  url: https://giswatch.org/about
+  reason: Reports on digital rights, internet access and information policy.
+- name: Global Economy Watch
+  operator: PwC
+  url: https://www.pwc.co.uk/services/economics/insights/global-economy-watch.html
+  reason: Analyzes economic data and trends.
+- name: Global Fuel Watch
+  operator: Global Fuel Watch
+  url: https://global-fuel-tracker.vercel.app/
+  reason: Tracks retail fuel prices.

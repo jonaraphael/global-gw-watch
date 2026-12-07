@@ -1,0 +1,1511 @@
+- id: fishing
+  name: Global Fishing Watch
+  noun: Fishing
+  realm: ocean
+  form: platform
+  status: extant
+  status_checked: '2026-12-07'
+  launched: 2016
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Global Fishing Watch
+    url: https://globalfishingwatch.org/
+    role: lead
+    hq:
+      city: Washington, DC
+      country: US
+      lat: 38.895
+      lon: -77.036
+  - name: Oceana
+    url: https://oceana.org/
+    role: partner
+    hq: null
+  - name: SkyTruth
+    url: https://skytruth.org/
+    role: partner
+    hq: null
+  - name: Google
+    url: https://about.google/
+    role: partner
+    hq: null
+  links:
+    site: https://globalfishingwatch.org/
+    map: https://globalfishingwatch.org/platform/map
+    data: https://globalfishingwatch.org/dataset-and-code-fishing-activity/
+    api: https://globalfishingwatch.org/our-apis/
+    wayback: null
+  problem: Commercial fishing activity at sea is difficult to observe from shore.
+  summary: Global Fishing Watch uses vessel position reports and machine learning to infer apparent fishing effort.
+    Its map shows activity by time and location.
+  tagline:
+    text: Transparency for a Sustainable Ocean
+    source: https://globalfishingwatch.org/
+  sensors:
+  - ais
+  - models
+  cadence: near-real-time
+  audit:
+    planet_share:
+      value: 0.712320330779784
+      method: computed
+      source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    domain_share: null
+    resolution: 0.1° for the public daily effort archive
+    latest_data: 2026
+    checked: '2026-12-07'
+  access:
+    open: false
+    license: CC BY-NC 4.0
+    api: true
+    account_required: true
+  footprint:
+    kind: realm
+    bit: 0
+    fidelity: proxy
+    source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    license: Public domain
+    retrieved: '2026-12-07'
+    note: The fishing-effort download and API require accounts. The mask represents ocean extent.
+  sites: null
+  deeplink:
+    template: https://globalfishingwatch.org/platform/map?latitude={lat}&longitude={lon}&zoom={zoom}
+    zoom: 9
+  not_here: Outside the ocean proxy.
+  sources:
+  - url: https://globalfishingwatch.org/dataset-and-code-fishing-activity/
+    supports: name, realm, form, problem, summary, sensors, status, cadence, audit.resolution, access
+  - url: https://usa.oceana.org/victories/oceana-skytruth-and-google-launch-global-fishing/
+    supports: launched, operators
+  - url: https://globalfishingwatch.org/a-vision-for-our-global-ocean/
+    supports: operators
+  - url: https://globalfishingwatch.org/user-guide/
+    supports: audit.latest_data
+  - url: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    supports: footprint, not_here
+- id: forest
+  name: Global Forest Watch
+  noun: Forest
+  realm: land
+  form: platform
+  status: renamed
+  status_checked: '2026-12-07'
+  launched: 2014
+  ended: 2026
+  predecessor: null
+  successor: nature
+  operators:
+  - &id001
+    name: World Resources Institute
+    url: https://www.wri.org/
+    role: lead
+    hq:
+      city: Washington, DC
+      country: US
+      lat: 38.895
+      lon: -77.036
+  links:
+    site: https://www.globalforestwatch.org/
+    map: https://www.globalforestwatch.org/map/
+    data: https://data.globalforestwatch.org/
+    api: null
+    wayback: https://web.archive.org/web/20260729053003/https://www.globalforestwatch.org/map/
+  problem: Forest loss and disturbances need comparable records across countries.
+  summary: Global Forest Watch mapped tree cover, annual loss and disturbance alerts using Earth observation data.
+    World Resources Institute renamed the platform Global Nature Watch in September 2026.
+  tagline: null
+  sensors:
+  - optical
+  - sar
+  cadence: annual
+  audit:
+    planet_share:
+      value: 0.2876796692202161
+      method: computed
+      source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    domain_share: null
+    resolution: 30 m for annual tree-cover loss
+    latest_data: 2025
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0 for annual tree-cover loss
+    api: true
+    account_required: false
+  footprint:
+    kind: realm
+    bit: 1
+    fidelity: proxy
+    source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    license: Public domain
+    retrieved: '2026-12-07'
+    note: Global native-resolution tree-cover layers exceed the download limit. The mask represents land extent.
+  sites: null
+  deeplink:
+    encoder: nature-map
+    zoom: 9
+  not_here: Outside the land proxy.
+  sources:
+  - url: https://www.wri.org/news/release-global-forest-watch-becomes-global-nature-watch-expanding-cover-more-land-ecosystems
+    supports: name, realm, form, status, launched, lineage, operators, problem, summary, access
+  - url: https://developers.google.com/earth-engine/datasets/catalog/UMD_hansen_global_forest_change_2025_v1_13
+    supports: sensors, cadence, audit.resolution, audit.latest_data
+  - url: https://www.wri.org/contact-us
+    supports: operators.hq
+  - url: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    supports: footprint, not_here
+- id: nature
+  name: Global Nature Watch
+  noun: Nature
+  realm: land
+  form: platform
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2026
+  ended: null
+  predecessor: forest
+  successor: null
+  operators:
+  - *id001
+  - name: Land & Carbon Lab
+    url: https://www.wri.org/initiatives/land-carbon-lab
+    role: partner
+    hq: null
+  links:
+    site: https://globalnaturewatch.org/
+    map: https://globalnaturewatch.org/map/
+    data: https://data.globalforestwatch.org/
+    api: null
+    wayback: null
+  problem: Land monitoring needs to cover ecosystems beyond forests.
+  summary: Global Nature Watch combines Earth observation and geospatial analysis for forests and other land ecosystems.
+    It continues Global Forest Watch under a new name.
+  tagline: null
+  sensors:
+  - optical
+  - sar
+  - models
+  cadence: null
+  audit:
+    planet_share:
+      value: 0.2876796692202161
+      method: computed
+      source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    domain_share: null
+    resolution: null
+    latest_data: null
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: null
+    api: true
+    account_required: false
+  footprint:
+    kind: realm
+    bit: 2
+    fidelity: proxy
+    source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    license: Public domain
+    retrieved: '2026-12-07'
+    note: The platform combines multiple global layers with different resolutions and extents. The mask represents
+      land extent.
+  sites: null
+  deeplink:
+    encoder: nature-map
+    zoom: 9
+  not_here: Outside the land proxy.
+  sources:
+  - url: https://www.wri.org/news/release-global-forest-watch-becomes-global-nature-watch-expanding-cover-more-land-ecosystems
+    supports: name, realm, form, status, launched, lineage, operators, problem, summary, sensors, access, cadence
+  - url: https://www.wri.org/initiatives/land-carbon-lab
+    supports: operators
+  - url: https://www.wri.org/contact-us
+    supports: operators.hq
+  - url: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    supports: footprint, not_here
+- id: mangrove
+  name: Global Mangrove Watch
+  noun: Mangrove
+  realm: coast
+  form: platform
+  status: extant
+  status_checked: '2026-12-07'
+  launched: 2022
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Wetlands International
+    url: https://www.wetlands.org/
+    role: lead
+    hq:
+      city: Ede
+      country: NL
+      lat: 52.045
+      lon: 5.669
+  - name: Aberystwyth University
+    url: https://www.aber.ac.uk/
+    role: partner
+    hq: null
+  - name: Japan Aerospace Exploration Agency
+    url: https://global.jaxa.jp/
+    role: partner
+    hq: null
+  - name: soloEO
+    url: https://www.soloeo.com/
+    role: partner
+    hq: null
+  - name: UNEP-WCMC
+    url: https://www.unep-wcmc.org/
+    role: partner
+    hq: null
+  links:
+    site: https://www.globalmangrovewatch.org/
+    map: https://www.globalmangrovewatch.org/
+    data: https://zenodo.org/records/12756047
+    api: null
+    wayback: null
+  problem: Tracking changes in mangrove extent requires maps that can be compared across places and years.
+  summary: Global Mangrove Watch publishes mangrove extent and change layers. Its 2020 version 4 baseline uses ten-metre
+    Sentinel-2 optical imagery.
+  tagline: null
+  sensors:
+  - optical
+  - sar
+  cadence: annual
+  audit:
+    planet_share:
+      value: 0.0002967999788517316
+      method: computed
+      source: https://zenodo.org/records/12756047
+    domain_share: null
+    resolution: 10 m for the version 4 baseline
+    latest_data: 2025
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0
+    api: false
+    account_required: false
+  footprint:
+    kind: raster
+    bit: 3
+    fidelity: data
+    source: https://zenodo.org/records/12756047
+    license: CC BY 4.0
+    retrieved: '2026-12-07'
+    note: Version 4.0.19 map of 2020 mangrove extent.
+  sites: null
+  deeplink: null
+  not_here: No mangrove pixels in the footprint.
+  sources:
+  - url: https://zenodo.org/records/12756047
+    supports: name, realm, sensors, audit.resolution, audit.latest_data, access, problem, summary, footprint, not_here
+  - url: https://www.mdpi.com/2072-4292/14/15/3657
+    supports: cadence, status, operators, sensors
+  - url: https://www.mangrovealliance.org/global-mangrove-watch/
+    supports: launched, operators, form
+  - url: https://www.wetlands.org/contact/
+    supports: operators.hq
+  - url: https://www.globalmangrovewatch.org/
+    supports: form, operators, status
+  - url: https://www.mangrovealliance.org/news/global-mangrove-watch-4-launch
+    supports: status, cadence, audit.latest_data
+- id: water
+  name: Global Water Watch
+  noun: Water
+  realm: freshwater
+  form: platform
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2023
+  ended: 2026
+  predecessor: null
+  successor: null
+  operators:
+  - name: Deltares
+    url: https://www.deltares.nl/en/
+    role: lead
+    hq:
+      city: Delft
+      country: NL
+      lat: 52.011
+      lon: 4.357
+  - name: World Resources Institute
+    url: https://www.wri.org/
+    role: partner
+    hq: null
+  - name: WWF
+    url: https://wwf.panda.org/
+    role: partner
+    hq: null
+  - &id002
+    name: Google.org
+    url: https://www.google.org/
+    role: funder
+    hq: null
+  links:
+    site: https://www.globalwaterwatch.earth/
+    map: null
+    data: https://zenodo.org/records/22658942
+    api: null
+    wayback: https://web.archive.org/web/20260410164556/https://www.globalwaterwatch.earth/map/
+  problem: Reservoir observations are fragmented across countries and difficult to compare.
+  summary: Global Water Watch used satellite imagery to track reservoir surface area. The live platform went offline
+    in November 2026, and an archive remains available.
+  tagline: null
+  sensors:
+  - optical
+  - sar
+  cadence: near-real-time
+  audit:
+    planet_share:
+      value: 0.0
+      method: computed
+      source: https://zenodo.org/records/22658942
+    domain_share: null
+    resolution: null
+    latest_data: 2026-09
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0 for time series and centroid coordinates
+    api: false
+    account_required: false
+  footprint:
+    kind: points
+    bit: 4
+    fidelity: data
+    source: https://zenodo.org/records/22658942
+    license: CC BY 4.0
+    retrieved: '2026-12-07'
+    note: Archived reservoir centroid locations. The archive licenses reservoir outlines separately under ODbL.
+  sites: sites/water.json
+  deeplink: null
+  not_here: No archived reservoir centroid in this cell.
+  sources:
+  - url: https://www.globalwaterwatch.earth/about/
+    supports: launched, operators, form, realm, sensors, problem, summary
+  - url: https://www.globalwaterwatch.earth/
+    supports: name, status, ended, summary, cadence
+  - url: https://www.deltares.nl/en/contact
+    supports: operators.hq
+  - url: https://zenodo.org/records/22658942
+    supports: access, audit.latest_data, footprint, not_here
+- id: wetland
+  name: Global Wetland Watch
+  noun: Wetland
+  realm: freshwater
+  form: platform
+  status: newly-described
+  status_checked: '2026-12-07'
+  launched: 2026
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - &id004
+    name: UN Environment Programme
+    url: https://www.unep.org/
+    role: lead
+    hq:
+      city: Nairobi
+      country: KE
+      lat: -1.286
+      lon: 36.817
+  - name: UNEP-DHI Centre
+    url: https://unepdhi.org/
+    role: partner
+    hq: null
+  - name: DHI
+    url: https://www.dhigroup.com/
+    role: partner
+    hq: null
+  - *id002
+  links:
+    site: https://www.globalwetlandwatch.org/
+    map: https://map.globalwetlandwatch.org/
+    data: https://www.globalwetlandwatch.org/
+    api: null
+    wayback: null
+  problem: Existing wetland maps use different definitions, making changes hard to compare across countries.
+  summary: Global Wetland Watch combines satellite observations and modelling to map inland and coastal wetlands
+    at ten-metre resolution. Its full portal launched in December 2026.
+  tagline:
+    text: A new initiative for mapping and monitoring wetland ecosystems
+    source: https://www.globalwetlandwatch.org/
+  sensors:
+  - optical
+  - sar
+  - models
+  cadence: annual
+  audit:
+    planet_share:
+      value: 0.0254865979704826
+      method: published
+      source: https://www.unep.org/en/news-and-stories/press-release/un-partners-launch-high-res-portal-track-changing-wetlands-worldwide
+    domain_share: null
+    resolution: 10 m
+    latest_data: 2025
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: null
+    api: false
+    account_required: false
+  footprint:
+    kind: raster
+    bit: 5
+    fidelity: proxy
+    source: https://www.hydrosheds.org/products/glwd
+    license: CC BY 4.0
+    retrieved: '2026-12-07'
+    note: The native 10 m global classification is distributed through Earth Engine. The map uses the 15 arc-second
+      GLWD v2 wetland inventory. The planet share uses UNEP’s published area.
+  sites: null
+  deeplink: null
+  not_here: No wetlands in the proxy dataset.
+  sources:
+  - url: https://www.unep.org/en/news-and-stories/press-release/un-partners-launch-high-res-portal-track-changing-wetlands-worldwide
+    supports: name, realm, form, status, launched, operators, problem, summary, audit.resolution, access
+  - url: https://unepdhi.org/global-wetland-watch-a-new-global-platform-for-mapping-and-monitoring-wetlands/
+    supports: sensors, cadence, audit.latest_data
+  - url: https://www.hydrosheds.org/products/glwd
+    supports: footprint, not_here
+  - url: https://www.unep.org/about-un-environment/contact-us
+    supports: operators.hq
+- id: plastic
+  name: Global Plastic Watch
+  noun: Plastic
+  realm: land
+  form: platform
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2022
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Minderoo Foundation
+    url: https://www.minderoo.org/
+    role: lead
+    hq:
+      city: Perth
+      country: AU
+      lat: -31.953
+      lon: 115.857
+  links:
+    site: https://globalplasticwatch.org/
+    map: https://globalplasticwatch.org/map/
+    data: https://www.globalplasticwatch.org/faqs
+    api: https://api.globalplasticwatch.org/
+    wayback: null
+  problem: Land-based plastic waste can enter rivers and oceans from disposal sites absent from public records.
+  summary: Global Plastic Watch uses satellite imagery and machine learning to identify land-based waste sites.
+    The map shows site location and information about nearby populations and waterways.
+  tagline: null
+  sensors:
+  - optical
+  - models
+  cadence: irregular
+  audit:
+    planet_share:
+      value: 0.008649791280563783
+      method: computed
+      source: https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/
+    domain_share: null
+    resolution: Sites as small as 25 m² reported by the project
+    latest_data: null
+    checked: '2026-12-07'
+  access:
+    open: null
+    license: null
+    api: true
+    account_required: true
+  footprint:
+    kind: countries
+    bit: 6
+    fidelity: proxy
+    source: https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/
+    license: Public domain
+    retrieved: '2026-12-07'
+    note: The site API returned HTTP 401. The mask covers the published study’s Southeast Asian country footprint.
+  sites: null
+  deeplink: null
+  not_here: Outside the documented mapping countries in this proxy.
+  sources:
+  - url: https://www.globalplasticwatch.org/faqs
+    supports: name, realm, form, status, launched, operators, cadence, problem, summary, access
+  - url: https://www.globalplasticwatch.org/methodology
+    supports: sensors, audit.resolution, footprint, not_here
+  - url: https://doi.org/10.1371/journal.pone.0278997
+    supports: sensors, summary, access
+  - url: https://www.minderoo.org/contact-us
+    supports: operators.hq
+  - url: https://doi.org/10.1371/journal.pone.0278997
+    supports: footprint, summary, not_here
+- id: renewables
+  name: Global Renewables Watch
+  noun: Renewables
+  realm: land
+  form: platform
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2025
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Microsoft
+    url: https://www.microsoft.com/
+    role: lead
+    hq:
+      city: Redmond
+      country: US
+      lat: 47.674
+      lon: -122.121
+  - name: Planet
+    url: https://www.planet.com/
+    role: partner
+    hq: null
+  - name: The Nature Conservancy
+    url: https://www.nature.org/
+    role: partner
+    hq: null
+  links:
+    site: https://github.com/microsoft/global-renewables-watch
+    map: https://www.globalrenewableswatch.org/
+    data: https://github.com/microsoft/global-renewables-watch/releases/tag/v1.0
+    api: null
+    wayback: https://web.archive.org/web/20250208021434/https://www.globalrenewableswatch.org/
+  problem: Energy infrastructure inventories need consistent locations and installation dates across countries.
+  summary: Global Renewables Watch uses satellite imagery to map utility-scale solar installations and onshore wind
+    turbines. Announced in 2022, its public atlas launched in March 2025.
+  tagline: null
+  sensors:
+  - optical
+  - models
+  cadence: irregular
+  audit:
+    planet_share:
+      value: 2.8456666693022803e-05
+      method: computed
+      source: https://github.com/microsoft/global-renewables-watch/releases/tag/v1.0
+    domain_share: null
+    resolution: 5 m imagery for solar and 1 m imagery for wind
+    latest_data: 2024-06
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0
+    api: false
+    account_required: false
+  footprint:
+    kind: polygons
+    bit: 7
+    fidelity: data
+    source: https://github.com/microsoft/global-renewables-watch/releases/tag/v1.0
+    license: CC BY 4.0
+    retrieved: '2026-12-07'
+    note: Second quarter of 2024. The grid combines solar polygons and turbine points. Area measures the solar polygons.
+  sites: sites/renewables.json
+  deeplink: null
+  not_here: No mapped solar polygon or wind turbine point in this cell.
+  sources:
+  - url: https://news.microsoft.com/source/2022/09/22/microsoft-planet-and-the-nature-conservancy-launch-the-global-renewables-watch/
+    supports: name, realm, form, launched, operators, problem, summary
+  - url: https://github.com/microsoft/global-renewables-watch/tree/v1.0
+    supports: status, cadence, sensors, audit.resolution, audit.latest_data, access, footprint, not_here
+  - url: https://github.com/microsoft/global-renewables-watch
+    supports: name, form, operators, summary, sensors, access, audit.resolution, audit.latest_data
+  - url: https://www.planet.com/pulse/global-renewables-watch/
+    supports: form, status, summary, operators, launched
+- id: pasture
+  name: Global Pasture Watch
+  noun: Pasture
+  realm: land
+  form: dataset
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2024
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Land & Carbon Lab
+    url: https://www.wri.org/initiatives/land-carbon-lab
+    role: lead
+    hq: null
+  - name: OpenGeoHub Foundation
+    url: https://opengeohub.org/
+    role: partner
+    hq: null
+  links:
+    site: https://github.com/wri/global-pasture-watch
+    map: null
+    data: https://doi.org/10.5281/zenodo.13890400
+    api: null
+    wayback: null
+  problem: Grassland extent and management need consistent maps through time.
+  summary: Global Pasture Watch publishes annual classifications of cultivated and natural or semi-natural grassland.
+    Its data products also map potential livestock production systems.
+  tagline: null
+  sensors:
+  - optical
+  - models
+  cadence: annual
+  audit:
+    planet_share:
+      value: 0.06422821482065277
+      method: computed
+      source: https://zenodo.org/records/14933679
+    domain_share: null
+    resolution: 30 m for grassland extent
+    latest_data: 2024
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0
+    api: false
+    account_required: false
+  footprint:
+    kind: raster
+    bit: 8
+    fidelity: data
+    source: https://zenodo.org/records/14933679
+    license: CC BY 4.0
+    retrieved: '2026-12-07'
+    note: The 30 m extent TIFFs exceed the download limit. The map uses the Watch’s 1 km potential land for livestock
+      production product for 2022, including pasture and cropland.
+  sites: null
+  deeplink: null
+  not_here: No potential livestock land in the source raster.
+  sources:
+  - url: https://doi.org/10.5281/zenodo.13890400
+    supports: name, realm, form, status, cadence, access, audit.resolution, audit.latest_data
+  - url: https://doi.org/10.1038/s41597-024-04139-6
+    supports: launched, operators, problem, summary, sensors
+  - url: https://zenodo.org/records/14933679
+    supports: summary, footprint, not_here
+- id: dam
+  name: Global Dam Watch
+  noun: Dam
+  realm: freshwater
+  form: dataset
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2024
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Global Dam Watch consortium
+    url: https://www.globaldamwatch.org/
+    role: lead
+    hq: null
+  - name: McGill University
+    url: https://www.mcgill.ca/
+    role: partner
+    hq: null
+  - name: King’s College London
+    url: https://www.kcl.ac.uk/
+    role: partner
+    hq: null
+  - name: WWF
+    url: https://wwf.panda.org/
+    role: partner
+    hq: null
+  links:
+    site: https://www.globaldamwatch.org/
+    map: https://gdw-viewer.web.app/
+    data: https://www.globaldamwatch.org/database
+    api: null
+    wayback: null
+  problem: Dams, other river barriers and reservoirs need common locations and identifiers across inventories.
+  summary: Global Dam Watch combines existing inventories with newly mapped features. Its first release includes
+    41,145 river barriers and 35,295 reservoir polygons.
+  tagline: null
+  sensors:
+  - optical
+  - reports
+  cadence: irregular
+  audit:
+    planet_share:
+      value: 0.0010252241981794385
+      method: computed
+      source: https://www.globaldamwatch.org/database
+    domain_share: null
+    resolution: null
+    latest_data: 2024
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0
+    api: true
+    account_required: false
+  footprint:
+    kind: polygons
+    bit: 9
+    fidelity: data
+    source: https://www.globaldamwatch.org/database
+    license: CC BY 4.0
+    retrieved: '2026-12-07'
+    note: The Global Dam Watch v1 epsilon viewer service supplies reservoir outlines and barrier points. Area measures
+      the reservoir outlines.
+  sites: sites/dam.json
+  deeplink: null
+  not_here: No reservoir polygon or river barrier point in this cell.
+  sources:
+  - url: https://www.globaldamwatch.org/database
+    supports: name, realm, form, operators, status, cadence, access, problem, summary
+  - url: https://doi.org/10.1038/s41597-024-03752-9
+    supports: launched, audit.latest_data, sensors, operators, summary, footprint, not_here
+- id: seagrass
+  name: Global Seagrass Watch
+  noun: Seagrass
+  realm: coast
+  form: project
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: null
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: German Aerospace Center
+    url: https://www.dlr.de/en
+    role: lead
+    hq: null
+  links:
+    site: https://elib.dlr.de/194635/
+    map: null
+    data: null
+    api: null
+    wayback: null
+  problem: Seagrass monitoring requires repeatable maps of coastal habitats.
+  summary: The German Aerospace Center presented this coastal habitat mapping service at FOSS4G 2021 and at the
+    2022 American Geophysical Union meeting.
+  tagline: null
+  sensors: []
+  cadence: null
+  audit:
+    planet_share: null
+    domain_share: null
+    resolution: null
+    latest_data: null
+    checked: '2026-12-07'
+  access:
+    open: null
+    license: null
+    api: null
+    account_required: null
+  footprint:
+    kind: none
+    bit: null
+    fidelity: null
+    source: null
+    license: null
+    retrieved: null
+    note: null
+  sites: null
+  deeplink: null
+  not_here: No footprint published for this project.
+  sources:
+  - url: https://callforpapers.2021.foss4g.org/foss4g2021/talk/9P8PG8/
+    supports: name, realm, form, status, operators, problem, summary, not_here
+  - url: https://elib.dlr.de/194635/
+    supports: name, operators, status, summary, form
+- id: atmosphere
+  name: Global Atmosphere Watch
+  noun: Atmosphere
+  realm: air
+  form: program
+  status: extant
+  status_checked: '2026-12-07'
+  launched: 1989
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - &id003
+    name: World Meteorological Organization
+    url: https://wmo.int/
+    role: lead
+    hq:
+      city: Geneva
+      country: CH
+      lat: 46.204
+      lon: 6.143
+  links:
+    site: https://wmo.int/all-activities/research/global-atmosphere-watch-gaw-programme
+    map: https://gawsis.meteoswiss.ch/GAWSIS/
+    data: https://gaw.kishou.go.jp/
+    api: null
+    wayback: null
+  problem: Atmospheric composition needs long-term measurements comparable across countries.
+  summary: The World Meteorological Organization coordinates surface stations and other measurements of atmospheric
+    composition, including greenhouse gases, aerosols and ozone.
+  tagline: null
+  sensors:
+  - in-situ
+  cadence: irregular
+  audit:
+    planet_share:
+      value: 1.0
+      method: computed
+      source: https://wmo.int/all-activities/research/global-atmosphere-watch-gaw-programme
+    domain_share: null
+    resolution: null
+    latest_data: null
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: null
+    api: false
+    account_required: false
+  footprint:
+    kind: global
+    bit: 10
+    fidelity: proxy
+    source: https://wmo.int/all-activities/research/global-atmosphere-watch-gaw-programme
+    license: CC BY 4.0 for the registry-derived mask
+    retrieved: '2026-12-07'
+    note: The mask represents the programme’s global atmospheric scope. Measurements are made at individual sites
+      and along observing tracks.
+  sites: null
+  deeplink: null
+  not_here: The programme is global.
+  sources:
+  - url: https://wmo.int/all-activities/research/global-atmosphere-watch-gaw-programme
+    supports: name, realm, form, operators, status, problem, summary, cadence, sensors, access, footprint, not_here
+  - url: https://wmo.int/media/magazine-article/global-atmosphere-watch-history-of-contributing-climate-monitoring
+    supports: launched
+  - url: https://wmo.int/contact-us
+    supports: operators.hq
+  - url: https://gaw.kishou.go.jp/
+    supports: audit.latest_data, access
+- id: cryosphere
+  name: Global Cryosphere Watch
+  noun: Cryosphere
+  realm: ice
+  form: program
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2011
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - *id003
+  links:
+    site: https://globalcryospherewatch.org/global-cryosphere-watch/
+    map: https://oscar.wmo.int/surface/
+    data: https://globalcryospherewatch.org/data-portal-overview/
+    api: null
+    wayback: null
+  problem: Snow, ice and frozen ground measurements need common standards and records.
+  summary: The World Meteorological Organization coordinates observations of snow, glaciers, ice sheets, sea ice
+    and permafrost through Global Cryosphere Watch.
+  tagline: null
+  sensors:
+  - in-situ
+  - optical
+  - sar
+  cadence: irregular
+  audit:
+    planet_share:
+      value: 0.028553456379799155
+      method: computed
+      source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-glaciated-areas/
+    domain_share: null
+    resolution: null
+    latest_data: null
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: null
+    api: null
+    account_required: null
+  footprint:
+    kind: polygons
+    bit: 12
+    fidelity: proxy
+    source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-glaciated-areas/
+    license: Public domain
+    retrieved: '2026-12-07'
+    note: The complete CryoNet coordinates and scope could not be verified. The mask uses Natural Earth glaciated
+      areas and covers land ice.
+  sites: null
+  deeplink: null
+  not_here: No glaciated area in the proxy dataset.
+  sources:
+  - url: https://globalcryospherewatch.org/global-cryosphere-watch/
+    supports: name, realm, form, status, operators, problem, summary, sensors, cadence, not_here
+  - url: https://wmo.int/global-cryosphere-watch
+    supports: launched, operators, status, access
+  - url: https://wmo.int/contact-us
+    supports: operators.hq
+  - url: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-glaciated-areas/
+    supports: footprint, not_here
+- id: cooling
+  name: Global Cooling Watch
+  noun: Cooling
+  realm: air
+  form: report
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2023
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - *id004
+  links:
+    site: https://www.unep.org/en/publications/report/global-cooling-watch-2025
+    map: null
+    data: https://www.unep.org/en/publications/report/global-cooling-watch-2025
+    api: null
+    wayback: null
+  problem: Growing demand for cooling raises electricity use and greenhouse gas emissions.
+  summary: UNEP’s Global Cooling Watch reports assess cooling demand, related emissions and ways to expand access
+    to cooling. Editions were published in 2023 and 2025.
+  tagline: null
+  sensors:
+  - reports
+  - models
+  cadence: irregular
+  audit:
+    planet_share: null
+    domain_share: null
+    resolution: null
+    latest_data: 2025
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: null
+    api: false
+    account_required: false
+  footprint:
+    kind: none
+    bit: null
+    fidelity: null
+    source: null
+    license: null
+    retrieved: null
+    note: null
+  sites: null
+  deeplink: null
+  not_here: The reports have no coverage map.
+  sources:
+  - url: https://www.unep.org/en/publications/report/global-cooling-watch-2025
+    supports: name, realm, form, status, operators, problem, summary, cadence, sensors, access, audit.latest_data,
+      not_here
+  - url: https://wedocs.unep.org/items/7abd0943-4a4b-4df3-bf97-e07d701ac8c6
+    supports: launched, summary
+  - url: https://www.unep.org/about-un-environment/contact-us
+    supports: operators.hq
+- id: mining
+  name: Global Mining Watch
+  noun: Mining
+  realm: land
+  form: project
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2022
+  ended: 2023
+  predecessor: null
+  successor: null
+  operators:
+  - name: Monash University
+    url: https://www.monash.edu/
+    role: lead
+    hq: null
+  links:
+    site: https://research.monash.edu/en/projects/global-mining-watch-a-large-scale-geo-spatial-analysis-from-globa/
+    map: null
+    data: null
+    api: null
+    wayback: null
+  problem: Global mining footprints and nearby forest loss are difficult to compare across jurisdictions.
+  summary: Monash records a research project on geospatial analysis of mining footprints. The project ran from September
+    2022 through December 2023.
+  tagline: null
+  sensors: []
+  cadence: null
+  audit:
+    planet_share:
+      value: 0.00019915423704888722
+      method: published
+      source: https://doi.pangaea.de/10.1594/PANGAEA.942325
+    domain_share: null
+    resolution: null
+    latest_data: null
+    checked: '2026-12-07'
+  access:
+    open: null
+    license: null
+    api: null
+    account_required: null
+  footprint:
+    kind: polygons
+    bit: 11
+    fidelity: proxy
+    source: https://doi.pangaea.de/10.1594/PANGAEA.942325
+    license: CC BY-SA 4.0
+    retrieved: '2026-12-07'
+    note: The Monash project page supplies no associated geometry archive. The mask represents the independent global
+      mining polygons published by Maus and colleagues.
+  sites: null
+  deeplink: null
+  not_here: No mapped mine polygon in the source dataset.
+  sources:
+  - url: https://research.monash.edu/en/projects/global-mining-watch-a-large-scale-geo-spatial-analysis-from-globa/
+    supports: name, realm, form, status, launched, operators, problem, summary, ended
+  - url: https://doi.pangaea.de/10.1594/PANGAEA.942325
+    supports: footprint, not_here
+- id: bat
+  name: Global Bat Watch
+  noun: Bat
+  realm: land
+  form: project
+  status: extant
+  status_checked: '2026-12-07'
+  launched: 2012
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Jason Whittle
+    url: https://www.inaturalist.org/people/jwhittle
+    role: lead
+    hq: null
+  links:
+    site: https://www.inaturalist.org/projects/global-bat-watch
+    map: https://www.inaturalist.org/projects/global-bat-watch
+    data: https://www.inaturalist.org/projects/global-bat-watch
+    api: https://www.inaturalist.org/pages/api+reference
+    wayback: null
+  problem: Bat occurrences are difficult to document through daytime wildlife observation.
+  summary: Global Bat Watch collects public observations with photographs and acoustic records through iNaturalist.
+  tagline: null
+  sensors:
+  - optical
+  - in-situ
+  cadence: near-real-time
+  audit:
+    planet_share:
+      value: 0.0
+      method: computed
+      source: https://api.inaturalist.org/v2/observations?project_id=global-bat-watch&license=cc0
+    domain_share: null
+    resolution: null
+    latest_data: 2026-12
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC0 for the footprint subset
+    api: true
+    account_required: false
+  footprint:
+    kind: points
+    bit: 13
+    fidelity: data
+    source: https://api.inaturalist.org/v2/observations?project_id=global-bat-watch&license=cc0
+    license: CC0 1.0
+    retrieved: '2026-12-07'
+    note: Public project coordinates from CC0 observations posted through 7 December 2026.
+  sites: sites/bat.json
+  deeplink: null
+  not_here: No public CC0 observation in this footprint cell.
+  sources:
+  - url: https://www.inaturalist.org/projects/global-bat-watch
+    supports: name, realm, form, status, operators, problem, summary, sensors
+  - url: https://api.inaturalist.org/v1/projects/global-bat-watch
+    supports: launched, operators, status
+  - url: https://api.inaturalist.org/v2/observations?project_id=global-bat-watch&license=cc0
+    supports: access, footprint, not_here, cadence, audit.latest_data
+- id: pollinator
+  name: Global Pollinator Watch
+  noun: Pollinator
+  realm: land
+  form: program
+  status: extant
+  status_checked: '2026-12-07'
+  launched: 2020
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Earthwatch Institute
+    url: https://earthwatch.org/
+    role: lead
+    hq: null
+  links:
+    site: https://earthwatch.org/global-pollinator-watch
+    map: https://www.inaturalist.org/projects/global-pollinator-watch
+    data: https://www.inaturalist.org/projects/global-pollinator-watch
+    api: https://www.inaturalist.org/pages/api+reference
+    wayback: null
+  problem: Pollinator timing and abundance are documented unevenly across habitats and regions.
+  summary: Earthwatch trains participants to submit observations of insect pollinators and their host plants to
+    iNaturalist.
+  tagline: null
+  sensors:
+  - optical
+  - in-situ
+  cadence: near-real-time
+  audit:
+    planet_share:
+      value: 0.0
+      method: computed
+      source: https://api.inaturalist.org/v2/observations?project_id=global-pollinator-watch&license=cc0
+    domain_share: null
+    resolution: null
+    latest_data: 2026-12
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC0 for the footprint subset
+    api: true
+    account_required: false
+  footprint:
+    kind: points
+    bit: 14
+    fidelity: data
+    source: https://api.inaturalist.org/v2/observations?project_id=global-pollinator-watch&license=cc0
+    license: CC0 1.0
+    retrieved: '2026-12-07'
+    note: Public CC0 coordinates for observations from 1 October to 7 December 2026.
+  sites: sites/pollinator.json
+  deeplink: null
+  not_here: No public CC0 observation in this footprint cell.
+  sources:
+  - url: https://earthwatch.org/global-pollinator-watch
+    supports: name, realm, form, status, operators, problem, summary, sensors
+  - url: https://api.inaturalist.org/v1/projects/global-pollinator-watch
+    supports: launched, operators, status
+  - url: https://api.inaturalist.org/v2/observations?project_id=global-pollinator-watch&license=cc0
+    supports: access, footprint, not_here, cadence, audit.latest_data
+- id: eutrophication
+  name: Global Eutrophication Watch
+  noun: Eutrophication
+  realm: coast
+  form: platform
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2021
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: NOWPAP Special Monitoring and Coastal Environmental Assessment Regional Activity Centre
+    url: https://cearac.nowpap.org/
+    role: lead
+    hq: null
+  links:
+    site: https://eutrophicationwatch.org/
+    map: https://eutrophicationwatch.org/
+    data: https://eutrophicationwatch.org/docs
+    api: https://api.eutrophicationwatch.org/
+    wayback: null
+  problem: Nutrient enrichment in coastal water needs comparisons across places with different monitoring programmes.
+  summary: Global Eutrophication Watch uses satellite measurements of chlorophyll-a to assess phytoplankton and
+    coastal water quality. Its tools link site-level time series to regional comparisons.
+  tagline: null
+  sensors:
+  - optical
+  cadence: annual
+  audit:
+    planet_share:
+      value: 0.024182946256165155
+      method: computed
+      source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    domain_share: null
+    resolution: null
+    latest_data: null
+    checked: '2026-12-07'
+  access:
+    open: null
+    license: null
+    api: true
+    account_required: null
+  footprint:
+    kind: polygons
+    bit: 15
+    fidelity: proxy
+    source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    license: Public domain
+    retrieved: '2026-12-07'
+    note: The published map combines regional Earth Engine products. The mask represents a quarter-degree coastal
+      ocean band derived from Natural Earth shorelines.
+  sites: null
+  deeplink: null
+  not_here: Outside the coastal ocean proxy.
+  sources:
+  - url: https://cearac.nowpap.org/global-eutrophication-watch/
+    supports: name, realm, form, operators, problem, summary, sensors, status
+  - url: https://doi.org/10.1038/s41467-021-26391-9
+    supports: launched, summary
+  - url: https://eutrophicationwatch.org/docs
+    supports: cadence, access
+  - url: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    supports: footprint, not_here
+- id: stratospheric-aerosol
+  name: Global Stratospheric Aerosol Watch
+  noun: Stratospheric Aerosol
+  realm: air
+  form: platform
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: null
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Laboratoire Atmosphères, Observations Spatiales
+    url: https://www.latmos.ipsl.fr/
+    role: lead
+    hq: null
+  links:
+    site: https://aerosolstrato.projet.latmos.ipsl.fr/o/GSAWintro.html
+    map: https://aerosolstrato.projet.latmos.ipsl.fr/o/data/GlobalSAOD/GlobalSAOD.html
+    data: https://aerosolstrato.projet.latmos.ipsl.fr/o/data/GlobalSAOD/GlobalSAOD.html
+    api: null
+    wayback: null
+  problem: Stratospheric aerosols from eruptions and fires need observations that can be compared across instruments.
+  summary: Global Stratospheric Aerosol Watch displays satellite lidar and other observations of stratospheric aerosol
+    events. The portal contains near-real-time and historical views.
+  tagline: null
+  sensors:
+  - lidar
+  - optical
+  cadence: near-real-time
+  audit:
+    planet_share:
+      value: 1.0
+      method: computed
+      source: https://aerosolstrato.projet.latmos.ipsl.fr/o/GSAWintro.html
+    domain_share: null
+    resolution: null
+    latest_data: null
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: null
+    api: null
+    account_required: false
+  footprint:
+    kind: global
+    bit: 16
+    fidelity: proxy
+    source: https://aerosolstrato.projet.latmos.ipsl.fr/o/GSAWintro.html
+    license: CC BY 4.0 for the registry-derived mask
+    retrieved: '2026-12-07'
+    note: The global mask represents the scope of the observing system. The actual satellite tracks vary over time.
+  sites: null
+  deeplink: null
+  not_here: The portal covers the global stratosphere.
+  sources:
+  - url: https://aerosolstrato.projet.latmos.ipsl.fr/o/GSAWintro.html
+    supports: name, realm, form, status, problem, summary, sensors, cadence, footprint, not_here
+  - url: https://www.eorc.jaxa.jp/EARTHCARE/event/ws2025/poster-data/Annex5_Kadygrov.pdf
+    supports: operators, sensors, status
+  - url: https://aerosolstrato.projet.latmos.ipsl.fr/o/data/GlobalSAOD/GlobalSAOD.html
+    supports: access
+- id: greenhouse-gas
+  name: Global Greenhouse Gas Watch
+  noun: Greenhouse Gas
+  realm: air
+  form: program
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2023
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - *id003
+  links:
+    site: https://g3w.wmo.int/site/global-greenhouse-gas-watch-g3w?page=1
+    map: null
+    data: null
+    api: null
+    wayback: null
+  problem: Greenhouse gas flux estimates need consistent global coverage and comparisons across observing systems.
+  summary: The World Meteorological Organization coordinates greenhouse gas observations and atmospheric modelling.
+    The programme was approved by the World Meteorological Congress in May 2023.
+  tagline: null
+  sensors:
+  - in-situ
+  - optical
+  - models
+  cadence: null
+  audit:
+    planet_share:
+      value: 1.0
+      method: computed
+      source: https://g3w.wmo.int/site/global-greenhouse-gas-watch-g3w?page=1
+    domain_share: null
+    resolution: null
+    latest_data: null
+    checked: '2026-12-07'
+  access:
+    open: null
+    license: null
+    api: null
+    account_required: null
+  footprint:
+    kind: global
+    bit: 17
+    fidelity: proxy
+    source: https://g3w.wmo.int/site/global-greenhouse-gas-watch-g3w?page=1
+    license: CC BY 4.0 for the registry-derived mask
+    retrieved: '2026-12-07'
+    note: The global mask represents the programme’s stated scope. It does not depict a specific observing product.
+  sites: null
+  deeplink: null
+  not_here: The programme’s stated scope is global.
+  sources:
+  - url: https://g3w.wmo.int/site/global-greenhouse-gas-watch-g3w?page=1
+    supports: name, realm, form, status, operators, problem, summary, sensors, footprint, not_here
+  - url: https://public.wmo.int/news/media-centre/world-meteorological-congress-approves-global-greenhouse-gas-watch
+    supports: launched, summary, operators
+- id: pollution
+  name: Global Pollution Watch
+  noun: Pollution
+  realm: coast
+  form: platform
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2026
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Wildlife Conservation Society
+    url: https://www.wcs.org/
+    role: lead
+    hq: null
+  - name: Fluvio
+    url: https://fluvio.com.au/
+    role: partner
+    hq: null
+  - name: Sparkgeo
+    url: https://sparkgeo.com/
+    role: partner
+    hq: null
+  - name: The University of Queensland
+    url: https://uq.edu.au/
+    role: partner
+    hq: null
+  - name: Coral Research & Development Accelerator Platform
+    url: https://cordap.org/
+    role: funder
+    hq: null
+  links:
+    site: https://globalpollutionwatch.org/
+    map: https://globalpollutionwatch.org/
+    data: https://globalpollutionwatch.org/science-and-methods
+    api: null
+    wayback: null
+  problem: Land-based sediment and nutrient pollution can reach coastal reefs and seagrass through rivers.
+  summary: Global Pollution Watch maps modelled sediment loads from land and exposure in tropical and subtropical
+    coastal waters. The beta shows five-year snapshots from 2000 through 2020.
+  tagline: null
+  sensors:
+  - models
+  - optical
+  cadence: null
+  audit:
+    planet_share:
+      value: 0.012675409143777315
+      method: computed
+      source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    domain_share: null
+    resolution: 90 m for the sediment load model
+    latest_data: 2020
+    checked: '2026-12-07'
+  access:
+    open: null
+    license: null
+    api: null
+    account_required: false
+  footprint:
+    kind: polygons
+    bit: 18
+    fidelity: proxy
+    source: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    license: Public domain
+    retrieved: '2026-12-07'
+    note: The beta publishes watershed tiles. Reuse terms for those tiles could not be verified. The mask depicts
+      a quarter-degree coastal ocean band between 35° south and 35° north.
+  sites: null
+  deeplink:
+    template: https://globalpollutionwatch.org/?lat={lat}&lng={lon}&zoom={zoom}
+    zoom: 9
+  not_here: Outside the tropical and subtropical coastal proxy.
+  sources:
+  - url: https://globalpollutionwatch.org/about
+    supports: name, realm, form, status, launched, operators, problem, summary, access
+  - url: https://globalpollutionwatch.org/science-and-methods
+    supports: sensors, audit.resolution, audit.latest_data, summary
+  - url: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+    supports: footprint, not_here
+- id: global-watch
+  name: Global * Watch
+  noun: '*'
+  realm: land
+  form: platform
+  status: newly-described
+  status_checked: '2026-12-07'
+  launched: 2026
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Jona Raphael
+    url: https://jonaraphael.com/
+    role: lead
+    hq: null
+  links:
+    site: https://jonaraphael.com/globalwatch/
+    map: null
+    data: https://github.com/jonaraphael/global-gw-watch
+    api: null
+    wayback: null
+  problem: Environmental monitoring projects with the same naming convention have separate maps and data sources.
+  summary: Global * Watch catalogs environmental monitoring efforts whose names begin with Global and end with Watch.
+    The globe shows their published footprints and documented proxies.
+  tagline: null
+  sensors:
+  - reports
+  cadence: irregular
+  audit:
+    planet_share: null
+    domain_share: null
+    resolution: null
+    latest_data: null
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: CC BY 4.0 for registry data
+    api: false
+    account_required: false
+  footprint:
+    kind: none
+    bit: null
+    fidelity: null
+    source: null
+    license: null
+    retrieved: null
+    note: null
+  sites: null
+  deeplink: null
+  not_here: The registry has no footprint of its own.
+  sources:
+  - url: https://jonaraphael.com/globalwatch/
+    supports: name, realm, form, status, launched, operators, problem, summary, sensors, cadence, not_here
+  - url: https://github.com/jonaraphael/global-gw-watch
+    supports: access
+  meta: true
