@@ -37,6 +37,8 @@ def destinations(watch):
     urls.extend(source["url"] for source in watch.get("footprint", {}).get("sources", []))
     urls.append(watch.get("audit", {}).get("last_release_source"))
     urls.append(watch.get("last_verified", {}).get("source"))
+    urls.append((watch.get("evidence") or {}).get("source"))
+    urls.append((watch.get("name_evidence") or {}).get("url"))
     return list(dict.fromkeys(urldefrag(url).url for url in urls if url))
 
 

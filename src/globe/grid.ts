@@ -1,4 +1,4 @@
-import type { Position, UnwatchedShares, Watch } from '../data/types';
+import type { Position, Watch } from '../data/types';
 
 export const WIDTH = 1440;
 export const HEIGHT = 720;
@@ -112,11 +112,12 @@ export function popcount(value: number): number {
   return Math.imul((value + (value >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
 }
 
-export function unwatchedShares({ coverage, land }: Grid, mask: number): UnwatchedShares {
+export function unwatchedShares({ coverage, land }: Grid, mask: number) {
   let total = 0;
   let landTotal = 0;
   let open = 0;
   let landOpen = 0;
+  const soleAreas = new Float64Array(32);
   for (let row = 0; row < HEIGHT; row++) {
     const weight = Math.cos((90 - (row + 0.5) * STEP) * radians);
     const start = row * WIDTH;
@@ -125,9 +126,12 @@ export function unwatchedShares({ coverage, land }: Grid, mask: number): Unwatch
     let landOpenRow = 0;
     for (let cell = start; cell < start + WIDTH; cell++) {
       landRow += land[cell];
-      if (!(coverage[cell] & mask)) {
+      const bits = coverage[cell] & mask;
+      if (!bits) {
         openRow++;
         landOpenRow += land[cell];
+      } else if (!(bits & (bits - 1))) {
+        soleAreas[31 - Math.clz32(bits)] += weight;
       }
     }
     total += WIDTH * weight;
@@ -135,7 +139,11 @@ export function unwatchedShares({ coverage, land }: Grid, mask: number): Unwatch
     open += openRow * weight;
     landOpen += landOpenRow * weight / 255;
   }
-  return { earth: open / total, land: landOpen / landTotal, ocean: (open - landOpen) / (total - landTotal) };
+  const largestSoleArea = Math.max(...soleAreas);
+  return {
+    earth: open / total, land: landOpen / landTotal, ocean: (open - landOpen) / (total - landTotal),
+    soleBit: largestSoleArea ? soleAreas.indexOf(largestSoleArea) : null, soleShare: largestSoleArea / total,
+  };
 }
 
 export function footprintPoint(coverage: Uint32Array, bit: number): Position | null {

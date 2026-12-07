@@ -466,3 +466,132 @@ Renewables moved from Dormant to Extant. The public atlas appeared less than 24 
 | Exactly one Watch among covered cells, Data-derived only | 89.02433% (371,300/417,077) | 89.12319% (371,633/416,988) |
 
 The only removed 2026 footprint bit is Plastic. Its public snapshot still supplies cells for its operating year. The coverage summary fingerprints both shipped gzip grids. Whole-realm proxies are eligible for All footprints and obey the same blanket rule as other kinds. The census contains no whole-realm footprint. Fishing and Eutrophication credit Natural Earth for their ocean clipping alongside their primary datasets. Cryosphere separately credits Natural Earth glaciated areas and WMO OSCAR/Surface stations. [Coverage summary](coverage.json) · [Fishing effort](https://zenodo.org/records/14982712) · [ETOPO](https://www.ncei.noaa.gov/products/etopo-global-relief-model) · [Natural Earth land mask](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/) · [Natural Earth glaciated areas](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-glaciated-areas/) · [WMO OSCAR/Surface](https://oscar.wmo.int/surface/)
+
+## Round 7 census, 2026-12-07
+
+### Operating roster and census decisions
+
+The reviewed year is 2026. Each counted record carries its latest verified dated activity in `watches.yaml`. Dam retains the July 2024 release and Dormant status. The May 2026 ICOLD proceedings document work on the database. Lake’s February archive establishes public availability by that date. Its live Lake Victoria metadata gives a 3 December 2026 cutoff for the Effective Drought Index. [Dam inventory](https://doi.org/10.6084/m9.figshare.25988293) · [Dam proceedings](https://www.confluvio.com/publications/icold-2026-harmonizing-dam-and-reservoir-information) · [Lake archive](https://web.archive.org/web/20260213102936/https://www.globallakewatch.com/) · [Lake Victoria hydrological data](https://www.globallakewatch.com/wb_api_geo_test/api/v1/Geo/GetWaterLevelByCategory?area=Victoria&category=hydrological)
+
+| Lead | Decision |
+| --- | --- |
+| Global Species Watch | Strict. The public application provides habitat maps for more than 500,000 species. It credits a research team working with the World Bank and Global Environment Facility and cites GBIF input dated 1 July 2026. The study describes the occurrence-mapping method. A combined footprint for the published taxon and country views was not verified. [Application](https://globalspecieswatch.net/) · [GBIF download](https://doi.org/10.15468/dl.teccpa) · [Methods paper](https://essd.copernicus.org/articles/18/2371/2026/) |
+| Global Weather Watch | Strict. The title, climate time series and dated downloads establish a public monitoring dashboard. Verisign records the domain registration on 30 October 2026. The first verified snapshot on the registered host dates to 31 October. Earlier files in the snapshot index predate the domain registration. The manifest gives a 6 December refresh. No single geographic footprint was verified across the dashboard’s source series. [Dashboard](https://weatherglobalwatch.com/) · [Methods](https://weatherglobalwatch.com/about.html) · [Registration](https://rdap.verisign.com/com/v1/domain/WEATHERGLOBALWATCH.COM) · [Snapshot index](https://weatherglobalwatch.com/data/archive/index.json) · [31 October download](https://weatherglobalwatch.com/data/archive/2026-10-31/ace_season.csv) · [November archive](https://weatherglobalwatch.com/data.html) · [6 December manifest](https://weatherglobalwatch.com/data/manifest.json) |
+| Global Disaster Watch, video | Separate strict effort from the blog series. The site’s written reports are marked as samples. Its linked channel publishes a recurring set of dated natural-hazard videos under the exact name, including two on 2 October 2026. The site’s map marks documentary locations. The record carries No map. [Site](https://global-disaster-watch.vercel.app/) · [Channel feed](https://www.youtube.com/feeds/videos.xml?channel_id=UCqmF4ZZG766WYtFK614swaA) · [Project repository](https://github.com/One-012/global-disaster-watch) · [Sample reports source](https://raw.githubusercontent.com/One-012/global-disaster-watch/main/lib/reports.ts) · [Blog edition](https://globaldisasterwatch.blogspot.com/2016/08/thursday-august-25-2016.html) |
+| RiverData flood monitoring | Candidate (a). The page title is “Flood monitoring - River conditions and verified sources” and the sentence-case heading “Global flood watch” describes that section. The earlier Dartmouth-linked Global Flood Watch remains strict. [RiverData](https://riverdata.org/en?section=floods) · [Earlier Watch](https://www.isprs.org/proceedings/xxxviii/part8/pdf/jts35_20100301164014.pdf#page=3) |
+| Global Bioenergy Watch | Strict. The producer-level biochar table has the exact product name in its page title and publishes durable carbon removal data alongside the site’s market and policy products. [Table](https://www.globalbioenergywatch.org/supply/biochar) · [Methodology](https://www.globalbioenergywatch.org/data-sources) |
+| Global Mining Watch, Monash | Strict with data-deficient status. The Monash grant page and the published study identify the named research effort and public mapping output. The duplicate exclusion was removed. [Monash](https://research.monash.edu/en/projects/global-mining-watch-a-large-scale-geo-spatial-analysis-from-globa/) · [Paper](https://research.monash.edu/files/653422472/649874084-oa.pdf) |
+| Global Seagrass Watch | The German Aerospace Center lists Cologne as its headquarters. The entry credits DLR. [DLR Cologne](https://www.dlr.de/en/dlr/locations-and-offices/cologne) |
+| Global Water Watch, Auburn | The earliest specific program activity found was water monitoring training in Ecuador in 1994, recorded in Auburn’s program history. A 2015 program presentation dates its origins to the early 1990s. The 2003 copyright year refers to the site. [Auburn account](https://aaes.auburn.edu/wrc/2019spiritofsustainabilityaward/) · [Program presentation](https://www.geoaquawatch.org/geo-aquawatch-webinar-series/) · [Auburn site](https://aaes.auburn.edu/globalwaterwatch/) |
+| CropWatch and CoralWatch | Both use a recognizable Watch brand with “Global” omitted and qualify under rule (b). Rule (a) covers other global monitors. [CropWatch](https://cloud.cropwatch.com.cn/web/about) · [CoralWatch](https://coralwatch.org/about/) |
+
+### Domain ledger
+
+All 104 prior dates were retained. The reversed Weather hostname and the video Disaster Watch hostname were added, for 106 domains. Sighting issues 1, 2 and 4–7 remain pending. Issue 3 was closed and its domain is parked. DNS and certificate discovery are limited to the `global…watch` order. The fixed-noun DNS fallback is the only scan path for domains without certificates. [Sighting queue](https://github.com/jonaraphael/global-gw-watch/issues?q=is%3Aissue%20label%3Asighting) · [Ledger](scan/seen.json)
+
+| Domains | Disposition and reason |
+| --- | --- |
+| `globalspecieswatch.net`, `globalspecieswatch.org` | The .net application is strict. Both HTTP and HTTPS to .org timed out. [Application](https://globalspecieswatch.net/) · [.org lead](https://globalspecieswatch.org/) |
+| `globalturtlewatch.com`, `globalturtlewatch.org` | The reviewed redirects lead to Upwell. The destination uses the Upwell name. [Upwell](https://www.upwell.org/) |
+| `globalwildlifewatch.com`, `globalwildlifewatch.org` | The reviewed redirects lead to Wildlife Conservation Society. The destination uses the WCS name. [WCS](https://www.wcs.org/) |
+| `globalairwatch.org`, `globalcoastwatch.org`, `globalmigrationwatch.com` | The Air endpoint returns an unknown-domain error. Coast is parked. Migration timed out. [Air](http://globalairwatch.org/) · [Coast](http://globalcoastwatch.org/) · [Migration](https://globalmigrationwatch.com/) |
+| `globalfishwatch.com`, `globalfishwatch.info`, `globalfishwatch.net`, `globalfishwatch.org` | All redirect to Global Fishing Watch. [Fishing](https://globalfishingwatch.org/) |
+| `globalforestwatch.com`, `globalforestwatch.net` | Both HTTP endpoints redirect to the Nature site after the rename. [Forest .com](http://globalforestwatch.com/) · [Forest .net](http://globalforestwatch.net/) |
+| `globaloceanwatch.org`, `globalfishingwatch.io` | The Ocean apex is parked. Fishing’s .io HTTP request returned 410 and HTTPS failed. [Ocean apex](http://globaloceanwatch.org/) · [Fishing .io](http://globalfishingwatch.io/) |
+
+### Name evidence by record
+
+| ID | Kind | Publisher source |
+| --- | --- | --- |
+| `fishing` | title | [Name evidence](https://globalfishingwatch.org/) |
+| `forest` | title | [Name evidence](https://www.wri.org/news/release-global-forest-watch-becomes-global-nature-watch-expanding-cover-more-land-ecosystems) |
+| `nature` | title | [Name evidence](https://globalnaturewatch.org/) |
+| `mangrove` | title | [Name evidence](https://www.globalmangrovewatch.org/) |
+| `water` | heading | [Name evidence](https://www.globalwaterwatch.earth/) |
+| `wetland` | heading | [Name evidence](https://www.globalwetlandwatch.org/) |
+| `plastic` | heading | [Name evidence](https://globalplasticwatch.org/) |
+| `renewables` | heading | [Name evidence](https://github.com/microsoft/global-renewables-watch) |
+| `pasture` | heading | [Name evidence](https://github.com/wri/global-pasture-watch) |
+| `dam` | document | [Name evidence](https://doi.org/10.6084/m9.figshare.25988293) |
+| `seagrass` | document | [Name evidence](https://elib.dlr.de/194635/) |
+| `atmosphere` | heading | [Name evidence](https://wmo.int/all-activities/research/global-atmosphere-watch-gaw-programme) |
+| `cryosphere` | heading | [Name evidence](https://globalcryospherewatch.org/global-cryosphere-watch/) |
+| `cooling` | heading | [Name evidence](https://www.unep.org/en/publications/report/global-cooling-watch-2025) |
+| `bat` | title | [Name evidence](https://api.inaturalist.org/v1/projects/global-bat-watch) |
+| `pollinator` | heading | [Name evidence](https://earthwatch.org/global-pollinator-watch) |
+| `eutrophication` | heading | [Name evidence](https://cearac.nowpap.org/global-eutrophication-watch/) |
+| `stratospheric-aerosol` | heading | [Name evidence](https://aerosolstrato.projet.latmos.ipsl.fr/o/GSAWintro.html) |
+| `greenhouse-gas` | title | [Name evidence](https://g3w.wmo.int/site/global-greenhouse-gas-watch-g3w?page=1) |
+| `pollution` | title | [Name evidence](https://globalpollutionwatch.org/) |
+| `lake` | title | [Name evidence](https://www.globallakewatch.com/) |
+| `lake-2017` | document | [Name evidence](https://sentinel-hub.github.io/custom-scripts/sentinel-2/ulyssys_water_quality_viewer/doc/Ulyssys_Water_Quality_Viewer_supplementary_preprint.pdf#page=3) |
+| `ocean` | heading | [Name evidence](https://ocean-sites.org/index.php/resarch-framework/) |
+| `water-auburn` | heading | [Name evidence](https://aaes.auburn.edu/globalwaterwatch/) |
+| `overberg-renosterveld` | heading | [Name evidence](https://overbergrenosterveld.org.za/saeon-fynbos-node-launches-the-global-overberg-renosterveld-watch-application/) |
+| `barn-swallow` | title | [Name evidence](https://api.inaturalist.org/v1/projects/global-barn-swallow-nest-watch) |
+| `sand` | title | [Name evidence](https://sadiulchyon.github.io/global-sand-watch/) |
+| `bioenergy` | title | [Name evidence](https://www.globalbioenergywatch.org/supply/biochar) |
+| `reef` | heading | [Name evidence](https://web.archive.org/web/20220110035846/https://www.globalreefwatch.org/) |
+| `flood` | document | [Name evidence](https://www.isprs.org/proceedings/xxxviii/part8/pdf/jts35_20100301164014.pdf#page=3) |
+| `glacier` | title | [Name evidence](https://www.glaciers.com/watch) |
+| `quake` | title | [Name evidence](https://globalquakewatch.netlify.app/) |
+| `water-us` | heading | [Name evidence](https://www.globalwaterwatch.com/about) |
+| `mining-monash` | heading | [Name evidence](https://research.monash.edu/en/projects/global-mining-watch-a-large-scale-geo-spatial-analysis-from-globa/) |
+| `disaster` | heading | [Name evidence](https://globaldisasterwatch.blogspot.com/) |
+| `species` | heading | [Name evidence](https://globalspecieswatch.net/) |
+| `weather` | heading | [Name evidence](https://weatherglobalwatch.com/) |
+| `disaster-video` | title | [Name evidence](https://global-disaster-watch.vercel.app/) |
+| `global-watch` | title | [Name evidence](https://jonaraphael.com/globalwatch/) |
+
+### Coverage changes
+
+The chair adopted one presence rule because the 25% cell-area cutoff suppressed sparse subjects. It reduced mapped Mangrove cells from 7,803 to 150. A qualifying native pixel now marks every display cell it overlaps. The footprint shows where the subject occurs on the globe. Planet share uses source area. The Wetland proxy includes qualifying GLWD pixels in the Rub al Khali (149 pixels) and Gobi (3 pixels) test cells. The central Sahara test cell has zero qualifying pixels. [Mangrove extent](https://zenodo.org/records/12756047) · [HydroSHEDS GLWD](https://www.hydrosheds.org/products/glwd) · [Pixel conditions](../pipeline/README.md#coverage-and-area)
+
+The Quake grid uses 140,273 USGS catalogue events from 7 December 2025 UTC inclusive to 7 December 2026 UTC exclusive. It retains data fidelity because the Watch uses the same catalogue’s real-time feed. The reproducible monthly query is in the pipeline instructions. [Watch implementation](https://github.com/saachipongde/global-quake-watch/blob/2438467506d2649cf7c0a1a5566ee181aa8d2c40/src/App.js) · [Catalogue](https://earthquake.usgs.gov/data/comcat/) · [Pipeline](../pipeline/README.md)
+
+| Watch footprint | Round 6 cells | Round 7 25% build cells | Final cells |
+| --- | ---: | ---: | ---: |
+| `fishing` | 258,677 | 220,791 | 258,677 |
+| `forest` | 106,635 | 106,625 | 193,200 |
+| `nature` | 170,474 | 170,474 | 230,425 |
+| `mangrove` | 7,803 | 150 | 7,803 |
+| `water` | 27,687 | 27,687 | 27,687 |
+| `wetland` | 92,631 | 49,341 | 242,028 |
+| `plastic` | 1,200 | 1,200 | 1,200 |
+| `renewables` | 23,850 | 23,850 | 23,850 |
+| `pasture` | 157,013 | 65,535 | 151,728 |
+| `dam` | 24,800 | 24,800 | 24,800 |
+| `atmosphere` | 1,036,800 | 1,036,800 | 1,036,800 |
+| `cryosphere` | 112,949 | 112,949 | 112,949 |
+| `bat` | 841 | 841 | 841 |
+| `pollinator` | 87 | 87 | 87 |
+| `eutrophication` | 90,027 | 67,671 | 90,027 |
+| `stratospheric-aerosol` | 1,036,800 | 1,036,800 | 1,036,800 |
+| `pollution` | 18,072 | 18,072 | 18,072 |
+| `barn-swallow` | 230 | 230 | 230 |
+| `quake` | 753 | 12,819 | 12,819 |
+| `water-us` | 19,028 | 19,028 | 19,028 |
+
+Pasture overlaps were checked in the native equal-area projection. A comparison against round 6 found 5,289 old cells without a qualifying overlap and four additional cells with a qualifying overlap. The two Pasture checks in Kansas and France and the Everglades Mangrove cell count under the final rule. The Sodankylä CryoNet station cell stays set. [Pasture product](https://zenodo.org/records/14933679) · [WMO snapshot](../pipeline/inputs/cryosphere-stations-2026-12-07.csv) · [Grid regression checks](../tests/test_data.py)
+
+| 2026 metric | Round 6 | Round 7 25% build | Final |
+| --- | ---: | ---: | ---: |
+| Strict Watches | 36 | 38 | 38 |
+| Candidates | 20 | 21 | 21 |
+| Exclusions | 7 | 6 | 6 |
+| Data-deficient strict Watches | 14 | 17 | 17 |
+| Operating Watches | 25 | 27 | 27 |
+| Operating and mapped | 17 | 17 | 17 |
+| Operating with no footprint | 8 | 10 | 10 |
+| All footprints, mask | 3994541 | 3994541 | 3994541 |
+| All footprints, Unwatched Earth / land / ocean | 37.57223% / 10.17126% / 48.62733% | 42.90123% / 14.18646% / 54.48638% | 35.82165% / 5.13322% / 48.20310% |
+| All footprints, count 1 among covered cells | 64.73803% (402,611 / 621,908) | 73.66759% (424,620 / 576,400) | 57.39034% (365,367 / 636,635) |
+| All footprints, Fishing sole cover as share of Earth | 29.25499% | 25.33815% | 28.97178% |
+| Data-derived only, mask | 1598345 | 1598345 | 1598345 |
+| Data-derived only, Unwatched Earth / land / ocean | 48.01125% / 36.55642% / 52.63278% | 59.30625% / 59.75505% / 59.12518% | 47.87946% / 37.35861% / 52.12416% |
+| Data-derived only, count 1 among covered cells | 89.12319% (371,633 / 416,988) | 92.12754% (295,231 / 320,459) | 87.91336% (366,742 / 417,163) |
+| Data-derived only, Fishing sole cover as share of Earth | 32.63038% | 28.11640% | 32.26875% |
+
+Ledger totals: watch 20, candidate 1, alias 12, excluded 42, parked 8, unreachable 17, pending 6.
+
+Additional round 7 record links cover the Lake Victoria station detail, operating observations for Bat and Pollinator, the Cooling launch, the Quake live feed, the Weather archived November CSV and the institutions credited by Species. [Lake Victoria details](https://www.globallakewatch.com/wb_api_geo_test/api/v1/Geo/GetAreaDetails?Area=Victoria) · [Bat feed](https://api.inaturalist.org/v1/observations?project_id=global-bat-watch&order_by=observed_on&order=desc&per_page=1) · [Pollinator feed](https://api.inaturalist.org/v1/observations?project_id=global-pollinator-watch&order_by=observed_on&order=desc&per_page=1) · [Cooling launch](https://coolcoalition.org/events/launch-global-cooling-watch-2025) · [Quake live feed](https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_month.geojson) · [Weather archived SOI data](https://weatherglobalwatch.com/data/archive/2026-11-30/soi_cru.csv) · [World Bank](https://www.worldbank.org/) · [Global Environment Facility](https://www.thegef.org/)

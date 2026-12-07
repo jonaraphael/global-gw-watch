@@ -50,7 +50,7 @@
   cadence: near-real-time
   audit:
     planet_share:
-      value: 0.242315436434393
+      value: 0.24231543643440465
       method: computed
       source: https://zenodo.org/records/14982712
       basis: Area of 2024 fleet bins with positive modeled AIS fishing effort at 0.1°, of Earth’s 510,072,000 km²
@@ -71,8 +71,8 @@
     source: https://zenodo.org/records/14982712
     license: CC BY-NC 4.0
     retrieved: '2026-12-07'
-    note: Powered by Global Fishing Watch. The 2024 v3.0 AIS release marks cells intersecting any 0.1° bin with
-      modeled fishing effort. Fully land cells are excluded. The 2024 observations are provisional.
+    note: Cells mark any overlap with a 0.1° bin with positive modeled AIS fishing hours in 2024. The mask excludes
+      fully land cells. The planet share uses the area of the qualifying bins.
     vintage: '2024'
     sources:
     - name: Global Fishing Watch 2024 apparent fishing effort
@@ -85,7 +85,7 @@
   deeplink:
     template: https://globalfishingwatch.org/platform/map?latitude={lat}&longitude={lon}&zoom={zoom}
     zoom: 9
-  not_here: No modeled 2024 fishing effort in the source cells intersecting this location.
+  not_here: The fishing-effort layer has no qualifying bin in this cell after land masking.
   sources:
   - url: https://globalfishingwatch.org/dataset-and-code-fishing-activity/
     supports: name, realm, form, problem, summary, sensors, status, cadence, audit.resolution, access
@@ -105,6 +105,14 @@
     supports: cadence, audit.latest_data
   - url: https://globalfishingwatch.org/press-release/global-fishing-watch-launches-major-data-upgrade-for-clearer-picture-of-global-fishing-activity/
     supports: operation
+  evidence:
+    date: '2026-10-21'
+    source: https://globalfishingwatch.org/press-release/global-fishing-watch-launches-major-data-upgrade-for-clearer-picture-of-global-fishing-activity/
+    note: Public map, API and dataset pipeline upgrade.
+  name_evidence:
+    url: https://globalfishingwatch.org/
+    quote: Global Fishing Watch
+    kind: title
 - id: forest
   name: Global Forest Watch
   noun: Forest
@@ -169,8 +177,9 @@
     license: CC BY 4.0
     retrieved: '2026-12-07'
     note: 2020 Copernicus Climate Change Service land cover (v2.1.1, 300 m, Stanford Natural Capital Alliance copy).
-      Cells with at least 25% tree-covered and woody mosaic classes between 80°N and 60°S. Global Watch data layers
-      have separate extents and the high-resolution Hansen global files exceed the download budget.
+      Cells mark any pixel in the selected tree-covered and woody mosaic classes between 80°N and 60°S. The planet
+      share uses the area of those pixels. Global Watch data layers have separate extents and the high-resolution
+      Hansen global files exceed the download budget.
     vintage: '2020'
   sites: null
   deeplink:
@@ -194,6 +203,10 @@
     supports: launched, summary
   - url: https://web.archive.org/web/20260729103629/https://www.globalforestwatch.org/
     supports: tagline
+  name_evidence:
+    url: https://www.wri.org/news/release-global-forest-watch-becomes-global-nature-watch-expanding-cover-more-land-ecosystems
+    quote: 'RELEASE: Global Forest Watch Becomes Global Nature Watch, Expanding to Cover More Land Ecosystems'
+    kind: title
 - id: nature
   name: Global Nature Watch
   noun: Nature
@@ -263,9 +276,9 @@
     license: CC BY 4.0
     retrieved: '2026-12-07'
     note: 2020 Copernicus Climate Change Service land cover (v2.1.1, 300 m, Stanford Natural Capital Alliance copy).
-      Cells with at least 25% tree, shrub, grass, herbaceous mosaic, moss, lichen and vegetated wetland classes
-      between 80°N and 60°S. Global Watch data layers have separate extents and the high-resolution Hansen global
-      files exceed the download budget.
+      Cells mark any pixel in the selected tree, shrub, grass, herbaceous mosaic, moss, lichen and vegetated wetland
+      classes between 80°N and 60°S. The planet share uses the area of those pixels. Global Watch data layers have
+      separate extents and the high-resolution Hansen global files exceed the download budget.
     vintage: '2020'
   sites: null
   deeplink:
@@ -292,6 +305,15 @@
     supports: audit.latest_data
   - url: https://globalnaturewatch.org/
     supports: tagline
+  evidence:
+    date: '2026-09-21'
+    source: https://www.wri.org/news/release-global-forest-watch-becomes-global-nature-watch-expanding-cover-more-land-ecosystems
+    note: WRI carried over the operating forest-monitoring tools at the rename. The Horizon preview is a tool within
+      that service.
+  name_evidence:
+    url: https://globalnaturewatch.org/
+    quote: Global Nature Watch
+    kind: title
 - id: mangrove
   name: Global Mangrove Watch
   noun: Mangrove
@@ -354,7 +376,7 @@
     source: https://www.mangrovealliance.org/news/global-mangrove-watch-4-launch
   audit:
     planet_share:
-      value: 0.0002967999788517316
+      value: 0.00029679997885173224
       method: computed
       source: https://zenodo.org/records/12756047
       basis: 151,389 km² from native 10 m mangrove pixels in the GMW v4.0.19 map for 2020, of Earth’s 510,072,000
@@ -382,11 +404,12 @@
     source: https://zenodo.org/records/12756047
     license: CC BY 4.0
     retrieved: '2026-12-07'
-    note: Version 4.0.19 map of 2020 mangrove extent.
+    note: Cells mark any overlap with a native 2020 mangrove presence pixel. The planet share uses native mangrove
+      extent.
     vintage: '2020'
   sites: null
   deeplink: null
-  not_here: No mangrove pixels in the footprint.
+  not_here: The mangrove raster has no presence pixel overlapping this cell.
   sources:
   - url: https://zenodo.org/records/12756047
     supports: name, realm, sensors, audit.resolution, audit.latest_data, access, problem, summary, footprint, not_here
@@ -404,6 +427,14 @@
     supports: audit.domain_share
   - url: https://www.aber.ac.uk/en/news/archive/2026/08/title-288760-en.html
     supports: operation, audit.latest_data
+  evidence:
+    date: '2026-07-27'
+    source: https://www.mangrovealliance.org/news/global-mangrove-watch-4-launch
+    note: Version 4.1 extended annual extent through 2025 and published loss alerts through June 2026.
+  name_evidence:
+    url: https://www.globalmangrovewatch.org/
+    quote: Global Mangrove Watch
+    kind: title
 - id: water
   name: Global Water Watch
   display_name: Global Water Watch (Deltares)
@@ -507,6 +538,10 @@
     since: 2026-11
     note: Near-real-time monitoring before the November 2026 pause. The November archive preserves the time series.
     source: https://www.globalwaterwatch.earth/
+  name_evidence:
+    url: https://www.globalwaterwatch.earth/
+    quote: Global Water Watch
+    kind: heading
 - id: wetland
   name: Global Wetland Watch
   noun: Wetland
@@ -582,12 +617,12 @@
     source: https://www.hydrosheds.org/products/glwd
     license: CC BY 4.0
     retrieved: '2026-12-07'
-    note: The globe uses HydroSHEDS GLWD v2 as a spatial proxy. It marks cells with at least 10% wetland area after
-      averaging the GLWD area-percent pixels. The planet share uses UNEP’s published Watch extent.
+    note: The HydroSHEDS GLWD v2 proxy marks cells overlapping any native pixel with at least 10% wetland area.
+      The planet share uses UNEP’s published Watch extent.
     vintage: 1984–2020 reference period
   sites: null
   deeplink: null
-  not_here: Mapped wetlands occupy less than 10% of this GLWD proxy cell.
+  not_here: This cell has no HydroSHEDS GLWD v2 pixel with at least 10% wetland area.
   sources:
   - url: https://www.unep.org/en/news-and-stories/press-release/un-partners-launch-high-res-portal-track-changing-wetlands-worldwide
     supports: name, realm, form, status, launched, operators, problem, summary, audit.resolution, audit.planet_share,
@@ -608,6 +643,14 @@
     supports: operators
   - url: https://doi.org/10.5194/essd-17-2277-2025
     supports: footprint.vintage
+  evidence:
+    date: '2026-12-02'
+    source: https://unepdhi.org/global-wetland-watch-a-new-global-platform-for-mapping-and-monitoring-wetlands/
+    note: UNEP-DHI unveiled the full portal and data at the launch event.
+  name_evidence:
+    url: https://www.globalwetlandwatch.org/
+    quote: Global Wetland Watch
+    kind: heading
 - id: plastic
   name: Global Plastic Watch
   noun: Plastic
@@ -702,6 +745,10 @@
     supports: access
   - url: https://github.com/earthrise-media/plastics/blob/912196bfa8e0559a815c3502c286d70f648b433c/data/site_metadata/sites_without_contours.geojson
     supports: audit.site_count, footprint, not_here
+  name_evidence:
+    url: https://globalplasticwatch.org/
+    quote: Global Plastic Watch
+    kind: heading
 - id: renewables
   name: Global Renewables Watch
   noun: Renewables
@@ -805,6 +852,15 @@
     note: The project announced twice-yearly atlas updates. Its verified public release covers observations through
       June 2024.
     source: https://news.microsoft.com/source/2022/09/22/microsoft-planet-and-the-nature-conservancy-launch-the-global-renewables-watch/
+  evidence:
+    date: '2025-03-20'
+    source: https://www.planet.com/pulse/global-renewables-watch/
+    note: The public atlas opened in March and the same v1 inventory was packaged on GitHub in October. The November
+      release contained models.
+  name_evidence:
+    url: https://github.com/microsoft/global-renewables-watch
+    quote: Global Renewables Watch
+    kind: heading
 - id: pasture
   name: Global Pasture Watch
   noun: Pasture
@@ -868,12 +924,12 @@
     source: https://zenodo.org/records/14933679
     license: CC BY 4.0
     retrieved: '2026-12-07'
-    note: The 2022 product models potential livestock use on grassland and cropland. A display cell is marked when
-      it intersects a native 1 km pixel scoring at least 50 out of 100.
+    note: The 2022 product models livestock-use potential on grassland and cropland. Cells mark any overlap with
+      a native 1 km pixel scoring at least 50 out of 100. The planet share uses the area of the qualifying pixels.
     vintage: '2022'
   sites: null
   deeplink: null
-  not_here: No native pixel scoring at least 50 out of 100 intersects this cell.
+  not_here: This cell overlaps no modeled pixel scoring at least 50 out of 100.
   sources:
   - url: https://doi.org/10.5281/zenodo.13890400
     supports: name, realm, form, status, cadence, access, audit.resolution, audit.latest_data
@@ -891,6 +947,14 @@
     supports: links.map
   - url: https://www.wri.org/about/contact
     supports: operators.hq
+  evidence:
+    date: '2025-06-12'
+    source: https://research.wur.nl/en/datasets/global-pasture-watch-annual-grassland-class-and-extent-maps-at-30/
+    note: The 30 m grassland release extends through 2024.
+  name_evidence:
+    url: https://github.com/wri/global-pasture-watch
+    quote: Global Pasture Watch
+    kind: heading
 - id: dam
   name: Global Dam Watch
   noun: Dam
@@ -997,6 +1061,15 @@
     supports: status
   - url: https://www.confluvio.com/publications/icold-2026-harmonizing-dam-and-reservoir-information
     supports: operation
+  evidence:
+    date: 2026-05
+    source: https://www.confluvio.com/publications/icold-2026-harmonizing-dam-and-reservoir-information
+    note: Consortium authors presented progress on expanding the database at ICOLD on 23–29 May 2026. The public
+      inventory remains version 1.0.
+  name_evidence:
+    url: https://doi.org/10.6084/m9.figshare.25988293
+    quote: Global Dam Watch database version 1.0
+    kind: document
 - id: seagrass
   name: Global Seagrass Watch
   noun: Seagrass
@@ -1017,10 +1090,10 @@
     url: https://www.dlr.de/en
     role: lead
     hq:
-      city: Berlin
+      city: Cologne
       country: DE
-      lat: 52.43
-      lon: 13.53
+      lat: 50.852
+      lon: 7.121
   links:
     site: https://elib.dlr.de/194635/
     map: null
@@ -1071,6 +1144,12 @@
     supports: summary, sensors
   - url: https://meetingorganizer.copernicus.org/EGU23/EGU23-12753.html
     supports: audit.latest_data, audit.resolution, summary
+  - url: https://www.dlr.de/en/dlr/locations-and-offices/cologne
+    supports: operators.hq
+  name_evidence:
+    url: https://elib.dlr.de/194635/
+    quote: 'The Global Seagrass Watch service: Cloud-based Coastal Ecosystem Accounting'
+    kind: document
 - id: atmosphere
   name: Global Atmosphere Watch
   noun: Atmosphere
@@ -1156,6 +1235,14 @@
     supports: audit.site_count, summary, sensors
   - url: https://wmo.int/resources/publication-series/greenhouse-gas-bulletin/no-22
     supports: operation, audit.latest_data
+  evidence:
+    date: '2026-10-27'
+    source: https://wmo.int/resources/publication-series/greenhouse-gas-bulletin/no-22
+    note: WMO published the network’s greenhouse gas bulletin from observations through 2025.
+  name_evidence:
+    url: https://wmo.int/all-activities/research/global-atmosphere-watch-gaw-programme
+    quote: Global Atmosphere Watch (GAW) Programme
+    kind: heading
 - id: cryosphere
   name: Global Cryosphere Watch
   noun: Cryosphere
@@ -1245,6 +1332,14 @@
     supports: access
   - url: https://globalcryospherewatch.org/snow-assessments-2025/
     supports: operation
+  evidence:
+    date: 2025-09
+    source: https://globalcryospherewatch.org/snow-assessments-2025/
+    note: The Snow Watch Team published its 2024–25 assessment.
+  name_evidence:
+    url: https://globalcryospherewatch.org/global-cryosphere-watch/
+    quote: Global Cryosphere Watch
+    kind: heading
 - id: cooling
   name: Global Cooling Watch
   noun: Cooling
@@ -1311,6 +1406,14 @@
     supports: access
   - url: https://wedocs.unep.org/items/507e8c47-db6c-424a-9b76-7805a6e1d669/full
     supports: tagline
+  evidence:
+    date: '2025-11-11'
+    source: https://coolcoalition.org/events/launch-global-cooling-watch-2025
+    note: UNEP published the second biennial report at COP30.
+  name_evidence:
+    url: https://www.unep.org/en/publications/report/global-cooling-watch-2025
+    quote: Global Cooling Watch 2025
+    kind: heading
 - id: bat
   name: Global Bat Watch
   noun: Bat
@@ -1381,6 +1484,14 @@
     supports: launched, operators, status
   - url: https://api.inaturalist.org/v2/observations?project_id=global-bat-watch&license=cc0
     supports: access, footprint, not_here, cadence, audit.latest_data, audit.site_count
+  evidence:
+    date: '2026-12-06'
+    source: https://api.inaturalist.org/v1/observations?project_id=global-bat-watch&order_by=observed_on&order=desc&per_page=1
+    note: The project’s observation feed contains a bat observation from that date.
+  name_evidence:
+    url: https://api.inaturalist.org/v1/projects/global-bat-watch
+    quote: Global Bat Watch
+    kind: title
 - id: pollinator
   name: Global Pollinator Watch
   noun: Pollinator
@@ -1458,6 +1569,14 @@
     supports: operators.hq
   - url: https://earthwatch.org/about/overview
     supports: launched, operators
+  evidence:
+    date: '2026-12-07'
+    source: https://api.inaturalist.org/v1/observations?project_id=global-pollinator-watch&order_by=observed_on&order=desc&per_page=1
+    note: The project’s observation feed contains a pollinator observation from that date.
+  name_evidence:
+    url: https://earthwatch.org/global-pollinator-watch
+    quote: Global Pollinator Watch
+    kind: heading
 - id: eutrophication
   name: Global Eutrophication Watch
   noun: Eutrophication
@@ -1495,7 +1614,7 @@
   cadence: annual
   audit:
     planet_share:
-      value: 0.0514528183889469
+      value: 0.05145281838894686
       method: computed
       source: https://www.ncei.noaa.gov/products/etopo-global-relief-model
       basis: Area of 60 arc-second pixels from −200 m to below sea level, of Earth’s 510,072,000 km² (ETOPO 2022).
@@ -1515,9 +1634,8 @@
     source: https://www.ncei.noaa.gov/products/etopo-global-relief-model
     license: CC0
     retrieved: '2026-12-07'
-    note: NOAA ETOPO 2022 at 60 arc-seconds represents the published study’s coastal domain at depths up to 200
-      m. The grid excludes fully land cells. The Watch’s classified chlorophyll map requires Earth Engine or authenticated
-      export.
+    note: The NOAA ETOPO proxy marks ocean cells with any native pixel at a depth up to 200 m and below sea level.
+      The planet share uses the area of the qualifying seabed pixels.
     vintage: ETOPO 2022 compilation
     sources:
     - name: NOAA ETOPO 2022 bathymetry
@@ -1528,7 +1646,7 @@
       license: Public domain
   sites: null
   deeplink: null
-  not_here: No water at depths up to 200 m in the bathymetry proxy at this location.
+  not_here: The NOAA seabed proxy has no qualifying shallow-water pixel in this cell after land masking.
   sources:
   - url: https://cearac.nowpap.org/global-eutrophication-watch/
     supports: name, realm, form, operators, problem, summary, sensors, status
@@ -1546,6 +1664,14 @@
     supports: audit.latest_data, cadence
   - url: https://cearac.nowpap.org/14386/
     supports: operation
+  evidence:
+    date: 2025-07
+    source: https://cearac.nowpap.org/14386/
+    note: CEARAC demonstrated the operating app at the UNEP Working Group on Nitrogen on 1–2 July 2025.
+  name_evidence:
+    url: https://cearac.nowpap.org/global-eutrophication-watch/
+    quote: Global Eutrophication Watch
+    kind: heading
 - id: stratospheric-aerosol
   name: Global Stratospheric Aerosol Watch
   noun: Stratospheric Aerosol
@@ -1624,6 +1750,14 @@
     supports: access
   - url: https://latmos.ipsl.fr/fr/contact/
     supports: operators.hq
+  evidence:
+    date: '2026-11-01'
+    source: https://aerosolstrato.projet.latmos.ipsl.fr/
+    note: The LATMOS portal labels a dated S-NPP aerosol optical-depth observation.
+  name_evidence:
+    url: https://aerosolstrato.projet.latmos.ipsl.fr/o/GSAWintro.html
+    quote: Global Stratospheric Aerosol Watch ( GSAW )
+    kind: heading
 - id: greenhouse-gas
   name: Global Greenhouse Gas Watch
   noun: Greenhouse Gas
@@ -1688,6 +1822,10 @@
     since: null
     note: WMO plans monthly global net flux products.
     source: https://g3w.wmo.int/site/global-greenhouse-gas-watch-g3w/g3w-overview
+  name_evidence:
+    url: https://g3w.wmo.int/site/global-greenhouse-gas-watch-g3w?page=1
+    quote: Home | Global Greenhouse Gas Watch (G3W)
+    kind: title
 - id: pollution
   name: Global Pollution Watch
   noun: Pollution
@@ -1799,6 +1937,14 @@
     supports: operators.hq
   - url: https://fluvio.com.au/es/cordap/
     supports: operation, status, summary
+  evidence:
+    date: 2026-07
+    source: https://fluvio.com.au/es/cordap/
+    note: The team released a working public beta at ICRS. The beta exposes modeled records through 2020.
+  name_evidence:
+    url: https://globalpollutionwatch.org/
+    quote: GPW - Global Pollution Watch
+    kind: title
 - id: lake
   name: Global Lake Watch
   noun: Lake
@@ -1827,12 +1973,12 @@
   links:
     site: https://www.globallakewatch.com/
     map: null
-    data: null
+    data: https://www.globallakewatch.com/wb_api_geo_test/api/v1/Geo/GetWaterLevelByCategory?area=Victoria&category=hydrological
     api: null
     wayback: https://web.archive.org/web/20260213102936/https://www.globallakewatch.com/
   problem: Lake water quality and extent are measured across separate reporting systems.
-  summary: UNEP and UNEP-DHI use satellite observations to assess lake water quality, surface extent and ecosystem
-    change. The earliest verified capture under this name dates to February 2026.
+  summary: UNEP and UNEP-DHI use satellite observations to assess lake water quality, extent and ecosystem change.
+    The first archived copy dates to February 2026.
   tagline: null
   sensors:
   - optical
@@ -1842,7 +1988,7 @@
     planet_share: null
     domain_share: null
     resolution: null
-    latest_data: null
+    latest_data: '2026-12-03'
     checked: '2026-12-07'
   access:
     open: null
@@ -1867,6 +2013,18 @@
     supports: name, form, access
   - url: https://web.archive.org/web/20260213102936/https://www.globallakewatch.com/
     supports: launched, name, summary
+  - url: https://www.globallakewatch.com/wb_api_geo_test/api/v1/Geo/GetAreaDetails?Area=Victoria
+    supports: summary, form
+  - url: https://www.globallakewatch.com/wb_api_geo_test/api/v1/Geo/GetWaterLevelByCategory?area=Victoria&category=hydrological
+    supports: audit.latest_data, operation
+  name_evidence:
+    url: https://www.globallakewatch.com/
+    quote: Global Lake Watch
+    kind: title
+  evidence:
+    date: '2026-12-03'
+    source: https://www.globallakewatch.com/wb_api_geo_test/api/v1/Geo/GetWaterLevelByCategory?area=Victoria&category=hydrological
+    note: The publisher’s Lake Victoria metadata reports Effective Drought Index coverage through 3 December 2026.
 - id: lake-2017
   name: Global Lake Watch
   noun: Lake
@@ -1928,6 +2086,10 @@
     supports: name, status, last_verified, realm, form, launched, operators, problem, summary, sensors
   - url: https://meetingorganizer.copernicus.org/EGU2017/EGU2017-18950.pdf
     supports: launched, operators, cadence, sensors, summary
+  name_evidence:
+    url: https://sentinel-hub.github.io/custom-scripts/sentinel-2/ulyssys_water_quality_viewer/doc/Ulyssys_Water_Quality_Viewer_supplementary_preprint.pdf#page=3
+    quote: Global Lake Watch (globallakewatch.org) was launched in 2017
+    kind: document
 - id: ocean
   name: Global Ocean Watch
   noun: Ocean
@@ -1996,6 +2158,15 @@
     supports: operation
   - url: https://dods.ndbc.noaa.gov/thredds/dodsC/data/oceansites/DATA/SOTS/OS_SOTS_SAZ47-01_D_McLane-1000m_D.nc.html
     supports: operation, summary
+  evidence:
+    date: 2026-05
+    source: https://www.csiro.au/-/media/MNF/Files/annual-reports/261009_MNF-Year-In-Review-2025-26_WEB-pdf.pdf#page=19
+    note: CSIRO records a maintenance voyage for the Southern Ocean Time Series moorings on 14–22 May 2026. OceanSITES
+      identifies the dataset theme as Global Ocean Watch.
+  name_evidence:
+    url: https://ocean-sites.org/index.php/resarch-framework/
+    quote: Global Ocean Watch
+    kind: heading
 - id: water-auburn
   name: Global Water Watch
   display_name: Global Water Watch (Auburn)
@@ -2004,7 +2175,7 @@
   form: program
   status: data-deficient
   status_checked: '2026-12-07'
-  launched: 2004
+  launched: 1994
   ended: null
   predecessor: null
   successor: null
@@ -2024,8 +2195,8 @@
     api: null
     wayback: null
   problem: Communities need measurements of local streams and lakes.
-  summary: Auburn’s Global Water Watch trains and supports community groups that measure freshwater quality in several
-    countries.
+  summary: Auburn coordinates volunteer monitoring through international partnerships. Auburn documents training
+    in Ecuador in 1994, and the program reports monitoring and training in Chile in 2025.
   tagline:
     text: community-based water monitoring and watershed stewardship
     source: https://gww.auburn.edu/
@@ -2066,6 +2237,18 @@
     supports: tagline
   - url: https://gww.auburn.edu/2026/01/07/goodbye-2025-2026-here-we-come/
     supports: operation
+  - url: https://aaes.auburn.edu/wrc/2019spiritofsustainabilityaward/
+    supports: launched
+  - url: https://www.geoaquawatch.org/geo-aquawatch-webinar-series/
+    supports: launched
+  evidence:
+    date: '2026-01-07'
+    source: https://gww.auburn.edu/2026/01/07/goodbye-2025-2026-here-we-come/
+    note: Auburn’s program report documents 2025 training and monitoring activity.
+  name_evidence:
+    url: https://aaes.auburn.edu/globalwaterwatch/
+    quote: Global Water Watch
+    kind: heading
 - id: overberg-renosterveld
   name: Global Overberg Renosterveld Watch
   noun: Overberg Renosterveld
@@ -2134,6 +2317,10 @@
     supports: launched, cadence, sensors
   - url: https://fynbos.saeon.ac.za/?page_id=2030
     supports: operators.hq
+  name_evidence:
+    url: https://overbergrenosterveld.org.za/saeon-fynbos-node-launches-the-global-overberg-renosterveld-watch-application/
+    quote: SAEON Fynbos Node launches the Global Overberg Renosterveld Watch application
+    kind: heading
 - id: barn-swallow
   name: Global Barn Swallow Nest Watch
   noun: Barn Swallow Nest
@@ -2207,6 +2394,14 @@
     supports: cadence, status, access
   - url: https://api.inaturalist.org/v1/observations?project_id=global-barn-swallow-nest-watch&order_by=observed_on&order=desc&per_page=2
     supports: audit.latest_data, status
+  evidence:
+    date: '2026-11-13'
+    source: https://api.inaturalist.org/v1/observations?project_id=global-barn-swallow-nest-watch&order_by=observed_on&order=desc&per_page=2
+    note: The project’s observation feed records an observation from that date.
+  name_evidence:
+    url: https://api.inaturalist.org/v1/projects/global-barn-swallow-nest-watch
+    quote: Global Barn Swallow Nest Watch 国際ツバメ営巣観察 国际家燕筑巢观察
+    kind: title
 - id: sand
   name: Global Sand Watch
   noun: Sand
@@ -2271,6 +2466,14 @@
     supports: summary, access, audit.latest_data
   - url: https://github.com/sadiulchyon/global-sand-watch#readme
     supports: cadence, access, summary, status
+  evidence:
+    date: '2026-12-07'
+    source: https://sadiulchyon.github.io/global-sand-watch/data/archive.json
+    note: Publisher archive synchronization timestamp and records.
+  name_evidence:
+    url: https://sadiulchyon.github.io/global-sand-watch/
+    quote: Global Sand Watch
+    kind: title
 - id: bioenergy
   name: Global Bioenergy Watch
   noun: Bioenergy
@@ -2327,6 +2530,14 @@
     supports: launched, access
   - url: https://www.globalbioenergywatch.org/timeline
     supports: operation
+  evidence:
+    date: '2026-12-04'
+    source: https://www.globalbioenergywatch.org/timeline
+    note: The publisher displays multiple dated policy and market entries.
+  name_evidence:
+    url: https://www.globalbioenergywatch.org/supply/biochar
+    quote: Global Biochar Producers — Pyrolysis & Carbon Removal | Global Bioenergy Watch
+    kind: title
 - id: reef
   name: Global Reef Watch
   noun: Reef
@@ -2389,6 +2600,10 @@
     supports: name, status, last_verified, realm, form, operators, problem, summary, sensors, tagline
   - url: https://web.archive.org/web/20210608185719/https://www.globalreefwatch.org/
     supports: launched
+  name_evidence:
+    url: https://web.archive.org/web/20220110035846/https://www.globalreefwatch.org/
+    quote: Global Reef Watch Partners
+    kind: heading
 - id: flood
   name: Global Flood Watch
   noun: Flood
@@ -2458,6 +2673,10 @@
     supports: name, status, realm, form, launched, operators, problem, summary, sensors, access
   - url: https://sentinel-asia.org/contact/ContactUs.html
     supports: operators.hq
+  name_evidence:
+    url: https://www.isprs.org/proceedings/xxxviii/part8/pdf/jts35_20100301164014.pdf#page=3
+    quote: Global Flood Watch
+    kind: document
 - id: glacier
   name: Global Glacier Watch
   noun: Glacier
@@ -2516,6 +2735,14 @@
     supports: name, launched, realm, form, status, sensors, audit.latest_data, summary, footprint
   - url: https://www.glaciers.com/about
     supports: operators, access, form, summary
+  evidence:
+    date: '2026-12-05'
+    source: https://www.glaciers.com/watch
+    note: The Watch carried an operational closure update for a glacier access route dated 5 December.
+  name_evidence:
+    url: https://www.glaciers.com/watch
+    quote: Glaciers.com — Global Glacier Watch & Intelligence
+    kind: title
 - id: quake
   name: Global Quake Watch
   noun: Quake
@@ -2550,16 +2777,17 @@
     planet_share:
       value: 0.0
       method: computed
-      source: https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2026-12-01&endtime=2026-12-07&eventtype=earthquake
-      basis: Zero surface area for unbuffered earthquake epicentres, of Earth’s 510,072,000 km² (1–6 December 2026).
+      source: https://earthquake.usgs.gov/fdsnws/event/1/
+      basis: Zero surface area for unbuffered epicentres, of Earth’s 510,072,000 km² (7 December 2025–6 December
+        2026 UTC).
     domain_share: null
     resolution: Individual earthquake epicentres
-    latest_data: '2026-12-07'
+    latest_data: '2026-12-06'
     checked: '2026-12-07'
     site_count:
-      value: 2086
+      value: 140273
       unit: catalogued earthquakes
-      source: https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2026-12-01&endtime=2026-12-07&eventtype=earthquake
+      source: https://earthquake.usgs.gov/fdsnws/event/1/
   access:
     open: true
     license: U.S. public domain for USGS data
@@ -2569,11 +2797,12 @@
     kind: points
     bit: 20
     fidelity: data
-    vintage: 1–6 December 2026
-    source: https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2026-12-01&endtime=2026-12-07&eventtype=earthquake
+    vintage: 7 December 2025–6 December 2026 UTC
+    source: https://earthquake.usgs.gov/fdsnws/event/1/
     license: U.S. public domain
     retrieved: '2026-12-07'
-    note: The USGS catalogue snapshot marks reported epicentres during six UTC days.
+    note: Epicentres from one year of USGS ComCat, the catalogue behind the Watch’s live feed. The query includes
+      all reported earthquake magnitudes.
   sites: sites/quake.json
   deeplink: null
   not_here: No earthquake epicentre in the selected USGS catalogue window intersects this cell.
@@ -2588,74 +2817,21 @@
     supports: cadence, audit.resolution, audit.latest_data, access
   - url: https://www.usgs.gov/data-management/data-licensing
     supports: access
-  - url: https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2026-12-01&endtime=2026-12-07&eventtype=earthquake
+  - url: https://earthquake.usgs.gov/fdsnws/event/1/
     supports: footprint, audit.site_count, not_here, audit.resolution
   - url: https://www.usgs.gov/programs/earthquake-hazards/science/earthquake-monitoring
     supports: sensors
-- id: flood-riverdata
-  name: Global Flood Watch
-  noun: Flood
-  realm: freshwater
-  form: platform
-  status: newly-described
-  status_checked: '2026-12-07'
-  launched: 2026
-  launched_on: '2026-08-13'
-  ended: null
-  predecessor: null
-  successor: null
-  operators:
-  - name: Terra 2100 Foundation
-    url: https://terra2100.com/
-    role: lead
-    hq: null
-  links:
-    site: https://riverdata.org/en?section=floods
-    map: https://riverdata.org/en?section=floods
-    data: https://riverdata.org/en?section=sources
-    api: https://riverdata.org/api/flood-events
-    wayback: null
-  problem: Flood alerts and river observations come from different reporting systems.
-  summary: RiverData displays worldwide GDACS flood alerts and links local flood reports to rivers and official
-    gauges.
-  tagline: null
-  sensors:
-  - in-situ
-  - reports
-  cadence: near-real-time
-  audit:
-    planet_share: null
-    domain_share: null
-    resolution: Reported flood locations and individual gauges
-    latest_data: '2026-12-07'
-    checked: '2026-12-07'
-  access:
-    open: false
-    license: Source-provider terms for upstream data
-    api: true
-    account_required: false
-  footprint:
-    kind: none
-    bit: null
-    fidelity: null
-    source: https://riverdata.org/en?section=floods
-    license: null
-    retrieved: null
-    note: The event map combines alerts and local views. Reuse terms for that combined view were not verified.
-  sites: null
-  deeplink: null
-  not_here: null
-  sources:
-  - url: https://riverdata.org/en?section=floods
-    supports: name, realm, form, problem, summary, sensors, cadence, access, status, footprint
-  - url: https://riverdata.org/en?section=about
-    supports: operators, launched, status, audit.latest_data, summary
-  - url: https://riverdata.org/en?section=floods
-    supports: audit.resolution, access
-  - url: https://riverdata.org/api/flood-events
-    supports: access, audit.latest_data, cadence, summary
-  - url: https://riverdata.org/en?section=sources
-    supports: audit.resolution, access, cadence
+  - url: https://earthquake.usgs.gov/data/comcat/
+    supports: footprint
+  name_evidence:
+    url: https://globalquakewatch.netlify.app/
+    quote: Global Quake Watch
+    kind: title
+  evidence:
+    date: '2026-12-06'
+    source: https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_month.geojson
+    note: The public Watch loads the continuing USGS feed. The audited 365-day ComCat window includes events through
+      6 December.
 - id: water-us
   name: Global Water Watch
   display_name: Global Water Watch (U.S. Drinking Water)
@@ -2692,7 +2868,8 @@
       value: 0.018558129093300835
       method: computed
       source: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson
-      basis: Area of Natural Earth outlines for the U.S. and the five territories listed by the viewer, divided by Earth’s 510,072,000 km².
+      basis: Area of Natural Earth outlines for the U.S. and the five territories listed by the viewer, divided
+        by Earth’s 510,072,000 km².
     domain_share: null
     resolution: Individual public water systems
     latest_data: 2026-09
@@ -2728,6 +2905,14 @@
     supports: footprint, not_here, summary
   - url: https://www.globalwaterwatch.com/terms
     supports: launched, access
+  evidence:
+    date: '2026-10-17'
+    source: https://www.globalwaterwatch.com/terms
+    note: Updated publisher terms name the data sources that the public system lookup serves.
+  name_evidence:
+    url: https://www.globalwaterwatch.com/about
+    quote: About Global Water Watch
+    kind: heading
 - id: mining-monash
   name: Global Mining Watch
   noun: Mining
@@ -2795,6 +2980,10 @@
     supports: last_verified, summary, access
   - url: https://risqiutama.github.io/publication/opening_ra_mining_2022
     supports: launched, summary
+  name_evidence:
+    url: https://research.monash.edu/en/projects/global-mining-watch-a-large-scale-geo-spatial-analysis-from-globa/
+    quote: 'Global Mining Watch: A Large Scale Geo-Spatial Analysis from Global Mining Footprints'
+    kind: heading
 - id: disaster
   name: Global Disaster Watch
   noun: Disaster
@@ -2824,10 +3013,11 @@
     api: null
     wayback: https://web.archive.org/web/20000816190344/http://www.angelfire.com/on/predictions/
   problem: Reports on natural hazards appear across many countries and news sources.
-  summary: The site compiled dated reports of earthquakes, storms, floods, volcanic activity and other natural
-    hazards. Dated editions under this name span August 2000 to August 2016.
+  summary: The site compiled dated reports of earthquakes, storms, floods, volcanic activity and other natural hazards.
+    Dated editions under this name span August 2000 to August 2016.
   tagline: null
-  sensors: [reports]
+  sensors:
+  - reports
   cadence: irregular
   audit:
     planet_share: null
@@ -2840,7 +3030,13 @@
     license: Publisher fair-use notice for excerpts
     api: false
     account_required: false
-  footprint: {kind: none, bit: null, source: null, license: null, retrieved: null, note: null}
+  footprint:
+    kind: none
+    bit: null
+    source: null
+    license: null
+    retrieved: null
+    note: null
   sites: null
   deeplink: null
   not_here: null
@@ -2855,6 +3051,236 @@
     supports: cadence, status
   - url: https://globaldisasterwatch.blogspot.com/2016/08/thursday-august-25-2016.html
     supports: audit.latest_data, last_verified, summary
+  name_evidence:
+    url: https://globaldisasterwatch.blogspot.com/
+    quote: Global Disaster Watch
+    kind: heading
+- id: species
+  name: Global Species Watch
+  noun: Species
+  realm: land
+  form: platform
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2026
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: International research team
+    url: https://globalspecieswatch.net/
+    role: lead
+    hq: null
+  - name: World Bank
+    url: https://www.worldbank.org/
+    role: partner
+    hq: null
+  - name: Global Environment Facility
+    url: https://www.thegef.org/
+    role: partner
+    hq: null
+  links:
+    site: https://globalspecieswatch.net/
+    map: null
+    data: https://globalspecieswatch.net/
+    api: null
+    wayback: null
+  problem: Occurrence records provide uneven evidence for where species are found.
+  summary: The platform provides habitat maps for more than 500,000 species from GBIF occurrence records. Users
+    can select an individual species, a country, a group, or a species hotspot.
+  tagline: null
+  sensors:
+  - models
+  - in-situ
+  cadence: irregular
+  audit:
+    planet_share: null
+    domain_share: null
+    resolution: null
+    latest_data: '2026-07-01'
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: null
+    api: null
+    account_required: false
+  footprint:
+    kind: none
+    bit: null
+    fidelity: null
+    source: https://globalspecieswatch.net/
+    license: null
+    retrieved: null
+    note: The viewer maps selected species and groups. A combined monitoring footprint was not verified.
+  sites: null
+  deeplink: null
+  not_here: null
+  sources:
+  - url: https://globalspecieswatch.net/
+    supports: name, operators, launched, form, realm, status, problem, summary, sensors, cadence, access, audit.latest_data,
+      footprint
+  - url: https://doi.org/10.15468/dl.teccpa
+    supports: audit.latest_data, sensors
+  - url: https://essd.copernicus.org/articles/18/2371/2026/
+    supports: problem, sensors, operators
+  name_evidence:
+    url: https://globalspecieswatch.net/
+    quote: Welcome to Global Species Watch
+    kind: heading
+  evidence:
+    date: '2026-07-01'
+    source: https://globalspecieswatch.net/
+    note: The platform identifies the dated GBIF download used to produce its public species maps.
+- id: weather
+  name: Global Weather Watch
+  noun: Weather
+  realm: air
+  form: platform
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2026
+  launched_on: '2026-10-31'
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Independent developer
+    url: https://weatherglobalwatch.com/about.html
+    role: lead
+    hq: null
+    independent: true
+  links:
+    site: https://weatherglobalwatch.com/
+    map: null
+    data: https://weatherglobalwatch.com/data.html
+    api: null
+    wayback: null
+  problem: Weather and climate indicators are published across multiple observing systems.
+  summary: An independent dashboard publishes climate indices and natural-hazard records, with a dated archive of
+    downloadable datasets.
+  tagline: null
+  sensors:
+  - reports
+  - in-situ
+  - models
+  cadence: irregular
+  audit:
+    planet_share: null
+    domain_share: null
+    resolution: null
+    latest_data: '2026-12-06'
+    checked: '2026-12-07'
+    last_release: 2026-12
+    last_release_source: https://weatherglobalwatch.com/data/manifest.json
+  access:
+    open: true
+    license: null
+    api: null
+    account_required: false
+  footprint:
+    kind: none
+    bit: null
+    fidelity: null
+    source: https://weatherglobalwatch.com/
+    license: null
+    retrieved: null
+    note: The archive combines time series and event sources. A single observation footprint was not verified.
+  sites: null
+  deeplink: null
+  not_here: null
+  sources:
+  - url: https://weatherglobalwatch.com/
+    supports: name, realm, form, status, summary, footprint
+  - url: https://weatherglobalwatch.com/about.html
+    supports: operators, problem, summary, sensors, cadence, access
+  - url: https://weatherglobalwatch.com/data.html
+    supports: status, cadence, audit.last_release, access
+  - url: https://rdap.verisign.com/com/v1/domain/WEATHERGLOBALWATCH.COM
+    supports: launched
+  - url: https://weatherglobalwatch.com/data/archive/2026-10-31/ace_season.csv
+    supports: launched, launched_on
+  - url: https://weatherglobalwatch.com/data/archive/2026-11-30/soi_cru.csv
+    supports: audit.last_release
+  - url: https://weatherglobalwatch.com/data/manifest.json
+    supports: audit.last_release, audit.latest_data, operation
+  - url: https://weatherglobalwatch.com/data/archive/index.json
+    supports: launched, audit.last_release
+  name_evidence:
+    url: https://weatherglobalwatch.com/
+    quote: Global Weather Watch
+    kind: heading
+  evidence:
+    date: '2026-12-06'
+    source: https://weatherglobalwatch.com/data/manifest.json
+    note: The data manifest records a 6 December refresh of several climate and environmental series.
+- id: disaster-video
+  name: Global Disaster Watch
+  display_name: Global Disaster Watch (video)
+  noun: Disaster
+  realm: land
+  form: report
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2026
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Independent video publisher
+    url: https://global-disaster-watch.vercel.app/
+    role: lead
+    hq: null
+    independent: true
+  links:
+    site: https://global-disaster-watch.vercel.app/
+    map: null
+    data: https://www.youtube.com/feeds/videos.xml?channel_id=UCqmF4ZZG766WYtFK614swaA
+    api: null
+    wayback: null
+  problem: Natural hazards affect communities across multiple regions.
+  summary: This publisher releases videos about floods, storms and other natural hazards. The site collects the
+    channel’s dated videos and shows selected documentary locations.
+  tagline: null
+  sensors:
+  - reports
+  cadence: irregular
+  audit:
+    planet_share: null
+    domain_share: null
+    resolution: null
+    latest_data: '2026-10-02'
+    checked: '2026-12-07'
+  access:
+    open: true
+    license: null
+    api: null
+    account_required: false
+  footprint:
+    kind: none
+    bit: null
+    fidelity: null
+    source: https://global-disaster-watch.vercel.app/
+    license: null
+    retrieved: null
+    note: Map markers identify selected documentary locations. The publisher does not give a monitoring footprint.
+  sites: null
+  deeplink: null
+  not_here: null
+  sources:
+  - url: https://global-disaster-watch.vercel.app/
+    supports: name, realm, form, scope, status, problem, summary, sensors, access, footprint
+  - url: https://www.youtube.com/feeds/videos.xml?channel_id=UCqmF4ZZG766WYtFK614swaA
+    supports: form, launched, cadence, audit.latest_data, summary, access
+  - url: https://github.com/One-012/global-disaster-watch
+    supports: operators, launched
+  name_evidence:
+    url: https://global-disaster-watch.vercel.app/
+    quote: GLOBAL DISASTER WATCH
+    kind: title
+  evidence:
+    date: '2026-10-02'
+    source: https://www.youtube.com/feeds/videos.xml?channel_id=UCqmF4ZZG766WYtFK614swaA
+    note: The publisher’s channel feed lists two editions released on 2 October 2026.
 - id: global-watch
   name: Global * Watch
   noun: '*'
@@ -2913,3 +3339,7 @@
     supports: access, operators, audit.latest_data, audit.resolution
   meta: true
   launched_on: '2026-12-07'
+  name_evidence:
+    url: https://jonaraphael.com/globalwatch/
+    quote: Global * Watch
+    kind: title

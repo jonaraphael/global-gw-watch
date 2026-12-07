@@ -1,14 +1,94 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { RegistryData } from '../../src/data/types';
+import { isAlive, watchBit } from '../../src/globe/grid';
 
 const map = (page: Page) => page.getByRole('region', { name: 'Coverage map.', exact: false });
 const probe = (page: Page) => page.locator('#map-probe');
+const registryRequest = /\/data\/registry\.json\?v=[a-f0-9]{16}$/;
 
 async function ready(page: Page, path = '/') {
   await page.goto(path);
   await expect(map(page)).toHaveAttribute('data-renderer', 'webgl2');
   await page.waitForLoadState('networkidle');
 }
+
+for (const clock of ['2027-01-02', '2028-01-01']) {
+  test(`holds the census at the published year with browser clock ${clock}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${clock}T12:00:00Z`));
+    const response = page.waitForResponse(registryRequest);
+    await ready(page);
+    const registry: RegistryData = await (await response).json();
+    const operating = registry.watches.filter((watch) => isAlive(watch, 2026));
+    const mapped = operating.filter((watch) => watchBit(watch));
+    await expect(page.locator('.census-date')).toHaveText('Census year 2026 · checked 2026-12-07');
+    const slider = page.getByRole('slider', { name: 'Watch operating year' });
+    await expect(slider).toHaveAttribute('max', '2026');
+    await expect(slider).toHaveValue('2026');
+    await expect(page.locator('.watch-count strong')).toHaveText(`${operating.length} Watches`);
+    await expect(page.locator('.watch-count span')).toHaveText(['operating in 2026', `${mapped.length} mapped`]);
+    const chart = page.locator('.growth-chart');
+    await chart.getByText('View data table', { exact: true }).click();
+    await expect(chart.getByRole('row').last().getByRole('rowheader')).toHaveText('2026');
+    await expect(chart.getByRole('row').last().getByRole('cell').first()).toHaveText(String(operating.length));
+    await expect(chart.getByRole('rowheader', { name: /2027|2028/ })).toHaveCount(0);
+    await page.goto('/#/map?y=2028');
+    await expect(slider).toHaveValue('2026');
+    await expect(page.getByText(/operating in 202[78]/)).toHaveCount(0);
+  });
+}
+
+test('loads fixed app filenames and stages requests on a versioned data URL', async ({ page }) => {
+  const local = new Map<string, string>();
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    local.set(url.pathname, url.searchParams.get('v') ?? '');
+  });
+  await ready(page);
+  for (const path of ['/assets/app.js', '/assets/app.css']) expect(local.get(path)).toMatch(/^[a-f0-9]{16}$/);
+  const data = [...local].filter(([path]) => path.startsWith('/data/'));
+  expect(data.length).toBeGreaterThanOrEqual(4);
+  const versions = [...new Set(data.map(([, version]) => version))];
+  expect(versions).toHaveLength(1);
+  expect(versions[0]).toMatch(/^[a-f0-9]{16}$/);
+});
+
+test('recovers from an empty search and an unknown Watch link', async ({ page }) => {
+  await ready(page, '/#/watch/nope');
+  const notice = page.locator('.watch-notice');
+  await expect(notice).toContainText('This Watch is absent from the registry.');
+  await notice.getByRole('link', { name: 'Browse the registry' }).click();
+  await expect(notice).toHaveCount(0);
+  const registry = page.locator('#registry');
+  const search = registry.getByRole('searchbox');
+  await search.fill('zqxwvvxx');
+  await expect(registry.locator('.results')).toHaveText('No Watches match this search or these filters.');
+  await expect(registry.locator('.watch-card')).toHaveCount(0);
+  await registry.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(search).toHaveValue('');
+  await expect(registry.locator('.results')).toHaveText(/^\d+ Watches$/);
+});
+
+test('names the nearest country at the Sundarbans probe', async ({ page }) => {
+  await ready(page, '/#/map?lon=89.2&lat=21.9&z=3&p=89.2,21.9');
+  await expect(probe(page).getByRole('heading', { name: 'Near Bangladesh', exact: true })).toBeVisible();
+  await expect(probe(page).locator('.probe-place p')).toHaveText(/21.9°N\s+89.2°E/);
+});
+
+test('shows name and operating evidence beside the Dam status and release', async ({ page }) => {
+  const response = page.waitForResponse(registryRequest);
+  await ready(page, '/#/watch/dam');
+  const registry: RegistryData = await (await response).json();
+  const watch = registry.watches.find(({ id }) => id === 'dam')!;
+  const card = page.locator('#watch-dam');
+  await expect(card.locator('.watch-name-evidence a')).toHaveText(`“${watch.name_evidence!.quote}” ↗`);
+  await expect(card.locator('.watch-name-evidence a')).toHaveAttribute('href', watch.name_evidence!.url);
+  await expect(card.getByRole('link', { name: `Operation documented ${watch.evidence!.date.slice(0, 7)} ↗` }))
+    .toHaveAttribute('href', watch.evidence!.source);
+  await expect(card.locator('.watch-heading')).toContainText('Dormant');
+  await expect(card.locator('.watch-heading')).toContainText('Last data release 2024-07');
+  await expect(card.locator('.name-audit').getByText(/91\.5% of estimated .*storage/)).toHaveCount(1);
+  await expect(card.locator('img + .card-actions')).toContainText('Show on globe');
+});
 
 test('probes the WebGL globe, changes layers and year, and opens a registry card', async ({ page, context }) => {
   const failures: string[] = [];
@@ -104,38 +184,57 @@ test('uses a named single-layer legend for solo, the card action and its shareab
   await expect(page).toHaveURL(/#\/map\?.*s=/);
 });
 
-test('shows positive Unwatched land and ocean shares for both selectable masks', async ({ page }) => {
+test('shows the Unwatched shares and mask membership for both selectable masks', async ({ page }) => {
   await ready(page);
   await page.getByRole('button', { name: /^Show only (Atmosphere|Sky)$/ }).click();
   await expect(page.locator('.single-legend')).toContainText('100% of Earth');
   await expect(page.getByRole('checkbox', { name: /^Include blanket Watches/ })).not.toBeChecked();
+  const blanketLayer = page.getByRole('checkbox', { name: /^(Atmosphere|Sky) layer$/ });
+  const fishingLayer = page.getByRole('checkbox', { name: /^(Fishing|Current) layer$/ });
+  await expect(blanketLayer).toBeChecked();
+  await expect(fishingLayer).not.toBeChecked();
   await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
+  await expect(blanketLayer).not.toBeChecked();
+  await expect(blanketLayer).toBeDisabled();
+  await expect(fishingLayer).toBeChecked();
+  await expect(fishingLayer).toBeDisabled();
   const legend = page.locator('.unwatched-legend');
   const heading = page.locator('.layer-heading > span');
   for (const name of ['All footprints', 'Data-derived only']) {
     await legend.getByRole('radio', { name }).check();
     const dataOnly = name === 'Data-derived only';
-    const { footprintCount } = await recomputeUnwatched(page, dataOnly ? 'data' : 'all');
+    const { footprintCount, text } = await recomputeUnwatched(page, dataOnly ? 'data' : 'all');
     const year = await page.locator('#watch-year').inputValue();
     await expect(heading).toHaveText(`${footprintCount} ${dataOnly ? 'data-derived ' : ''}footprints used in ${year}`);
-    await expect(legend.locator('dd')).toHaveCount(1);
-    await expect(legend).toContainText(/Land (?:<0.01|[1-9]\d*(?:\.\d+)?|0\.\d*[1-9]\d*)%/);
-    await expect(legend).toContainText(/Ocean (?:<0.01|[1-9]\d*(?:\.\d+)?|0\.\d*[1-9]\d*)%/);
+    await expect(legend.locator('dd')).toHaveText(text);
+    await expect(legend).toContainText(`${footprintCount} footprints used`);
+    await expect(legend).toContainText(/\d+ operating Watch(?: has|es have) no map/);
+    await expect(legend).toContainText(/Largest sole contributor: .+, only Watch on .*% of Earth/);
+    await expect(legend).toContainText('A cell counts for a Watch when it contains a source point or overlaps a source polygon or a qualifying native pixel.');
   }
-  await page.getByRole('checkbox', { name: 'The Unwatched' }).uncheck();
+  await page.getByRole('button', { name: 'Watch density Return' }).click();
   await expect(heading).toHaveText(/1 selected · 1 drawing in \d+/);
+  await expect(blanketLayer).toBeChecked();
+  await expect(fishingLayer).not.toBeChecked();
+  await expect(fishingLayer).toBeEnabled();
 });
 
 async function recomputeUnwatched(page: Page, mode: 'all' | 'data', blankets = false) {
-  return page.evaluate(async ({ mode, blankets }) => {
+  const download = page.locator('a[download][href*="registry.json"]');
+  await expect(download).toBeAttached();
+  const url = await download.getAttribute('href');
+  return page.evaluate(async ({ mode, blankets, url }) => {
+    const registryURL = new URL(url!, location.href);
     const download = async (asset: string) => {
-      const bytes = await (await fetch(`/data/${asset}`)).arrayBuffer();
+      const url = new URL(asset, registryURL);
+      url.search = registryURL.search;
+      const bytes = await (await fetch(url)).arrayBuffer();
       if (new Uint8Array(bytes)[0] !== 0x1f) return bytes;
       const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
       return new Response(stream).arrayBuffer();
     };
     const [registry, bytes, landBytes] = await Promise.all([
-      fetch('/data/registry.json').then((response) => response.json() as Promise<RegistryData>),
+      fetch(registryURL).then((response) => response.json() as Promise<RegistryData>),
       download('coverage.u32.gz'), download('land.u8.gz'),
     ]);
     const year = Number((document.getElementById('watch-year') as HTMLInputElement).value);
@@ -184,12 +283,12 @@ async function recomputeUnwatched(page: Page, mode: 'all' | 'data', blankets = f
     }).join(' · ');
     const footprintCount = (mask >>> 0).toString(2).replaceAll('0', '').length;
     return { text, proxy, footprintCount };
-  }, { mode, blankets });
+  }, { mode, blankets, url });
 }
 
 test('includes a whole-realm proxy and recomputes both masks after a Fishing pause', async ({ page }) => {
   let paused = false;
-  await page.route('**/data/registry.json', async (route) => {
+  await page.route(registryRequest, async (route) => {
     const response = await route.fetch();
     const registry: RegistryData = await response.json();
     registry.watches.find(({ id }) => id === 'nature')!.footprint.kind = 'realm';
@@ -272,7 +371,9 @@ test('Map and wordmark links carry the 3× Czechia probe through Registry and in
   await ready(fresh, page.url());
   await expect(fresh.getByRole('slider', { name: 'Watch operating year' })).toHaveValue('2025');
   await expect(fresh.locator('.map-coordinate')).toHaveText('3×');
-  await expect(fresh.getByRole('checkbox', { name: 'Fishing layer' })).not.toBeChecked();
+  const freshFishing = fresh.getByRole('checkbox', { name: 'Fishing layer' });
+  await expect(freshFishing).toBeDisabled();
+  await expect(freshFishing).toBeChecked();
   await expect(fresh.getByRole('radio', { name: 'Data-derived only' })).toBeChecked();
   await expect(probe(fresh).getByRole('heading', { name: 'Czechia' })).toBeVisible();
   await expect(probe(fresh).locator('.probe-place p')).toHaveText(/50.0°N\s+14.0°E/);
@@ -302,11 +403,13 @@ test('counts only Nature at the 2026 handoff and agrees with the growth table', 
 });
 
 test('keeps the Czechia map through layer info, a probe card and header search', async ({ page, context }) => {
-  await ready(page, '/#/map?lon=14&lat=50&z=3&y=2025&m=unwatched-data&p=14,50');
+  await ready(page, '/#/map?lon=14&lat=50&z=3&y=2025&p=14,50');
   const mapLink = page.getByRole('link', { name: 'Map', exact: true });
   const fishing = page.getByRole('checkbox', { name: 'Fishing layer' });
   const legend = page.locator('.unwatched-legend dd');
   await fishing.uncheck();
+  await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
+  await page.getByRole('radio', { name: 'Data-derived only' }).check();
   await expect(page.getByRole('radio', { name: 'Data-derived only' })).toBeChecked();
   await expect(legend).toHaveText(/^Earth /);
   const mapHash = (await mapLink.getAttribute('href'))!;
@@ -323,7 +426,8 @@ test('keeps the Czechia map through layer info, a probe card and header search',
     await expect(probe(page).locator('.probe-place p')).toHaveText(/50.0°N\s+14.0°E/);
     await expect(page.getByRole('slider', { name: 'Watch operating year' })).toHaveValue('2025');
     await expect(page.locator('.map-coordinate')).toHaveText('3×');
-    await expect(fishing).not.toBeChecked();
+    await expect(fishing).toBeDisabled();
+    await expect(fishing).toBeChecked();
     await expect(page.getByRole('radio', { name: 'Data-derived only' })).toBeChecked();
     await expect(legend).toHaveText(shares);
   };
@@ -355,12 +459,12 @@ test('keeps the Czechia map through layer info, a probe card and header search',
 test('opens a Czechia footprint recipe by keyboard and by touch', async ({ page, browser, baseURL }) => {
   const path = '/#/map?lon=14&lat=50&y=2026&p=14,50';
   await ready(page, path);
-  const source = probe(page).locator('li', { has: page.locator('a[href="#/watch/pasture"]') }).locator('.probe-footprint');
+  const source = probe(page).locator('li', { has: page.locator('a[href="#/watch/nature"]') }).locator('.probe-footprint');
   const recipe = source.locator('.probe-recipe');
   await expect(recipe).toBeHidden();
   await source.locator('summary').press('Enter');
-  await expect(recipe).toContainText('models potential livestock use');
-  await expect(recipe.getByRole('link')).toHaveAttribute('href', 'https://zenodo.org/records/14933679');
+  await expect(recipe).toContainText('Copernicus');
+  await expect(recipe.getByRole('link')).toHaveAttribute('href', 'https://cds.climate.copernicus.eu/datasets/satellite-land-cover?tab=overview');
   await source.locator('summary').press('Space');
   await expect(recipe).toBeHidden();
 
@@ -400,8 +504,9 @@ test('shows last-verified years and announced cadence in the map and registry', 
   await expect(renewablesCard.locator('.watch-status')).toHaveText(/ExtantChecked \d{4}-\d{2}-\d{2}/);
   const audit = renewablesCard.locator('.audit-gauges');
   await expect(audit).toContainText(cadence);
-  await expect(audit).toContainText('Data through 2024-06 · released 2025-03');
-  await expect(audit.getByRole('link', { name: 'released 2025-03' })).toHaveAttribute('href', 'https://www.planet.com/pulse/global-renewables-watch/');
+  await expect(renewablesCard.locator('.watch-dates')).toContainText('Data through 2024-06');
+  await expect(renewablesCard.getByRole('link', { name: 'Last data release 2025-03 ↗' }))
+    .toHaveAttribute('href', 'https://www.planet.com/pulse/global-renewables-watch/');
   const chart = page.locator('.chart', { has: page.getByRole('heading', { name: 'How watchful' }) });
   await expect(chart.locator('svg title').filter({ hasText: 'Renewables' })).toHaveText(`Renewables · ${cadence}`);
   await chart.getByText('View data table', { exact: true }).click();
@@ -421,7 +526,7 @@ test('keeps footprint reasons and distinguishes a map viewer from a coordinate l
   await ready(page, '/#/map?lon=-114.74&lat=36.02&y=2026&p=-114.74,36.02');
   const dam = probe(page).locator('li', { has: page.locator('a[href="#/watch/dam"]') });
   await expect(dam.getByRole('link', { name: 'Open map →' })).toHaveAttribute('href', 'https://gdw-viewer.web.app/');
-  await expect(page.locator('#watch-dam .audit-gauges')).toContainText(/91\.5% of estimated .*storage/);
+  await expect(page.locator('#watch-dam .audit-basis').filter({ hasText: /91\.5% of estimated .*storage/ })).toHaveCount(1);
   await expect(page.locator('#watch-dam .audit-basis').last()).toContainText('8,110 km³');
   await expect(page.locator('#method')).toContainText('in the unit its source reports, such as area, volume or count');
   const cryosphere = page.locator('#method .attribution li').filter({ hasText: 'Global Cryosphere Watch' });
@@ -474,7 +579,7 @@ test('header search preserves applicable filters and clears filters hiding the r
 
   await realm.selectOption('ice');
   await search.fill('dam');
-  await expect(results).toHaveText('0 Watches');
+  await expect(results).toHaveText('No Watches match this search or these filters.');
   await search.press('Enter');
   await expect(realm).toHaveValue('');
   await expect(page.locator('#watch-dam')).toBeFocused();
@@ -483,7 +588,7 @@ test('header search preserves applicable filters and clears filters hiding the r
 });
 
 test('maps an undated Watch only in a current reference view', async ({ page }) => {
-  await page.route('**/data/registry.json', async (route) => {
+  await page.route(registryRequest, async (route) => {
     const response = await route.fetch();
     const registry = await response.json();
     const watch = registry.watches.find(({ id }: { id: string }) => id === 'mangrove' || id === 'fixture-tidal');
@@ -495,7 +600,8 @@ test('maps an undated Watch only in a current reference view', async ({ page }) 
   const undated = page.locator('.layer-row').filter({ hasText: 'launch year unverified' }).filter({ has: page.getByRole('button', { name: /^Show only/ }) }).first();
   await undated.getByRole('button', { name: /^Show only/ }).click();
   await expect(page.locator('.single-legend')).toContainText('Undated reference');
-  await expect(page.getByRole('slider', { name: 'Watch operating year' })).toHaveValue(String(new Date().getUTCFullYear()));
+  const slider = page.getByRole('slider', { name: 'Watch operating year' });
+  await expect(slider).toHaveValue((await slider.getAttribute('max'))!);
 });
 
 test('the map skip link and headquarters details work with the keyboard', async ({ page }) => {
@@ -585,14 +691,27 @@ test.describe('phone', () => {
     await map(page).tap();
     await expect(hint).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'Probe' })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('button', { name: 'Collapse map panels' })).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('button', { name: 'Expand map panels' })).toHaveAttribute('aria-expanded', 'false');
     await expect(probe(page).getByRole('heading', { name: 'Vietnam', exact: true })).toBeInViewport({ ratio: 1 });
     await expect(probe(page).locator('.probe-count')).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Expand map panels' }).tap();
     await expect(probe(page).locator('.probe-list a').first()).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('heading', { name: 'Registry', exact: true })).toBeAttached();
     await expect(page.getByText('Get alerts', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Report a sighting ↗' }).first())
       .toHaveAttribute('href', /\?template=sighting\.yml$/);
+  });
+
+  test('keeps half the viewport for the first probe at 320 by 640', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await ready(page);
+    const globe = map(page);
+    await globe.tap();
+    expect((await globe.boundingBox())!.height).toBeGreaterThanOrEqual(320);
+    await expect(probe(page).getByRole('heading', { name: 'Vietnam' })).toBeInViewport();
+    await page.getByRole('button', { name: 'Expand map panels' }).tap();
+    await expect(page.getByRole('button', { name: 'Collapse map panels' })).toHaveAttribute('aria-expanded', 'true');
+    expect((await probe(page).boundingBox())!.height).toBeGreaterThanOrEqual(320);
   });
 
   test('vertical swipes scroll the globe and slider while a horizontal drag changes the year', async ({ page, context }) => {
@@ -640,7 +759,8 @@ test('reads Watches over time by hover and keyboard, then extrapolates to one Wa
   await page.mouse.move(0, 0);
   await plot.focus();
   await page.keyboard.press('End');
-  await expect(chart.locator('.growth-tooltip strong')).toHaveText(new RegExp(`^${new Date().getUTCFullYear()}: \\d+ Watches operating$`));
+  const censusYear = await page.locator('#watch-year').getAttribute('max');
+  await expect(chart.locator('.growth-tooltip strong')).toHaveText(new RegExp(`^${censusYear}: \\d+ Watches operating$`));
   await page.keyboard.press('Home');
   await expect(chart.locator('.growth-tooltip strong')).toHaveText(/^\d{4}: 1 Watch operating$/);
 

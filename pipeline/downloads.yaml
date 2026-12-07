@@ -23,8 +23,9 @@ etopo-2022-60s.tif:
 water.nc:
   url: https://zenodo.org/records/22658942/files/gww_reservoir_timeseries.nc?download=1
   md5: 70c30420d5142d04835af7de9ed95b8e
-quake-2026-12.geojson:
-  url: https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2026-12-01&endtime=2026-12-07&eventtype=earthquake
+quake-2025-12-to-2026-12.geojson:
+  url: https://earthquake.usgs.gov/fdsnws/event/1/query
+  monthly_event_window: ['2025-12-07', '2026-12-07']
 solar.gpkg:
   url: https://github.com/microsoft/global-renewables-watch/releases/download/v1.0/solar_all_2024q2_v1.gpkg
 wind.gpkg:

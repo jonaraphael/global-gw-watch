@@ -1,14 +1,14 @@
 {
   "fishing": {
     "cells": 258677,
-    "area_km2": 123598319.292964
+    "area_km2": 123598319.29297
   },
   "forest": {
-    "cells": 106635,
+    "cells": 193200,
     "area_km2": 43845277.901796
   },
   "nature": {
-    "cells": 170474,
+    "cells": 230425,
     "area_km2": 74387686.274216
   },
   "mangrove": {
@@ -20,7 +20,7 @@
     "area_km2": 0.0
   },
   "wetland": {
-    "cells": 92631,
+    "cells": 242028,
     "area_km2": 17388457.852563
   },
   "plastic": {
@@ -32,7 +32,7 @@
     "area_km2": 14514.948893
   },
   "pasture": {
-    "cells": 157013,
+    "cells": 151728,
     "area_km2": 30235451.0
   },
   "dam": {
@@ -124,18 +124,30 @@
     "area_km2": null
   },
   "quake": {
-    "cells": 753,
+    "cells": 12819,
     "area_km2": 0.0
-  },
-  "flood-riverdata": {
-    "cells": 0,
-    "area_km2": null
   },
   "water-us": {
     "cells": 19028,
     "area_km2": 9465982.022878
   },
   "mining-monash": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "disaster": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "species": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "weather": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "disaster-video": {
     "cells": 0,
     "area_km2": null
   },

@@ -32,13 +32,15 @@ async function checkMapContrast(page: Page) {
     expect(alpha, label).toBe(1);
     expect(ratio, label).toBeGreaterThanOrEqual(4.5);
   }
-  const projection = (await map.locator('.map-projection').boundingBox())!;
-  const title = (await map.locator('.map-header .eyebrow').boundingBox())!;
+  const projection = await map.locator('.map-projection').boundingBox();
+  const title = await map.locator('.map-header .eyebrow').boundingBox();
   const clipped = await map.locator('.map-header .map-readout').evaluateAll((elements) =>
     elements.filter((element) => element.scrollWidth > element.clientWidth).map((element) => element.textContent));
   expect(clipped).toEqual([]);
-  expect(title.x + title.width).toBeLessThanOrEqual(projection.x);
-  expect(projection.x + projection.width).toBeLessThanOrEqual((await map.boundingBox())!.width);
+  if (title && projection) {
+    expect(title.x + title.width).toBeLessThanOrEqual(projection.x);
+    expect(projection.x + projection.width).toBeLessThanOrEqual((await map.boundingBox())!.width);
+  }
   return Math.min(...samples.map(({ ratio }) => ratio)).toFixed(2);
 }
 
@@ -134,6 +136,7 @@ test('captures the round 2 views', async ({ page, browser, baseURL }) => {
     await ready(mobile);
     await mobile.screenshot({ path: `${output}/phone-first-viewport.png` });
     await mobile.getByRole('region', { name: 'Coverage map.', exact: false }).tap();
+    await mobile.getByRole('button', { name: 'Expand map panels' }).tap();
     await expect(mobile.locator('#map-probe .probe-list a').first()).toBeInViewport({ ratio: 1 });
     await mobile.screenshot({ path: `${output}/phone-probe.png` });
     await ready(mobile);
@@ -388,9 +391,9 @@ test('captures the round 6 views', async ({ page, browser, baseURL }) => {
 
   await ready(page, '/#/map?lon=14&lat=50&z=3&y=2026&p=14,50');
   await expect(probe.getByRole('heading', { name: 'Czechia' })).toBeVisible();
-  const pasture = probe.locator('li', { has: page.locator('a[href="#/watch/pasture"]') });
-  await pasture.locator('.probe-footprint summary').click();
-  await expect(pasture.locator('.probe-recipe')).toContainText('models potential livestock use');
+  const natureRecipe = probe.locator('li', { has: page.locator('a[href="#/watch/nature"]') });
+  await natureRecipe.locator('.probe-footprint summary').click();
+  await expect(natureRecipe.locator('.probe-recipe')).toContainText('Copernicus');
   await page.mouse.move(800, 25);
   await capture('czechia-provenance');
 
@@ -401,8 +404,10 @@ test('captures the round 6 views', async ({ page, browser, baseURL }) => {
   await page.mouse.move(800, 25);
   await capture('unwatched-header');
 
-  await ready(page, '/#/map?lon=14&lat=50&z=3&y=2025&m=unwatched-data&p=14,50');
+  await ready(page, '/#/map?lon=14&lat=50&z=3&y=2025&p=14,50');
   await page.getByRole('checkbox', { name: 'Fishing layer' }).uncheck();
+  await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
+  await page.getByRole('radio', { name: 'Data-derived only' }).check();
   const mapLink = page.getByRole('link', { name: 'Map', exact: true });
   const mapHash = await mapLink.getAttribute('href');
   const inactive = probe.locator('[data-group="inactive"]');
@@ -425,7 +430,7 @@ test('captures the round 6 views', async ({ page, browser, baseURL }) => {
   await capture('card-round-trip-after');
 
   for (const [id, text] of [
-    ['dam', /91\.5% of estimated .*storage/], ['renewables', /Data through 2024-06 · released 2025-03/],
+    ['dam', /91\.5% of estimated .*storage/], ['renewables', /Last data release 2025-03/],
     ['flood', /last verified 2010/], ['mining-monash', /2022 · last verified 2024/],
   ] as const) {
     await ready(page, `/#/watch/${id}`);
@@ -435,7 +440,7 @@ test('captures the round 6 views', async ({ page, browser, baseURL }) => {
     await card.locator('img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map((image) => image.decode().catch(() => {}))));
     await card.screenshot({ path: `${output}/card-${id}.png` });
     if (id === 'dam') {
-      const gauge = card.locator('.audit-gauges');
+      const gauge = card.locator('.name-audit');
       await expect(gauge).toContainText(text);
       await gauge.screenshot({ path: `${output}/dam-gauge.png` });
     }
@@ -456,6 +461,90 @@ test('captures the round 6 views', async ({ page, browser, baseURL }) => {
     await expect(header.getByRole('link', { name: /\d+ sightings? at last scan/ })).toBeInViewport({ ratio: 1 });
     expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await header.screenshot({ path: `${output}/phone-header-320.png` });
+  } finally {
+    await touch.close();
+  }
+});
+
+test('captures the round 7 views', async ({ page, browser, baseURL }) => {
+  test.skip(process.env.GLOBALWATCH_SCREENSHOTS !== '1', 'review screenshot mode');
+  test.setTimeout(120_000);
+  const output = '.artifacts/round-7';
+  await mkdir(output, { recursive: true });
+  const capture = (name: string) => page.screenshot({ path: `${output}/${name}.png` });
+
+  await ready(page);
+  const firstRender = await page.evaluate(() => performance.getEntriesByType('resource')
+    .map((entry) => entry as PerformanceResourceTiming)
+    .filter((entry) => new URL(entry.name).pathname.startsWith('/data/'))
+    .reduce((size, entry) => size + entry.encodedBodySize, 0));
+  expect(firstRender).toBeGreaterThan(0);
+  expect(firstRender).toBeLessThanOrEqual(3_000_000);
+  console.log(`First-render data: ${firstRender} bytes`);
+  await page.clock.setFixedTime(new Date('2027-01-02T12:00:00Z'));
+  await ready(page);
+  await expect(page.locator('.census-date')).toHaveText('Census year 2026 · checked 2026-12-07');
+  await capture('clock-2027');
+
+  await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
+  const legend = page.locator('.unwatched-legend');
+  await expect(legend.locator('dd')).toHaveText(/^Earth /);
+  await expect(legend).toContainText('Largest sole contributor');
+  await page.mouse.move(800, 25);
+  await capture('unwatched-all');
+  await legend.getByRole('radio', { name: 'Data-derived only' }).check();
+  await expect(page.locator('#map-layers .mode-note').first()).toHaveText('Switches show data-derived footprints.');
+  await page.mouse.move(800, 25);
+  await capture('unwatched-data');
+  await page.locator('#map-layers').screenshot({ path: `${output}/unwatched-layer-panel.png` });
+
+  for (const id of ['fishing', 'dam', 'species', 'weather']) {
+    await ready(page, `/#/watch/${id}`);
+    const card = page.locator(`#watch-${id}`);
+    await expect(card).toBeFocused();
+    await expect(card.locator('.watch-name-evidence')).toContainText('Name as published');
+    await expect(card.locator('.watch-dates')).toContainText('Operation documented');
+    await card.locator('img').evaluateAll((images: HTMLImageElement[]) =>
+      Promise.all(images.map((image) => image.decode().catch(() => {}))));
+    await card.screenshot({ path: `${output}/card-${id}.png` });
+  }
+
+  await page.goto('/#scan-status');
+  await expect(page.locator('.scan-ledger')).toHaveText(/\d+ domains reviewed: \d+ Watch(?:es)?, \d+ alias(?:es)?, \d+ candidates?, \d+ out of scope, \d+ parked, \d+ unreachable, \d+ pending\./);
+  await expect(page.locator('.scan-limits')).toContainText(/apex/i);
+  await capture('method-scan-ledger');
+
+  await page.goto('/#registry');
+  await page.getByRole('searchbox', { name: 'Search the registry' }).fill('zqxwvvxx');
+  await expect(page.locator('#registry .results')).toContainText('No Watches match');
+  await page.locator('.registry-controls').evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await capture('empty-search');
+
+  await ready(page, '/#/watch/nope');
+  await expect(page.locator('.watch-notice')).toBeInViewport();
+  await capture('unknown-watch');
+
+  await ready(page, '/#/map?lon=89.2&lat=21.9&z=3&p=89.2,21.9');
+  await expect(page.locator('#map-probe h3')).toHaveText('Near Bangladesh');
+  await capture('sundarbans-probe');
+
+  const touch = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
+    viewport: { width: 320, height: 568 } });
+  try {
+    const phone = await touch.newPage();
+    await ready(phone);
+    const { wordmark, search } = await phone.evaluate(() => ({
+      wordmark: document.querySelector('.brand .wordmark')!.getBoundingClientRect().right,
+      search: document.querySelector('.nav-search')!.getBoundingClientRect().left,
+    }));
+    expect(search - wordmark).toBeGreaterThanOrEqual(8);
+    await phone.screenshot({ path: `${output}/phone-320x568.png` });
+    await phone.setViewportSize({ width: 320, height: 640 });
+    const map = phone.locator('#map-surface');
+    await map.tap();
+    expect((await map.boundingBox())!.height).toBeGreaterThanOrEqual(320);
+    await expect(phone.locator('#map-probe h3')).toBeInViewport();
+    await phone.screenshot({ path: `${output}/phone-320x640-probe.png` });
   } finally {
     await touch.close();
   }

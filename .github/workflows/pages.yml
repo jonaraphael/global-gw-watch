@@ -46,6 +46,12 @@ jobs:
           npm ci
           python3 -m pip install PyYAML==6.0.3
 
+      - name: Type Check
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
       - name: Build
         run: npm run build
 

@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const duration = 3000;
 const viewport = { width: 1440, height: 900 };
-const output = '.artifacts/round-6';
+const output = '.artifacts/round-7';
 const rendererChoice = ['webgl2', 'flat'] as const;
 const throttleRates = [1, 4, 6];
 type MeasuredWindow = Window & { dragFrames?: Promise<number[]> };

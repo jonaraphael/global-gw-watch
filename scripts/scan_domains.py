@@ -234,7 +234,7 @@ def gh(*args, input_text=None):
 
 
 def github_issues(label=None, state="open"):
-    args = ["issue", "list", "--state", state, "--limit", "1000", "--json", "title,state"]
+    args = ["issue", "list", "--state", state, "--limit", "1000", "--json", "title,state,number,createdAt"]
     if label:
         args.extend(("--label", label))
     return json.loads(gh(*args))
@@ -290,6 +290,9 @@ def main(argv=None):
         current_seen = read_json(seen_path, {})
         if not isinstance(current_seen, dict):
             raise ValueError("seen.json must be an object")
+        if any(not isinstance(item, dict) or set(item) != {"first_seen", "disposition"}
+               for item in current_seen.values()):
+            raise ValueError("seen.json entries must carry first_seen and disposition")
         seen = current_seen
         names = fixed_names()
         ct_started = time.monotonic()
@@ -312,7 +315,7 @@ def main(argv=None):
                 error_message = f"DoH failed for {dns_errors} of {dns_names} names"
         pending = sorted(domains.difference(seen))
         issues = [] if args.dry_run else github_issues("sighting", state="all")
-        existing = {issue["title"] for issue in issues}
+        existing = {issue["title"]: issue for issue in issues}
         if not args.dry_run:
             num_open = sum(issue["state"] == "OPEN" for issue in issues)
             if pending and not issues:
@@ -330,13 +333,24 @@ def main(argv=None):
                 )
                 if args.dry_run:
                     print(f"Would file {issue_title}\n{body}", flush=True)
-                elif issue_title not in existing:
-                    gh("issue", "create", "--title", issue_title, "--label", "sighting", "--body-file", "-", input_text=body)
+                    num_new += 1
+                    continue
+                issue = existing.get(issue_title)
+                if issue:
+                    number = issue["number"]
+                    first_seen = issue["createdAt"][:10]
+                else:
+                    result = gh("issue", "create", "--title", issue_title, "--label", "sighting", "--body-file", "-",
+                                input_text=body)
+                    match = re.search(r"/issues/([1-9][0-9]*)\s*$", result)
+                    if not match:
+                        raise ValueError("GitHub did not return a sighting issue number")
+                    number = int(match[1])
+                    first_seen = now.date().isoformat()
                     num_open += 1
-                seen[domain] = now.date().isoformat()
+                seen[domain] = {"first_seen": first_seen, "disposition": f"pending:{number}"}
                 num_new += 1
-                if not args.dry_run:
-                    write_json(seen_path, seen)
+                write_json(seen_path, seen)
         ok = error_message is None
     except subprocess.TimeoutExpired:
         error_message = "A GitHub command exceeded 30 seconds."

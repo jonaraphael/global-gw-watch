@@ -1,9 +1,14 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import type { Position, Watch } from '../data/types';
+import type { Position, UnwatchedShares, Watch } from '../data/types';
+import { percent } from '../data/gauge';
 import { lastOperatingYear, pauseYear } from '../globe/grid';
 import type { State } from '../state';
-export { percent } from '../data/gauge';
+export { percent };
+
+export function unwatchedLine({ earth, land, ocean }: UnwatchedShares) {
+  return `Earth ${percent(earth)} · Land ${percent(land)} · Ocean ${percent(ocean)}`;
+}
 
 export function Out({ href, children, class: className }: { href: string; children: ComponentChildren; class?: string }) {
   return <a href={href} target="_blank" rel="noopener" class={className}>{children}</a>;

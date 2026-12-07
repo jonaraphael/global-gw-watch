@@ -312,10 +312,10 @@
   url: https://cloud.cropwatch.com.cn/web/about
   realm: land
   scope: global
-  rule: a
+  rule: b
   proposed_name: Global Crop Conditions Watch
   summary: CropWatch combines remote sensing and ground indicators to monitor crop production worldwide.
-  why: Its name uses a single word.
+  why: The CropWatch name omits Global.
   sources:
   - url: https://cloud.cropwatch.com.cn/web/about
     supports: name, operators, realm, scope, summary, why
@@ -369,4 +369,21 @@
   why: Its joined name omits Global.
   sources:
   - url: https://coralwatch.org/about/
+    supports: name, operators, realm, scope, summary, why
+- id: flood-riverdata
+  name: RiverData flood monitoring
+  operators:
+  - name: Terra 2100 Foundation
+    url: https://terra2100.com/
+    role: lead
+    hq: null
+  url: https://riverdata.org/en?section=floods
+  realm: freshwater
+  scope: global
+  rule: a
+  proposed_name: Global River Flood Watch
+  summary: RiverData publishes a flood-event feed and dated reports from locations around the world.
+  why: The page is titled Flood monitoring. Its sentence-case heading, “Global flood watch,” describes the page.
+  sources:
+  - url: https://riverdata.org/en?section=floods
     supports: name, operators, realm, scope, summary, why

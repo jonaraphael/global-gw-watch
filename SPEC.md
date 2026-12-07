@@ -148,7 +148,7 @@ Desktop, 1024 px and wider, per wireframe A:
 - Nav bar, 56 px.
 - Layer panel on the left, 280 px.
 - Globe in the center.
-- Probe drawer on the right, 300 px. Before the first probe it shows one hint line: "Click the globe to see who is watching."
+- Probe drawer on the right, 300 px. Before the first probe it shows one hint line: "Explore this census of N Watches by clicking the globe or focusing it and pressing Enter."
 - Time bar along the bottom, 88 px, to the right of the layer panel.
 
 The five regions fill the first viewport, and the page scrolls below it.
@@ -203,7 +203,7 @@ The drawer states the precision once: "Cells are 0.25°, about 28 km at the equa
 
 ### 7.7 Time slider
 
-- Range: the earliest `launched` year to the current year, in one-year steps. Default: the current year.
+- Range: the earliest `launched` year to the census year (`census_year` in `data/census.json`, emitted in `registry.json`), in one-year steps. Default: the census year. The visitor's clock never sets it; advancing `census_year` is a census review, and the build fails when a Watch counted in that year lacks `evidence` dated on or after January 1 of the previous year. The time bar shows "Census year YEAR · checked DATE".
 - A Watch is alive from `launched` until `ended`. A rename ends the predecessor and starts the successor in the same year; in that year only the successor counts (a Watch with a `successor` is alive while `year < ended`). A Watch paused by its operator stops counting from the pause year. A Watch whose products are planned, not delivered, stays in the registry and does not count as operating. `ended` is set only from a source that states a closure, rename or merger. A Watch counts in the current census year only with dated evidence of operation in that year or the year before. When the evidence stops without a stated end, the record carries `last_verified: {year, source, note}` and counts through that year; its tick and card read "last verified YEAR", never "ends". The map, probe, time-bar count, growth chart and precomputed coverage figures use this one rule (owner-approved clarification, 2026-12-07).
 - Ticks mark each launch, rename, end and last-verified year. Both endpoint years stay visible at every width. The event nearest the handle is described on its own line below the track, which wraps on small screens.
 - Play advances one year every 600 ms.
@@ -330,6 +330,7 @@ GitHub disables schedules on public repos after 60 days without repository activ
 - A person closes each sighting as `not-a-watch` or adds the effort to `watches.yaml` or `candidates.yaml`.
 - Each confirmed change adds a line to `data/changelog.yaml`.
 - Visitors do not sign up for alerts, and the site publishes no feed (owner decision, 2026-12-07). `changelog.yaml` stays as the record of census changes.
+- `data/scan/seen.json` is a ledger: each domain has `{first_seen, disposition}`, with disposition `watch:<id>`, `candidate:<id>`, `alias:<id>`, `excluded:<reason>`, `parked`, `unreachable` or `pending:<issue>`. The scan writes `pending:<issue>` when it files a sighting, and review replaces it. The build fails on a missing or dangling disposition, and Method prints the totals and the scan's known limits.
 - The nav shows "Last scan: <date> · n sightings at last scan" from `status.json`; the count links to the open GitHub issues labeled `sighting`. Below 1024 px a compact header link opens the same scan status.
 
 ### 11.3 Report a sighting
@@ -347,7 +348,7 @@ The last section before the footer, small and collapsed by default.
 - `data/nouns.txt` holds about 200 environmental nouns.
 - A noun is unclaimed when no strict entry or proposed candidate name uses it.
 - The section shows one unclaimed name at a time in the wordmark style ("Global Kelp Watch"), a shuffle button, and a mission statement built from three or four sentence templates.
-- A fixed line reads: "No such organization exists. Domain availability not checked."
+- A fixed line reads: "This name is absent from the census and the domains recorded by the scan."
 
 ## 13. Method and About
 
@@ -385,6 +386,8 @@ One entry per strict Watch. The values below show the shape only.
   launched_on: null            # optional ISO date when a source gives it
   preview_on: null             # optional YYYY-MM of a public preview before launch
   ended: null                  # only from a source that states a closure, rename or merger
+  evidence: { date: 2026-10, source: https://…, note: "…" }   # latest dated operation; required when counted in census_year
+  name_evidence: { url: https://…, quote: "Global Mangrove Watch", kind: title }   # title | heading | logo | about | document
   last_verified: null          # optional {year, source, note} when evidence stops without a stated end
   service: { state: operating, since: null, note: null, source: null }   # operating | paused | planned
   predecessor: null
@@ -459,7 +462,7 @@ Each Watch's `footprint.kind` selects a recipe:
 | `global` | All. |
 | `realm` | All ocean or all land cells, from Natural Earth 50 m land. |
 | `polygons` | Cells touched by the source polygons. |
-| `raster` | Cells containing any source pixel that passes the recipe's condition. |
+| `raster` | Cells overlapped by any native pixel that passes the layer's pixel condition. Every area raster uses this rule; no layer uses a cell-area fraction. |
 | `points` | Cells containing a point, with an optional buffer in km. |
 | `countries` | Cells inside the listed ISO3 countries. |
 | `none` | None. The Watch appears under "No map". |
@@ -469,6 +472,8 @@ Source preference for each Watch, in order:
 1. The Watch's own published data, aggregated to the grid. `fidelity: data`.
 2. A coarse open dataset of the same subject. `fidelity: proxy`.
 3. A realm mask. `fidelity: proxy`.
+
+A footprint answers "is this Watch watching any part of this cell", so it overstates area for sparse subjects such as mangroves; planet share uses source area. A 25% cell-area rule was tried in round 7 and dropped: it cut Mangrove from 7,803 cells to 150. `coverage.rule` carries the one-sentence statement shown in Method and the Unwatched legend.
 
 Recipe notes:
 
@@ -565,9 +570,9 @@ The repo name is `global-gw-watch` and the public slug is `globalwatch`. GitHub 
 
 ### 17.1 Native path
 
-1. Copy `~/.claude/skills/connect-site/pages-workflow.yml` to `.github/workflows/pages.yml`. Set the branch to `main`, the build command to `npm run build` and the output folder to `./dist`.
+1. Copy `~/.claude/skills/connect-site/pages-workflow.yml` to `.github/workflows/pages.yml`. Set the branch to `main`, the build command to `npm run build` and the output folder to `./dist`. The build job runs `npm run typecheck` and `npm test` (Vitest and Python) before the upload step, so a scan-triggered deploy cannot publish a failing census. `ci.yml` runs the browser suite on pull requests and on pushes to `main`.
 2. Read Vite's `base` from the `BASE_PATH` variable that the workflow sets to `/global-gw-watch/`. Local dev uses `/`.
-3. Emit unhashed asset names (`assets/app.js`, `assets/app.css`) through Rollup's `entryFileNames` and `assetFileNames`. `index.html` stays a static shell that loads them, so the copy served at the public slug keeps working between a deploy and the next sync.
+3. Emit unhashed asset names (`assets/app.js`, `assets/app.css`) through Rollup's `entryFileNames` and `assetFileNames`. `index.html` stays a static shell that loads them, so the copy served at the public slug keeps working between a deploy and the next sync. Each reference carries a content-hash query (`app.js?v=<hash>`), and data requests carry a build fingerprint, so a browser never pairs a cached script with newer data; a stale shell still loads the current files because the path is fixed.
 4. Reference every asset and data file through `import.meta.env.BASE_URL`, so each URL is root-absolute under `/global-gw-watch/`.
 5. Set `<link rel="canonical">` and `og:url` to `https://jonaraphael.com/globalwatch/`.
 6. After the workflow is on `main`, run `connect-site` with no argument from the repo root. It turns Pages on, waits for the deploy and verifies `https://jonaraphael.com/global-gw-watch/`. Follow its exit codes as the `connect-site` skill describes.

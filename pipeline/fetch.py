@@ -3,6 +3,8 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import csv
+from datetime import date
 import hashlib
 import json
 from pathlib import Path
@@ -44,6 +46,37 @@ def fetch(name, entry):
         if entry.get("md5") and digest.hexdigest() != entry["md5"]:
             raise ValueError(f"{name} does not match its published MD5")
     temp.replace(target)
+
+
+def fetch_earthquakes(name, entry):
+    target = CACHE / name
+    if target.exists():
+        return
+    start, stop = map(date.fromisoformat, entry["monthly_event_window"])
+    if start >= stop:
+        raise ValueError("The earthquake window must have positive duration")
+    features = {}
+    while start < stop:
+        next_month = date(start.year + (start.month == 12), start.month % 12 + 1, 1)
+        end = min(stop, next_month)
+        params = {"format": "csv", "starttime": start.isoformat(), "endtime": end.isoformat(),
+                  "eventtype": "earthquake", "orderby": "time-asc"}
+        response = requests.get(entry["url"], params=params, headers={"User-Agent": USER_AGENT}, timeout=(15, 90))
+        response.raise_for_status()
+        rows = list(csv.DictReader(response.text.splitlines()))
+        if not rows or len(rows) >= 20_000:
+            raise ValueError(f"Unexpected earthquake query size ({len(rows)}): {response.url}")
+        for row in rows:
+            if params["starttime"] <= row["time"] < params["endtime"]:
+                lon, lat = float(row["longitude"]), float(row["latitude"])
+                features[row["id"]] = {"id": row["id"], "type": "Feature",
+                                       "geometry": {"type": "Point", "coordinates": [lon, lat]}, "properties": {}}
+        start = end
+    temp = target.with_suffix(".part")
+    temp.write_text(json.dumps({"type": "FeatureCollection", "features": [features[key] for key in sorted(features)]},
+                               separators=(",", ":")) + "\n", encoding="utf-8")
+    temp.replace(target)
+    print(f"Downloaded {len(features):,} distinct earthquake epicentres for {name}", flush=True)
 
 
 def dam_request(layer, params):
@@ -141,6 +174,8 @@ def main():
                 futures.append(executor.submit(fetch_dam))
             elif name in INAT:
                 futures.append(executor.submit(fetch_inaturalist, name))
+            elif "monthly_event_window" in sources[name]:
+                futures.append(executor.submit(fetch_earthquakes, name, sources[name]))
             else:
                 futures.append(executor.submit(fetch, name, sources[name]))
         for future in futures:

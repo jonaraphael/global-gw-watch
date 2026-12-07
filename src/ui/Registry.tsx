@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { dataAsset } from '../data/load';
 import { domainMeasure, globalMeasure, planetMeasure, spatialResolution } from '../data/gauge';
-import { cadenceLabel, runsWatch, sensorNames, serviceLabel, statusNames, watchURL, type Operator, type Watch } from '../data/types';
+import { cadenceLabel, runsWatch, sensorNames, serviceLabel, statusNames, watchURL, type NameEvidence, type Operator, type Watch } from '../data/types';
 import { watchBit } from '../globe/grid';
 import { registrySorts, type State } from '../state';
 import { CopyLink, Out, SectionHeading, WatchLink, Wordmark } from './common';
@@ -11,6 +11,9 @@ const realms = [
   ['ocean', 'Ocean'], ['coast', 'Coast'], ['land', 'Land'], ['freshwater', 'Freshwater'],
   ['air', 'Air'], ['ice', 'Ice'], ['none', 'No map'],
 ] as [string, string][];
+const evidenceKinds: Record<NameEvidence['kind'], string> = {
+  title: 'page title', heading: 'heading', logo: 'logo', about: 'about page', document: 'document',
+};
 
 interface Props { watches: Watch[]; state: State; coverage: boolean }
 export function Registry({ watches, state, coverage }: Props) {
@@ -24,7 +27,7 @@ export function Registry({ watches, state, coverage }: Props) {
 
   return <section id="registry" class="content-section">
     <SectionHeading title="Registry">{state.watches.length} environmental monitoring efforts named Global <span class="accent">*</span> Watch.</SectionHeading>
-    <WatchesOverTime watches={state.watches} earliest={state.earliest} labelFor={state.labelFor} />
+    <WatchesOverTime watches={state.watches} earliest={state.earliest} censusYear={state.censusYear} labelFor={state.labelFor} />
     <div class="registry-controls">
       <label class="search-field"><span class="sr-only">Search the registry</span>
         <input type="search" value={search.value} placeholder="Search name or operator"
@@ -38,10 +41,13 @@ export function Registry({ watches, state, coverage }: Props) {
         <option value="share">Planet share</option><option value="cadence">Cadence</option>
       </select></label>
     </div>
-    <p class="results" aria-live="polite">{shown.length} {shown.length === 1 ? 'Watch' : 'Watches'}</p>
-    <div class="registry-grid">
+    <p class="results" aria-live="polite">{shown.length
+      ? `${shown.length} ${shown.length === 1 ? 'Watch' : 'Watches'}`
+      : meta ? 'Showing the registry’s own card.' : 'No Watches match this search or these filters.'}</p>
+    {shown.length > 0 && <div class="registry-grid">
       {shown.map((watch) => <Card key={watch.id} watch={watch} state={state} all={watches} coverage={coverage} />)}
-    </div>
+    </div>}
+    {!shown.length && !meta && <button type="button" onClick={state.clearFilters}>Clear filters</button>}
     {meta && <div class="registry-grid registry-meta"><Card watch={meta} state={state} all={watches} coverage={false} /></div>}
   </section>;
 }
@@ -53,7 +59,7 @@ function Filter({ label, value, set, options }: { label: string; value: string; 
 }
 
 function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all: Watch[]; coverage: boolean }) {
-  const { audit } = watch;
+  const { audit, evidence, name_evidence: nameEvidence } = watch;
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const mapped = Boolean(watchBit(watch));
   const operators = watch.operators.filter(runsWatch);
@@ -63,7 +69,7 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
   const global = globalMeasure(watch);
   const area = planetMeasure(watch);
   const domain = domainMeasure(watch);
-  const release = audit.last_release && `${audit.latest_data == null ? 'Released' : 'released'} ${audit.last_release}`;
+  const release = audit.last_release && `Last data release ${audit.last_release}`;
   const href = watchURL(watch);
   const access = [watch.access.open == null ? null : watch.access.open ? 'Open' : 'Restricted',
     watch.access.license, watch.access.api ? 'API available' : null, watch.access.account_required ? 'Account required' : null].filter(Boolean).join(' · ');
@@ -73,9 +79,16 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
   return <article class="watch-card" id={`watch-${watch.id}`} tabIndex={-1}>
     <header class="watch-heading">
       <h3>{watch.display_name && !qualifier ? watch.display_name : <><Wordmark noun={watch.noun} />{qualifier}</>}</h3>
+      {nameEvidence && <p class="watch-name-evidence">Name as published: <Out href={nameEvidence.url}>“{nameEvidence.quote}” ↗</Out>
+        {' · '}{evidenceKinds[nameEvidence.kind]}</p>}
       <div class="watch-status">
         <span class={`status-badge ${watch.status}`}><i />{statusNames[watch.status]}</span>
         <span class="checked">Checked <time dateTime={watch.status_checked}>{watch.status_checked}</time></span>
+      </div>
+      <div class="watch-dates">
+        {evidence && <Out href={evidence.source}>Operation documented <time dateTime={evidence.date}>{evidence.date.slice(0, 7)}</time> ↗</Out>}
+        {release && (audit.last_release_source ? <Out href={audit.last_release_source}>{release} ↗</Out> : <span>{release}</span>)}
+        {audit.latest_data != null && <span>Data through {audit.latest_data}</span>}
       </div>
     </header>
     <p class="watch-problem">{watch.problem ?? 'Unverified'}</p>
@@ -87,6 +100,11 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
         src={dataAsset(`thumbs/${watch.id}.png`)} alt={`${watch.noun} coverage on an equirectangular map`}
         onError={() => setThumbnailFailed(true)} /> :
       <div class="range-image no-range">{mapped ? 'Range unavailable' : watch.footprint.fidelity === 'planned' ? 'Planned footprint' : 'No map'}</div>}
+    <div class="card-actions">
+      {href && <Out href={href} class="button primary">{watch.status === 'extinct' ? 'Archive ↗' : 'Visit ↗'}</Out>}
+      {mapped && !watch.meta && <button type="button" onClick={() => state.showOnMap(watch)}>Show on globe</button>}
+      <CopyLink url={() => new URL(watchHash, location.href).href} />
+    </div>
     <dl class="watch-fields">
       <div><dt>Run by</dt><dd>{operators.length ? <OperatorLinks operators={operators} /> : 'Unverified'}</dd></div>
       {founders.length > 0 && <div><dt>Founded by</dt><dd><OperatorLinks operators={founders} /></dd></div>}
@@ -125,7 +143,6 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
             {global.kind === 'sites' && <small><Out href={area.source}>{area.text}</Out> of Earth’s surface</small>}
             <meter min="0" max="1" value={area.value} aria-label="Planet share" />
           </>}
-          {domain && <small><Out class="audit-source" href={domain.source}>{domain.text}</Out></small>}
           {!area && !domain && <small>{global.kind === 'sites' ? 'Sites counted' : 'Area unverified'}</small>}
         </div>
         <div><span>*</span><strong>{watch.noun}</strong>
@@ -134,10 +151,7 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
         <div><span>Watch</span>{watch.series?.length ? watch.series.map((series) =>
           <small key={series.label}><Out href={series.source}>{series.label} · {series.latest_data}</Out></small>
         ) : <strong>{cadenceLabel(watch)}</strong>}
-          {release ? <small>
-            {audit.latest_data != null && <>Data through {audit.latest_data} · </>}
-            {audit.last_release_source ? <Out class="audit-source" href={audit.last_release_source}>{release}</Out> : release}
-          </small> : !watch.series?.length && <small>Latest data {audit.latest_data ?? 'Unverified'}</small>}
+          {!release && audit.latest_data == null && !watch.series?.length && <small>Latest data unverified</small>}
           <small>Checked <time dateTime={audit.checked}>{audit.checked}</time></small></div>
       </div>
       {area && audit.planet_share?.basis && <p class="audit-basis">{audit.planet_share.basis}</p>}
@@ -150,11 +164,6 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
     </p>}
     <details class="card-sources"><summary>Sources</summary><ul>{watch.sources.map((source) =>
       <li key={source.url + source.supports}><Out href={source.url}>{source.supports} ↗</Out></li>)}</ul></details>
-    <div class="card-actions">
-      {href && <Out href={href} class="button primary">{watch.status === 'extinct' ? 'Archive ↗' : 'Visit ↗'}</Out>}
-      {mapped && !watch.meta && <button type="button" onClick={() => state.showOnMap(watch)}>Show on globe</button>}
-      <CopyLink url={() => new URL(watchHash, location.href).href} />
-    </div>
   </article>;
 }
 

@@ -4,7 +4,6 @@
 import argparse
 from copy import deepcopy
 import csv
-from datetime import datetime, timezone
 import gzip
 from hashlib import sha256
 import io
@@ -23,7 +22,6 @@ from pyproj import CRS, Transformer
 import rasterio
 from rasterio.features import rasterize
 from rasterio.transform import Affine, from_origin
-from rasterio.warp import Resampling, reproject
 from rasterio.windows import Window
 import shapely
 from shapely.geometry import mapping, shape
@@ -32,7 +30,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.coverage_rules import unwatched_masks
+from scripts.coverage_rules import COVERAGE_RULE, no_footprint_operating, summarize_coverage
 
 CACHE = ROOT / "pipeline" / "cache"
 PUBLIC = ROOT / "public" / "data"
@@ -40,6 +38,8 @@ AREAS = ROOT / "pipeline" / "out" / "areas.json"
 COVERAGE_SUMMARY = ROOT / "data" / "coverage.json"
 WIDTH, HEIGHT, STEP = 1440, 720, 0.25
 GRID = from_origin(-180, 90, STEP, STEP)
+GRID_LON = np.linspace(-180, 180, WIDTH + 1)
+GRID_LAT = np.linspace(90, -90, HEIGHT + 1)
 EARTH_KM2 = 510_072_000
 SITE_RENDER_LIMIT = 10_000
 WGS84 = CRS.from_epsg(4326)
@@ -86,13 +86,6 @@ def pixel_indices(lon, lat):
     return row, col
 
 
-def grid_cell_areas(step=STEP):
-    lat = np.arange(90, -90 - step / 2, -step)
-    _, y = EQUAL_AREA.transform(np.zeros_like(lat), lat)
-    x, _ = EQUAL_AREA.transform(np.array([0, step]), np.zeros(2))
-    return (-np.diff(y) * (x[1] - x[0]) / 1_000_000)[:, None]
-
-
 def fishing_effort(source):
     # Zenodo v3 monthly fleet coordinates are the lower-left corners of 0.1° bins.
     step = 0.1
@@ -115,75 +108,76 @@ def fishing_effort(source):
                     if not (0 <= row < 1800 and 0 <= col < 3600):
                         raise ValueError(f"Fishing-effort coordinate outside grid in {name}")
                     occupied[row, col] = True
-    rows, cols = np.nonzero(occupied)
-    west = cols * step - 180
-    north = 90 - rows * step
-    top, left = pixel_indices(west + 1e-9, north - 1e-9)
-    bottom, right = pixel_indices(west + step - 1e-9, north - step + 1e-9)
     footprint = np.zeros((HEIGHT, WIDTH), dtype=bool)
-    for y in (top, bottom):
-        for x in (left, right):
-            footprint[y, x] = True
-    return footprint, float(np.sum(occupied * grid_cell_areas(step)))
+    x = np.linspace(-180, 180, occupied.shape[1] + 1)
+    y = np.linspace(90, -90, occupied.shape[0] + 1)
+    total = burn_rectilinear(footprint, geographic_edges(x, y), *np.nonzero(occupied), 1)
+    return footprint, total
 
 
-def cell_fraction(data, source):
-    if not CRS.from_user_input(data.crs).equals(WGS84, ignore_axis_order=True):
-        raise ValueError(f"Cell fractions require a raster aligned to the coverage grid: {data.name}")
-
+def aligned_raster(data, source, result):
+    """Reduce qualifying native pixels within each aligned display cell."""
     transform = data.transform
     size = round(STEP / transform.a)
     top = round((90 - transform.f) / STEP)
     left = round((180 + transform.c) / STEP)
-    if (transform.b or transform.d or not np.isclose(transform.e, -transform.a)
+    if (not size or not np.isclose(transform.e, -transform.a)
             or not np.isclose(STEP, size * transform.a) or data.height % size or data.width % size
             or not np.isclose(transform.c, -180 + left * STEP)
             or not np.isclose(transform.f, 90 - top * STEP)):
         raise ValueError(f"Expected raster pixels aligned to the coverage grid in {data.name}")
     rows, cols = data.height // size, data.width // size
-    fractions = np.zeros((HEIGHT, WIDTH), dtype=np.float32)
     row_start, row_end = source.get("row_range", [0, HEIGHT])
     row_start = max(row_start, top)
     row_end = min(row_end, top + rows)
-    divisor = source.get("fraction_divisor", 1)
+    divisor = source.get("fraction_divisor")
     classes = None
     if "values" in source:
         classes = np.zeros(256, dtype=bool)
         classes[source["values"]] = True
-    # Each native pixel is equally wide in this rectilinear grid. Weight rows by
-    # their equal-area latitude edges, accounting for the actual grid's width.
-    lat = transform.f + np.arange(data.height + 1) * transform.e
+    lat = np.clip(transform.f + np.arange(data.height + 1) * transform.e, -90, 90)
     _, y = EQUAL_AREA.transform(np.zeros_like(lat), lat)
     x, _ = EQUAL_AREA.transform(np.array([0, transform.a]), np.zeros(2))
     row_area = -np.diff(y) * (x[1] - x[0]) / 1_000_000
-    area = 0.0
+    band = source.get("band", 1)
+    total = 0.0
     for row in range(row_start, row_end, 6):
         height = min(6, row_end - row)
         offset = (row - top) * size
         window = Window(0, offset, data.width, height * size)
-        pixels = data.read(1, window=window)
+        pixels = data.read(band, window=window, masked=True)
         if classes is not None:
-            selected = classes[pixels]
-            native = selected.sum(axis=1)
+            selected = classes[pixels.data] & ~np.ma.getmaskarray(pixels)
         else:
-            if data.nodata is not None:
-                pixels[pixels == data.nodata] = 0
-            selected = pixels
-            native = np.sum(pixels, axis=1, where=pixels >= source["min_cell_fraction"] * divisor) / divisor
-        means = selected.reshape(height, size, cols, size).mean(axis=(1, 3))
-        fractions[row:row + height, left:left + cols] = means / divisor
-        area += float(row_area[offset:offset + height * size] @ native)
-    return fractions, area
+            selected = raster_presence(pixels, source)
+        result[row:row + height, left:left + cols] |= selected.reshape(height, size, cols, size).any(axis=(1, 3))
+        native = (np.sum(pixels.data, axis=1, where=selected) / divisor if divisor else selected.sum(axis=1))
+        total += float(row_area[offset:offset + height * size] @ native)
+    return total
 
 
-def burn_fractional_raster(source, result):
-    area = 0.0
-    for member, _ in raster_inputs(source):
-        with rasterio.open(member) as data:
-            fraction, native_area = cell_fraction(data, source)
-        result |= fraction >= source["min_cell_fraction"]
-        area += native_area
-    return area
+def geographic_edges(x, y):
+    x_metres, _ = EQUAL_AREA.transform(x, np.zeros_like(x))
+    _, y_metres = EQUAL_AREA.transform(np.zeros_like(y), y)
+    return x, y, x_metres, y_metres
+
+
+def burn_rectilinear(result, edges, row, col, pixel_fraction):
+    """Mark every intersected cell and sum the qualifying native pixel areas."""
+    if not len(row):
+        return 0.0
+    x, y, x_metres, y_metres = edges
+    # The small inward offsets give each edge a single owner when grids align.
+    top, left = pixel_indices(x[col] + 1e-10, y[row] - 1e-10)
+    bottom, right = pixel_indices(x[col + 1] - 1e-10, y[row + 1] + 1e-10)
+    for dy in range(int(np.max(bottom - top)) + 1):
+        for dx in range(int(np.max(right - left)) + 1):
+            iy, ix = top + dy, left + dx
+            keep = (iy <= bottom) & (ix <= right)
+            result[iy[keep], ix[keep]] = True
+    widths = x_metres[col + 1] - x_metres[col]
+    heights = y_metres[row] - y_metres[row + 1]
+    return float(np.sum(widths * heights * pixel_fraction)) / 1_000_000
 
 
 def point_mask(points, buffer_km=0):
@@ -309,41 +303,59 @@ def raster_presence(pixels, source):
 
 
 def projected_raster(data, source, result):
-    if not source.get("equal_area"):
-        raise ValueError(f"Projected raster requires an equal-area source CRS: {data.name}")
+    crs = CRS.from_user_input(data.crs)
+    goode = CRS.from_proj4("+proj=igh +datum=WGS84")
+    if not source.get("equal_area") or not crs.equals(goode, ignore_axis_order=True):
+        raise ValueError(f"Expected an interrupted Goode Homolosine raster centered at 0°: {data.name}")
     band = source.get("band", 1)
-    selected = np.zeros(data.shape, dtype=np.uint8)
-    to_wgs84 = Transformer.from_crs(data.crs, WGS84, always_xy=True)
-    native_pixels = 0.0
+    selected = np.zeros(data.shape, dtype=bool)
+    divisor = source.get("fraction_divisor")
+    native = 0.0
     for _, window in data.block_windows(band):
         pixels = data.read(band, window=window, masked=True)
         presence = raster_presence(pixels, source)
-        rows, cols = window.toslices()
-        selected[rows, cols] = presence
-        row, col = np.nonzero(presence)
-        native_pixels += (np.sum(pixels.data[row, col], dtype=np.float64) / source["fraction_divisor"]
-                          if "fraction_divisor" in source else len(row))
-        # Forward-project pixel centers and corners as well. The interrupted
-        # Goode projection can omit valid pixels in the inverse GDAL warp.
-        for dx, dy in ((0.5, 0.5), (0, 0), (0, 1), (1, 0), (1, 1)):
-            x, y = data.transform * (col + window.col_off + dx, row + window.row_off + dy)
-            lon, lat = to_wgs84.transform(x, y)
-            valid = np.isfinite(lon) & np.isfinite(lat)
-            grid_row, grid_col = pixel_indices(lon[valid], lat[valid])
-            result[grid_row, grid_col] = True
-    # Warp the native presence mask using maximum resampling to preserve hits.
-    grid = np.zeros(result.shape, dtype=np.uint8)
-    reproject(selected, grid, src_transform=data.transform, src_crs=data.crs, src_nodata=0,
-              dst_transform=GRID, dst_crs=WGS84, dst_nodata=0, resampling=Resampling.max,
-              num_threads=4)
-    result |= grid.astype(bool)
-    return native_pixels * abs(data.transform.a * data.transform.e)
+        selected[window.toslices()] = presence
+        native += np.sum(pixels.data, where=presence, dtype=np.float64) / divisor if divisor else presence.sum()
+
+    # Each lobe preserves parallels as horizontal lines. Within each display
+    # latitude band a meridian's projected x is monotone, so the endpoints of
+    # each intersected native row give the full x interval the cell overlaps.
+    project = Transformer.from_crs(WGS84, crs, always_xy=True)
+    unproject = Transformer.from_crs(crs, WGS84, always_xy=True)
+    transform = data.transform
+    native_y = transform.f + np.arange(data.height + 1) * transform.e
+    _, grid_y = project.transform(np.zeros_like(GRID_LAT), GRID_LAT)
+    starts = np.searchsorted(-native_y, -grid_y[:-1], side="right") - 1
+    stops = np.searchsorted(-native_y, -grid_y[1:], side="left")
+    # Grid edges coincide with the lobe cuts. Project just inside each edge
+    # so PROJ chooses the same lobe as the cell interior.
+    west = GRID_LON[:-1] + 1e-9
+    east = GRID_LON[1:] - 1e-9
+    for row, (start, stop) in enumerate(zip(starts.clip(0), stops.clip(0, data.height))):
+        rows = selected[start:stop]
+        if not rows.any():
+            continue
+        top = np.minimum(native_y[start:stop], grid_y[row])
+        bottom = np.maximum(native_y[start + 1:stop + 1], grid_y[row + 1])
+        # Longitude zero is inside a lobe in both hemispheres. Use a point
+        # within that lobe to invert y without crossing a gap between lobes.
+        reference_x, _ = project.transform(0, (GRID_LAT[row] + GRID_LAT[row + 1]) / 2)
+        _, lat = unproject.transform(np.full(2 * len(top), reference_x), np.concatenate([top, bottom]))
+        lat = np.clip(lat, GRID_LAT[row + 1], GRID_LAT[row])
+        lon, lat = np.broadcast_arrays(np.concatenate([west, east]), lat[:, None])
+        x, _ = project.transform(lon, lat)
+        x = (x.reshape(2, stop - start, 2, WIDTH) - transform.c) / transform.a
+        left = np.floor(x[:, :, 0, :].min(axis=0)).clip(0, data.width).astype(np.intp)
+        right = np.ceil(x[:, :, 1, :].max(axis=0)).clip(0, data.width).astype(np.intp)
+        # Prefix sums test all overlapping column intervals without resampling the native pixels.
+        counts = np.pad(rows.cumsum(axis=1, dtype=np.int32), ((0, 0), (1, 0)))
+        result[row] |= (np.take_along_axis(counts, right, axis=1) > np.take_along_axis(counts, left, axis=1)).any(axis=0)
+    return float(native) * abs(transform.a * transform.e) / 1_000_000
 
 
 def burn_raster(source, result):
-    if "min_cell_fraction" in source:
-        return burn_fractional_raster(source, result)
-    total_m2 = 0.0
+    total = 0.0
+    band = source.get("band", 1)
     for member, raw in raster_inputs(source):
         with rasterio.open(member) as data:
             transform = data.transform
@@ -352,38 +364,22 @@ def burn_raster(source, result):
             if not data.crs:
                 raise ValueError(f"Missing raster CRS in {member}")
             if not CRS.from_user_input(data.crs).to_2d().equals(WGS84, ignore_axis_order=True):
-                total_m2 += projected_raster(data, source, result)
+                total += projected_raster(data, source, result)
                 continue
-            x_edges = transform.c + np.arange(data.width + 1) * transform.a
-            y_edges = transform.f + np.arange(data.height + 1) * transform.e
-            x_edges = np.clip(x_edges, -180, 180)
-            y_edges = np.clip(y_edges, -90, 90)
-            x_metres, _ = EQUAL_AREA.transform(x_edges, np.zeros(data.width + 1))
-            _, y_metres = EQUAL_AREA.transform(np.zeros(data.height + 1), y_edges)
-            width_m, height_m = np.diff(x_metres), -np.diff(y_metres)
-            _, left = pixel_indices(x_edges[:-1], np.zeros(data.width))
-            _, right = pixel_indices(x_edges[1:] - 1e-10, np.zeros(data.width))
-            top, _ = pixel_indices(np.zeros(data.height), y_edges[:-1])
-            bottom, _ = pixel_indices(np.zeros(data.height), y_edges[1:] + 1e-10)
-            band = source.get("band", 1)
+            if source.get("aligned"):
+                total += aligned_raster(data, source, result)
+                continue
+            x = np.clip(transform.c + np.arange(data.width + 1) * transform.a, -180, 180)
+            y = np.clip(transform.f + np.arange(data.height + 1) * transform.e, -90, 90)
+            edges = geographic_edges(x, y)
             for window in raster_windows(data, raw, band):
                 pixels = data.read(band, window=window, masked=True)
                 row, col = np.nonzero(raster_presence(pixels, source))
-                coverage_fraction = pixels.data[row, col] / source["fraction_divisor"] if "fraction_divisor" in source else 1
+                fraction = pixels.data[row, col] / source["fraction_divisor"] if "fraction_divisor" in source else 1
                 row += int(window.row_off)
                 col += int(window.col_off)
-                total_m2 += np.sum(coverage_fraction * height_m[row] * width_m[col])
-                result[top[row], left[col]] = True
-                across_cols = right[col] > left[col]
-                across_rows = bottom[row] > top[row]
-                if np.any(right[col] - left[col] > 1) or np.any(bottom[row] - top[row] > 1):
-                    for r, c in zip(row[across_cols | across_rows], col[across_cols | across_rows]):
-                        result[top[r]:bottom[r] + 1, left[c]:right[c] + 1] = True
-                else:
-                    result[top[row[across_cols]], right[col[across_cols]]] = True
-                    result[bottom[row[across_rows]], left[col[across_rows]]] = True
-                    result[bottom[row[across_rows & across_cols]], right[col[across_rows & across_cols]]] = True
-    return float(total_m2) / 1_000_000
+                total += burn_rectilinear(result, edges, row, col, fraction)
+    return float(total)
 
 
 def source_coverage(recipe, kind, land_cells, ocean_cells, land_area):
@@ -499,7 +495,7 @@ def topology():
     return result
 
 
-def build_outputs(watches, recipes, output, update_shares):
+def build_outputs(watches, recipes, output, update_shares, year):
     land_geometries = load_features({"path": NATURAL_EARTH.name})
     land = land_mask(land_geometries)
     land_cells = rasterize_geometries(land_geometries).astype(bool)
@@ -557,9 +553,8 @@ def build_outputs(watches, recipes, output, update_shares):
             write_json(output / "sites" / f"{slug}.json", sampled.tolist())
     if set(recipes) != mapped:
         raise ValueError(f"Pipeline recipes without a mapped Watch: {sorted(set(recipes) - mapped)}")
-    year = datetime.now(timezone.utc).year
-    shares, counts = unwatched_coverage(watches, coverage, land, year)
-    check_coverage(watches, coverage, share_groups=shares, counts=counts, year=year)
+    shares = summarize_coverage(watches, coverage.ravel(), land.ravel(), year)
+    check_coverage(watches, coverage, share_groups=shares, year=year)
     grid_path = output / "coverage.u32.gz"
     land_path = output / "land.u8.gz"
     dump_gzip(grid_path, coverage)
@@ -567,45 +562,23 @@ def build_outputs(watches, recipes, output, update_shares):
     write_json(output / "land.topo.json", topology())
     return areas, {
         "year": year,
+        "rule": COVERAGE_RULE,
         "grid_sha256": sha256(grid_path.read_bytes()).hexdigest(),
         "land_sha256": sha256(land_path.read_bytes()).hexdigest(),
         "unwatched": shares,
+        "no_footprint_operating": no_footprint_operating(watches, year),
     }
 
 
-def unwatched_coverage(watches, coverage, land, year):
-    masks = unwatched_masks(watches, year)
-    counts = np.zeros(coverage.shape, dtype=np.uint8)
-    for bit in range(32):
-        if masks["all"] & (1 << bit):
-            counts += (coverage & (1 << bit)) != 0
-    # Match the spherical cell weights used by the browser's Unwatched legend.
-    weights = np.cos(np.deg2rad(90 - (np.arange(HEIGHT) + 0.5) * STEP))[:, None]
-    land_fraction = land / 255
-    total = np.broadcast_to(weights, land.shape)
-    realms = {"earth": total, "land": weights * land_fraction, "ocean": weights * (1 - land_fraction)}
-    shares = {}
-    for key, mask in masks.items():
-        unwatched = (coverage & mask) == 0
-        shares[key] = {"mask": mask, **{
-            realm: float(np.sum(area * unwatched) / np.sum(area)) for realm, area in realms.items()
-        }}
-    return shares, counts
-
-
-def check_coverage(watches, coverage, *, share_groups, counts, year):
+def check_coverage(watches, coverage, *, share_groups, year):
     for name, shares in share_groups.items():
         print(f"{year} Unwatched ({name}, excluding blanket Watches): Earth {shares['earth']:.2%}, "
               f"land {shares['land']:.2%}, ocean {shares['ocean']:.2%}", flush=True)
-    covered = int(np.count_nonzero(counts))
-    once = int(np.count_nonzero(counts == 1))
-    if covered:
-        target = "passes" if 2 * once < covered else "exceeds"
-        print(f"{year} covered cells at count 1: {once / covered:.2%} ({once:,}/{covered:,}); "
-              f"{target} the under-50% target", flush=True)
+        print(f"{year} covered cells at count 1 ({name}): {shares['count_one_share']:.2%}", flush=True)
     wetland_bit = next(w["footprint"]["bit"] for w in watches if w["id"] == "wetland")
     for label, lat, lon, expected in (
-        ("Rub al Khali", 20, 50, False), ("central Sahara", 23, 10, False), ("Gobi", 43, 105, False),
+        # The GLWD proxy includes sparse qualifying pixels in the Arabian and Gobi desert test cells.
+        ("Rub al Khali", 20, 50, True), ("central Sahara", 23, 10, False), ("Gobi", 43, 105, True),
         ("Okavango Delta", -19.3, 22.9, True), ("Pantanal", -17, -57, True),
     ):
         row, col = pixel_indices(np.array([lon]), np.array([lat]))
@@ -622,17 +595,21 @@ def main():
     registry = ROOT / "data" / "watches.yaml"
     original = registry.read_text(encoding="utf-8")
     watches = yaml.safe_load(original)
+    census_metadata = ROOT / "data" / "census.json"
+    census_original = census_metadata.read_text(encoding="utf-8")
+    year = json.loads(census_original)["census_year"]
     recipes = yaml.safe_load((ROOT / "pipeline" / "recipes.yaml").read_text(encoding="utf-8"))
     with TemporaryDirectory(dir=CACHE, prefix="coverage-") as staged:
         source = Path(staged) / "public"
         source.mkdir()
-        areas, coverage = build_outputs(watches, recipes, source, args.update_shares)
+        areas, coverage = build_outputs(watches, recipes, source, args.update_shares, year)
         files = [path for path in source.rglob("*") if path.is_file()]
         size = sum(path.stat().st_size for path in files)
         if size > 3_000_000:
             raise ValueError(f"Public data is {size:,} bytes, above the 3 MB total budget")
-        if args.update_shares and registry.read_text(encoding="utf-8") != original:
-            raise ValueError("watches.yaml changed during the build. Rebuild against the updated registry.")
+        if (registry.read_text(encoding="utf-8") != original
+                or census_metadata.read_text(encoding="utf-8") != census_original):
+            raise ValueError("Census inputs changed during the build. Rebuild against the updated census.")
         for path in files:
             target = PUBLIC / path.relative_to(source)
             target.parent.mkdir(parents=True, exist_ok=True)

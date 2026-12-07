@@ -22,6 +22,7 @@ export interface UpdateSeries {
   source: string;
 }
 export interface Source { url: string; supports: string }
+export interface NameEvidence { url: string; quote: string; kind: 'title' | 'heading' | 'logo' | 'about' | 'document' }
 export interface FootprintSource { name: string; url: string; license: string | null }
 export type DeepLink = ({ template: string; encoder?: never } | { encoder: string; template?: never }) & { zoom: number };
 export interface Service {
@@ -40,6 +41,8 @@ export interface Watch {
   form: Form;
   status: Status;
   status_checked: string;
+  name_evidence?: NameEvidence;
+  evidence?: { date: string; source: string; note: string } | null;
   launched: number | null;
   preview_on?: string;
   ended: number | null;
@@ -106,6 +109,8 @@ export interface Candidate {
 }
 
 export interface RegistryData {
+  census_year: number;
+  census_checked: string;
   watches: Watch[];
   candidates: Candidate[];
   excluded: { name: string; operator: string; url: string; reason: string }[];
@@ -115,16 +120,30 @@ export interface RegistryData {
     last_success?: string | null;
     method?: string;
     ct_incomplete?: string[];
+    ledger?: Record<'watch' | 'alias' | 'candidate' | 'excluded' | 'parked' | 'unreachable' | 'pending', number>;
+    limits?: string[];
     ok: boolean;
     new_count: number;
     open_sightings: number;
   };
   fixture?: true;
-  coverage?: boolean | { year?: number; grid_sha256?: string; land_sha256?: string; unwatched?: UnwatchedCoverage };
+  coverage?: boolean | {
+    year: number;
+    grid_sha256: string;
+    land_sha256: string;
+    rule?: string;
+    unwatched: UnwatchedCoverage;
+    no_footprint_operating: number;
+  };
 }
 
 export interface UnwatchedShares { earth: number; land: number; ocean: number }
-type CoverageFigure = UnwatchedShares & { mask?: number };
+type CoverageFigure = UnwatchedShares & {
+  mask: number;
+  count_one_share: number;
+  no_footprint_operating: number;
+  largest_sole_contributor: { id: string; share_of_earth: number } | null;
+};
 export interface UnwatchedCoverage { all: CoverageFigure; data_only: CoverageFigure }
 
 export const cadences: Cadence[] = ['near-real-time', 'weekly', 'monthly', 'semiannual', 'annual', 'irregular', 'one-off'];

@@ -3,13 +3,13 @@ import { geoDistance } from 'd3-geo';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { loadSites, type Coasts } from '../data/load';
 import { globalMeasure, planetMeasure } from '../data/gauge';
-import type { Position, UnwatchedShares } from '../data/types';
+import type { Position, RegistryData } from '../data/types';
 import type { State } from '../state';
 import { clamp, footprintPoint, isAlive, isolatedCells, nearestCoveredCell, OCEAN, PREVIEW, RAMP, SINGLE, unwatchedShares, watchBit, wrap, type Grid } from '../globe/grid';
 import { interact } from '../globe/interaction';
 import { overlay, pick, pinsFor, prepareSites, type HitPin, type SitePoints } from '../globe/overlay';
 import { flatRenderer, globeRenderer, type Frame } from '../globe/renderer';
-import { coordinateLine, percent } from './common';
+import { coordinateLine, percent, unwatchedLine } from './common';
 
 const INTRO_DURATION = 4500;
 const UNWATCHED_BASES = [['all', 'All footprints'], ['data', 'Data-derived only']] as const;
@@ -18,10 +18,11 @@ interface Props {
   state: State;
   grid: Grid | null;
   coasts: Coasts | null;
+  coverage: RegistryData['coverage'];
   loadError: string | null;
 }
 
-export function Globe({ state, grid, coasts, loadError }: Props) {
+export function Globe({ state, grid, coasts, coverage, loadError }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const gpu = useRef<HTMLCanvasElement>(null);
   const lines = useRef<HTMLCanvasElement>(null);
@@ -33,12 +34,21 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
   const [sight, setSight] = useState<HitPin | null>(null);
   const [cursor, setCursor] = useState<Position | null>(null);
   const [restoring, setRestoring] = useState(0);
-  const [figure, setFigure] = useState<{ grid: Grid; mask: number; shares: UnwatchedShares } | null>(null);
+  const [figure, setFigure] = useState<{ grid: Grid; mask: number; shares: ReturnType<typeof unwatchedShares> } | null>(null);
   const { unwatched, watchers, year, zoom, blankets } = state.settings.value;
   const unwatchedWatches = state.unwatchedWatches.value;
   const mask = state.renderMask.value;
-  const calculating = Boolean(unwatched && grid);
-  const currentFigure = figure?.grid === grid && figure.mask === mask;
+  const censusCoverage = typeof coverage === 'object' && coverage.year === year ? coverage : null;
+  const published = censusCoverage?.unwatched[unwatched === 'data' ? 'data_only' : 'all'];
+  const censusFigure = published?.mask === mask ? published : null;
+  const gridFigure = figure?.grid === grid && figure.mask === mask ? figure.shares : null;
+  const shares = censusFigure ?? gridFigure;
+  const largest = censusFigure?.largest_sole_contributor;
+  const soleContributor = largest
+    ? state.watches.find((watch) => watch.id === largest.id)
+    : unwatchedWatches.find((watch) => watch.footprint.bit === gridFigure?.soleBit);
+  const soleShare = largest?.share_of_earth ?? gridFigure?.soleShare ?? 0;
+  const calculating = Boolean(unwatched && grid && !censusFigure);
   const single = !unwatched && state.single.value;
   const reference = single && state.referenceWatch.value;
   const measure = single && globalMeasure(single);
@@ -47,6 +57,7 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
   const showPreview = preview && preview !== single && isAlive(preview, year) &&
     (!unwatched || Boolean(mask & watchBit(preview)));
   const activeWatches = state.alive.value;
+  const noFootprint = censusCoverage?.no_footprint_operating ?? activeWatches.filter((watch) => !watchBit(watch)).length;
   const headquarters = useMemo(() => watchers ? pinsFor(activeWatches).sort((a, b) => a.city.localeCompare(b.city)) : [],
     [watchers, activeWatches]);
   const vintages = unwatched ? [...new Set(unwatchedWatches.flatMap(({ footprint }) => footprint.vintage ? [footprint.vintage] : []))].sort() : [];
@@ -125,8 +136,9 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
       const { width, height } = element.getBoundingClientRect();
       if (width < 1 || height < 1) return;
       const dpr = Math.min(2, devicePixelRatio);
+      const inset = width < 360 ? 0.39 : 0.43;
       const radius = view.zoom * (fallback ? Math.min((width - 20) / (2 * Math.PI), (height - 30) / Math.PI)
-        : Math.max(1, Math.min(width * 0.43, height * 0.43)));
+        : Math.max(1, Math.min(width, height) * inset));
       frame = { width, height, radius, dpr };
       for (const surface of [canvas, vector]) {
         const w = Math.round(width * dpr), h = Math.round(height * dpr);
@@ -293,10 +305,13 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
             </label>)}
           </fieldset>
           <div aria-live="polite">
-            {figure && <dl><dt class="sr-only">{currentFigure ? 'Unwatched share' : 'Previous mask’s unwatched share'}</dt>
-              <dd>{currentFigure ? '' : 'Previous mask · '}{unwatchedLine(figure.shares)}</dd></dl>}
-            {!currentFigure && <p>Calculating shares for this mask…</p>}
+            {shares ? <dl><dt class="sr-only">Unwatched share</dt><dd>{unwatchedLine(shares)}</dd></dl>
+              : <p>Calculating shares for this mask…</p>}
+            <p>{unwatchedWatches.length} {unwatchedWatches.length === 1 ? 'footprint' : 'footprints'} used
+              {' · '}{noFootprint} {noFootprint === 1 ? 'operating Watch has' : 'operating Watches have'} no map</p>
+            {soleContributor && <p>Largest sole contributor: {state.labelFor(soleContributor)}, only Watch on {percent(soleShare)} of Earth</p>}
           </div>
+          {typeof coverage === 'object' && coverage.rule && <p>{coverage.rule}</p>}
           {unwatched === 'all' && <p>Includes approximate footprints.{!blankets && ' Excludes blanket Watches.'}</p>}
           {vintages.length > 0 ? <details class="unwatched-vintages">
             <summary>Footprint vintages</summary><p>{vintages.join(' · ')}</p>
@@ -319,8 +334,4 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
     </div>
     <span id="map-keys" class="sr-only">Arrow keys rotate. Plus and minus zoom. Enter probes the center.</span>
   </div>;
-}
-
-function unwatchedLine({ earth, land, ocean }: UnwatchedShares) {
-  return `Earth ${percent(earth)} · Land ${percent(land)} · Ocean ${percent(ocean)}`;
 }

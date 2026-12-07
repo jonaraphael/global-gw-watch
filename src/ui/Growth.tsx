@@ -2,7 +2,6 @@ import { scaleLinear } from 'd3-scale';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { activeByYear, fitExponential, formatCount, HUMANS } from '../data/growth';
 import type { Watch } from '../data/types';
-import { CURRENT_YEAR } from '../state';
 import { Out } from './common';
 
 const HEIGHT = 240;
@@ -17,13 +16,13 @@ const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const plural = (count: number) => `${count} ${count === 1 ? 'Watch' : 'Watches'}`;
 
-interface Props { watches: Watch[]; earliest: number; labelFor: (watch: Watch) => string }
+interface Props { watches: Watch[]; earliest: number; censusYear: number; labelFor: (watch: Watch) => string }
 
-export function WatchesOverTime({ watches, earliest, labelFor }: Props) {
-  const series = useMemo(() => activeByYear(watches, earliest, CURRENT_YEAR), [watches, earliest]);
+export function WatchesOverTime({ watches, earliest, censusYear, labelFor }: Props) {
+  const series = useMemo(() => activeByYear(watches, earliest, censusYear), [watches, earliest, censusYear]);
   const fit = useMemo(() => fitExponential(series), [series]);
   const crossing = fit ? fit.yearFor(HUMANS.value) : null;
-  const endYear = crossing ?? CURRENT_YEAR;
+  const endYear = crossing ?? censusYear;
   const crossingYear = crossing == null ? null : Math.floor(crossing);
   const observedTop = scaleLinear([0, Math.max(1, ...series.map(({ count }) => count))], [0, 1]).nice().domain()[1];
 
@@ -65,7 +64,7 @@ export function WatchesOverTime({ watches, earliest, labelFor }: Props) {
 
   const right = width - RIGHT;
   const base = HEIGHT - BOTTOM;
-  const xEnd = CURRENT_YEAR + (endYear - CURRENT_YEAR) * progress;
+  const xEnd = censusYear + (endYear - censusYear) * progress;
   const yTop = Math.max(observedTop, fit && progress > 0 ? fit.at(xEnd) * HEADROOM : 0);
   const x = scaleLinear([earliest, Math.max(earliest + 1, xEnd)], [LEFT, right]);
   const y = scaleLinear([0, yTop], [base, TOP]);
@@ -103,7 +102,7 @@ export function WatchesOverTime({ watches, earliest, labelFor }: Props) {
   const pointer = (event: PointerEvent) => setHover(yearAt(event.clientX, event.currentTarget as Element));
   const keys = (event: KeyboardEvent) => {
     const jump = event.shiftKey ? 10 : 1;
-    const from = hover ?? Math.min(CURRENT_YEAR, lastYear);
+    const from = hover ?? Math.min(censusYear, lastYear);
     const next = event.key === 'ArrowLeft' ? from - jump : event.key === 'ArrowRight' ? from + jump :
       event.key === 'Home' ? earliest : event.key === 'End' ? lastYear : null;
     if (event.key === 'Escape') { setHover(null); return; }
@@ -132,7 +131,7 @@ export function WatchesOverTime({ watches, earliest, labelFor }: Props) {
       aria-label="Watches over time chart. Use the left and right arrow keys to read each year.">
       <svg width={width} height={HEIGHT} role="img" onPointerMove={pointer} onPointerDown={pointer}
         onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHover(null); }}
-        aria-label={`Watches over time: ${series[0]?.count ?? 0} in ${earliest}, ${series.at(-1)?.count ?? 0} in ${CURRENT_YEAR}.`}>
+        aria-label={`Watches over time: ${series[0]?.count ?? 0} in ${earliest}, ${series.at(-1)?.count ?? 0} in ${censusYear}.`}>
         <defs><clipPath id="growth-clip"><rect x={LEFT} y={0} width={right - LEFT} height={base} /></clipPath></defs>
         {yTicks.map((tick) => <g key={tick}>
           <line class="axis-line" x1={LEFT} x2={right} y1={y(tick)} y2={y(tick)} />
@@ -155,7 +154,7 @@ export function WatchesOverTime({ watches, earliest, labelFor }: Props) {
           <text class="annotation-title" x={x(crossing) - 10} y={y(HUMANS.value) - 22} text-anchor="end">Global Watcher Watch</text>
           <text x={x(crossing) - 10} y={y(HUMANS.value) - 7} text-anchor="end">{crossingYear}: one Watch per human</text>
         </g>}
-        {series.length > 0 && progress === 0 && hover == null && <circle cx={x(CURRENT_YEAR)} cy={y(series.at(-1)!.count)} r="3.3" class="chart-dot" />}
+        {series.length > 0 && progress === 0 && hover == null && <circle cx={x(censusYear)} cy={y(series.at(-1)!.count)} r="3.3" class="chart-dot" />}
         {hover != null && <g class="crosshair" pointer-events="none">
           <line x1={hoverX} x2={hoverX} y1={TOP} y2={base} />
           {hoverRow && <circle class="chart-dot" cx={hoverX} cy={y(hoverRow.count)} r={4.5} />}
@@ -173,7 +172,7 @@ export function WatchesOverTime({ watches, earliest, labelFor }: Props) {
       {fit && progress > 0 && <li><i class="key-fit" />Exponential fit</li>}
     </ul>
     {fit && <p class="chart-note growth-result" aria-live="polite">{done ? <>
-      The exponential fit to {earliest}–{CURRENT_YEAR} counts doubles every {fit.doublingYears.toFixed(1)} years and
+      The exponential fit to {earliest}–{censusYear} counts doubles every {fit.doublingYears.toFixed(1)} years and
       reaches {HUMANS.label} Watches in {crossingYear}. {HUMANS.note} <Out href={HUMANS.source}>Source ↗</Out>
     </> : ''}</p>}
     <details><summary>View data table</summary><div class="table-scroll"><table>

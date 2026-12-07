@@ -1,12 +1,17 @@
-import { geoArea, geoContains } from 'd3-geo';
+import { geoArea } from 'd3-geo';
 import { feature } from 'topojson-client';
 import type { GeometryCollection, GeometryObject, Topology } from 'topojson-specification';
-import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
+import type { Feature, FeatureCollection, GeoJsonProperties, Geometry } from 'geojson';
 import { CELLS, type Grid } from '../globe/grid';
 import type { Position, RegistryData } from './types';
+import { placeName, type Place } from './places';
 
-export const asset = (path: string) => import.meta.env.BASE_URL + path.replace(/^\/+/, '');
-export const dataAsset = (path: string) => asset('data/' + path.replace(/^data\//, ''));
+declare const __DATA_VERSION__: string;
+
+export const dataAsset = (path: string) => {
+  const url = import.meta.env.BASE_URL + 'data/' + path.replace(/^\/?(?:data\/)?/, '');
+  return __DATA_VERSION__ ? `${url}?v=${__DATA_VERSION__}` : url;
+};
 
 async function response(path: string) {
   const value = await fetch(dataAsset(path));
@@ -46,7 +51,6 @@ export async function loadGrid(): Promise<Grid> {
 }
 
 type Shape = Feature<Geometry> | FeatureCollection<Geometry>;
-type Place = Feature<Polygon | MultiPolygon, { name: string; rank?: number }>;
 interface Places { countries: Place[]; marine: Place[] }
 type World = Topology<Record<string, GeometryObject<GeoJsonProperties>>>;
 interface Coasts { coarse: Shape; fine: Shape }
@@ -82,9 +86,7 @@ function loadPlaces(): Promise<Places> {
 
 export async function placeAt(point: Position): Promise<string | null> {
   const places = await loadPlaces();
-  return places.countries.find((area) => geoContains(area, point))?.properties.name
-    ?? places.marine.find((area) => geoContains(area, point))?.properties.name
-    ?? null;
+  return placeName(point, places.countries, places.marine);
 }
 
 export async function loadSites(path: string): Promise<Position[]> {

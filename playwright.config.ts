@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 const port = 4173;
 const address = `http://127.0.0.1:${port}`;
+const previewBuild = '.artifacts/playwright-dist';
 const perf = process.env.GLOBALWATCH_PERF === '1';
 const executablePath = process.env.GLOBALWATCH_CHROMIUM;
 
@@ -24,7 +25,8 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: `npm run build && npx vite preview --host 127.0.0.1 --port ${port} --strictPort`,
+    command: `npm run build -- --outDir ${previewBuild} && npx vite preview --outDir ${previewBuild} --host 127.0.0.1 --port ${port} --strictPort`,
+    env: { BASE_PATH: '/' },
     url: address,
     timeout: 90_000,
   },

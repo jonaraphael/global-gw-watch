@@ -92,6 +92,8 @@ describe('coverage grid', () => {
     expect(shares.earth).toBeCloseTo(0.5);
     expect(shares.land).toBeCloseTo(1);
     expect(shares.ocean).toBeCloseTo(0);
+    expect(shares.soleBit).toBe(0);
+    expect(shares.soleShare).toBeCloseTo(0.5);
   });
 
   test('changes all three shares when a Watch pauses in the selected year', () => {
@@ -99,7 +101,7 @@ describe('coverage grid', () => {
     const grid = { coverage, land: new Uint8Array(CELLS).fill(128) };
     const watch = { ...watches[0], ended: null };
     const paused: Watch = { ...watch, service: { state: 'paused', since: '2026-01', source: null, note: null } };
-    const data = (watch: Watch) => ({ watches: [watch] }) as RegistryData;
+    const data = (watch: Watch) => ({ watches: [watch], census_year: 2026, census_checked: '2026-12-07' }) as RegistryData;
     vi.stubGlobal('location', { hash: '#/map?y=2026&m=unwatched-data' });
     try {
       const operating = unwatchedShares(grid, createState(data(watch)).renderMask.value);
@@ -142,5 +144,6 @@ describe('map state', () => {
   test('masks unknown layers and clamps out-of-range values', () => {
     expect(parseView('#/map?z=10&y=1900&l=7&lat=99&p=0,99', state, 1989, state.enabled))
       .toEqual({ ...state, center: [106.7, 90], zoom: 8, year: 1989, enabled: 3, probe: [0, 90] });
+    expect(parseView('#/map?y=2028', state, 1989, state.enabled)?.year).toBe(2025);
   });
 });

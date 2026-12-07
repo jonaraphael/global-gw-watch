@@ -74,6 +74,7 @@ for i, (slug, noun, realm, form, status, launch, end, predecessor, successor, bi
         Image.fromarray(image.astype("uint8")).resize((360, 180), Image.Resampling.BOX).save(pub / f"thumbs/{slug}.png")
     rows.append(dict(id=slug, name=f"Global {noun} Watch", noun=noun, realm=realm, form=form, status=status,
                      status_checked=STAMP, launched=launch, ended=end, predecessor=predecessor, successor=successor,
+                     name_evidence=dict(url=url, quote=f"Global {noun} Watch", kind="title"),
                      operators=[operators[i % len(operators)]],
                      links=dict(site=url, map=url if bit is not None else None, data=url, api=None, wayback=None),
                      problem=f"{noun} observations need a common reference.",
@@ -90,7 +91,11 @@ for i, (slug, noun, realm, form, status, launch, end, predecessor, successor, bi
                      sites=f"sites/{slug}.json" if kind == "points" else None,
                      deeplink=dict(template=f"{url}?lat={{lat}}&lon={{lon}}&z={{zoom}}", zoom=8) if bit == 1 else None,
                      not_here=reason, sources=[dict(url=url, supports=sources)]))
-meta = dict(rows[-1], id="global-watch", name="Global * Watch", noun="*", meta=True)
+    if end is None:
+        rows[-1]["evidence"] = dict(date=STAMP, source=url, note="Dated fixture release.")
+meta = dict(rows[-1], id="global-watch", name="Global * Watch", noun="*", meta=True,
+            name_evidence=dict(url=rows[-1]["links"]["site"], quote="Global * Watch", kind="title"))
+del meta["evidence"]
 rows.append(meta)
 (pub / "sites/fixture-basin.json").write_text(json.dumps([[105,13],[121,28],[20,55]]))
 candidates = [dict(id="fixture-seed", name="Fixture Seed Atlas", operators=[operators[1]], url=DOMAIN,
@@ -104,6 +109,7 @@ files = {
     "changelog.yaml": [dict(date=STAMP, type="added", id="fixture-basin", text="A station series covering water & sediment.")],
 }
 data = ROOT / "data"
+(data / "census.json").write_text(json.dumps(dict(census_year=2026, census_checked=STAMP), indent=2) + "\n")
 for filename, content in files.items():
     (data / filename).write_text(yaml.safe_dump(content, sort_keys=False, allow_unicode=True))
 (data / "nouns.txt").write_text("Bog\nCurrent\nEstuary\nPollen\nSeed\nTidepool\n")

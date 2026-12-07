@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { clamp, pauseYear, watchBit } from '../globe/grid';
-import { CURRENT_YEAR, type State } from '../state';
+import type { State } from '../state';
 
 const TAP_SLOP = 8;
 const THUMB_RADIUS = 7;
@@ -9,6 +9,7 @@ const THUMB_RADIUS = 7;
 export function TimeBar({ state }: { state: State }) {
   const [play, setPlay] = useState(false);
   const gesture = useRef<{ id: number; x: number; y: number; intent?: 'horizontal' | 'vertical' }>();
+  const { censusYear, censusChecked } = state;
   const year = state.viewYear.value;
   const operating = state.alive.value;
   const count = operating.length;
@@ -16,7 +17,7 @@ export function TimeBar({ state }: { state: State }) {
   const events = useMemo(() => {
     const timeline = new Map<number, { names: string[]; milestones: string[] }>();
     const add = (year: number, description: string, milestone = false) => {
-      if (year < state.earliest || year > CURRENT_YEAR) return;
+      if (year < state.earliest || year > censusYear) return;
       const event = timeline.get(year) ?? { names: [], milestones: [] };
       (milestone ? event.milestones : event.names).push(description);
       timeline.set(year, event);
@@ -40,7 +41,7 @@ export function TimeBar({ state }: { state: State }) {
   const first = events[0];
   const last = events.at(-1);
   const nearest = events.reduce((best, event) => Math.abs(event.year - year) <= Math.abs(best.year - year) ? event : best, first);
-  const span = Math.max(1, CURRENT_YEAR - state.earliest);
+  const span = Math.max(1, censusYear - state.earliest);
   const position = (y: number) => (y - state.earliest) / span * 100;
   const eventLabel = (event?: typeof first) => {
     if (!event) return '';
@@ -50,7 +51,7 @@ export function TimeBar({ state }: { state: State }) {
   const selectTouchYear = (event: JSX.TargetedPointerEvent<HTMLDivElement>) => {
     const { left, width } = event.currentTarget.getBoundingClientRect();
     const fraction = clamp((event.clientX - left - THUMB_RADIUS) / (width - 2 * THUMB_RADIUS), 0, 1);
-    const next = state.earliest + Math.round(fraction * (CURRENT_YEAR - state.earliest));
+    const next = state.earliest + Math.round(fraction * (censusYear - state.earliest));
     setPlay(false);
     if (next !== state.view.peek().year) state.update({ year: next });
   };
@@ -58,10 +59,10 @@ export function TimeBar({ state }: { state: State }) {
     if (!play) return;
     const timer = window.setInterval(() => {
       const current = state.view.peek().year;
-      if (current >= CURRENT_YEAR) setPlay(false);
+      if (current >= censusYear) setPlay(false);
       else {
         state.update({ year: current + 1 });
-        if (current + 1 === CURRENT_YEAR) setPlay(false);
+        if (current + 1 === censusYear) setPlay(false);
       }
     }, 600);
     return () => window.clearInterval(timer);
@@ -69,8 +70,8 @@ export function TimeBar({ state }: { state: State }) {
 
   return <section class="time-bar" aria-label="Watch operating timeline">
     <button type="button" aria-label={play ? 'Pause timeline' : 'Play timeline'} class="play"
-      disabled={state.earliest >= CURRENT_YEAR} onClick={() => {
-        if (!play && year >= CURRENT_YEAR) state.update({ year: state.earliest });
+      disabled={state.earliest >= censusYear} onClick={() => {
+        if (!play && year >= censusYear) state.update({ year: state.earliest });
         setPlay(!play);
       }}>{play ? 'Ⅱ' : '▶'}</button>
     <div class="time-track">
@@ -81,7 +82,7 @@ export function TimeBar({ state }: { state: State }) {
         <div class="tick-track" aria-hidden="true">{events.map((event) => <i key={event.year}
           class={event.milestones.length ? 'milestone' : undefined} style={{ left: `${position(event.year)}%` }}
           title={`${event.year} · ${event.names.join(', ')}`} />)}</div>
-        <input id="watch-year" type="range" min={state.earliest} max={CURRENT_YEAR} value={year}
+        <input id="watch-year" type="range" min={state.earliest} max={censusYear} value={year}
           aria-valuetext={nearest?.year === year ? `${year}, ${nearest.names.join(', ')}` : String(year)}
           aria-describedby="time-footprints"
           style={{ '--progress': `${position(year)}%` }}
@@ -113,10 +114,13 @@ export function TimeBar({ state }: { state: State }) {
       </div>
       <div class="time-labels">
         <span title={first?.year === state.earliest ? first.names.join(', ') : undefined}>{state.earliest}</span>
-        <span title={last?.year === CURRENT_YEAR ? last.names.join(', ') : undefined}>{CURRENT_YEAR}</span>
+        <span title={last?.year === censusYear ? last.names.join(', ') : undefined}>{censusYear}</span>
       </div>
       {nearest && <p class="time-event" title={nearest.names.join(', ')}>{eventLabel(nearest)}</p>}
-      <p class="time-note" id="time-footprints">Footprints use fixed snapshots.</p>
+      <div class="time-notes">
+        <p class="census-date">Census year {censusYear} · checked <time dateTime={censusChecked}>{censusChecked}</time></p>
+        <p class="time-note" id="time-footprints">Footprints use fixed snapshots.</p>
+      </div>
     </div>
     <p class="watch-count" aria-live={play ? 'off' : 'polite'}>
       <strong>{count} {count === 1 ? 'Watch' : 'Watches'}</strong>

@@ -12,7 +12,7 @@
     "test": "vitest run && python3 -m unittest discover -s tests -p 'test_*.py'",
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test --grep-invert 'captures the round'",
-    "screenshots": "GLOBALWATCH_SCREENSHOTS=1 playwright test screenshots.spec.ts --grep 'captures the round 6 views'",
+    "screenshots": "GLOBALWATCH_SCREENSHOTS=1 playwright test screenshots.spec.ts --grep 'captures the round 7 views'",
     "perf": "GLOBALWATCH_PERF=1 playwright test perf.spec.ts"
   },
   "dependencies": {

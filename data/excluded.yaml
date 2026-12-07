@@ -18,11 +18,6 @@
   operator: Global Fuel Watch
   url: https://global-fuel-tracker.vercel.app/
   reason: Tracks retail fuel prices.
-- name: Global Mining Watch
-  operator: Monash University
-  url: https://research.monash.edu/en/projects/global-mining-watch-a-large-scale-geo-spatial-analysis-from-globa/
-  reason: The grant record provides no public monitoring artifact. The similarly named Earth Engine URL leads to
-    a separate Global Mining Activities app.
 - name: Global Biodiversity Watch by German Alumni Experts
   operator: International CALICE
   url: https://international-calice.org/reseaugbw.html

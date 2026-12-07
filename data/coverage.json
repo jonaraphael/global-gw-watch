@@ -1,19 +1,33 @@
 {
   "year": 2026,
-  "grid_sha256": "eaef8914c358dab00239410cf31db3c6a1116e1c3a0ee98075f1f282934f6c22",
+  "rule": "A cell counts for a Watch when it contains a source point or overlaps a source polygon or a qualifying native pixel.",
+  "grid_sha256": "7b215aa26fbf78ca9e69fabdadbe71a393fa7f3eb0ccb927b896f09d8a6ca463",
   "land_sha256": "062bc6da4cc193ea42bfe2f99dd824745e59da6e5a545ed9c0e364c70f47f72c",
   "unwatched": {
     "all": {
       "mask": 3994541,
-      "earth": 0.37572232996789073,
-      "land": 0.10171261486440107,
-      "ocean": 0.48627332668534534
+      "earth": 0.3582165461604321,
+      "land": 0.051332150147092505,
+      "ocean": 0.48203104610797987,
+      "count_one_share": 0.573903414044154,
+      "no_footprint_operating": 10,
+      "largest_sole_contributor": {
+        "id": "fishing",
+        "share_of_earth": 0.2897177929619332
+      }
     },
     "data_only": {
       "mask": 1598345,
-      "earth": 0.4801125291682732,
-      "land": 0.3655641938279393,
-      "ocean": 0.5263277979933815
+      "earth": 0.4787945727625956,
+      "land": 0.373586103168723,
+      "ocean": 0.5212416121762449,
+      "count_one_share": 0.8791335760841685,
+      "no_footprint_operating": 10,
+      "largest_sole_contributor": {
+        "id": "fishing",
+        "share_of_earth": 0.3226875306801769
+      }
     }
-  }
+  },
+  "no_footprint_operating": 10
 }

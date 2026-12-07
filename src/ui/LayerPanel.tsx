@@ -6,7 +6,8 @@ import { operatingNote, WatchLink } from './common';
 
 export function LayerPanel({ state }: { state: State }) {
   const view = state.settings.value;
-  const density = !view.unwatched && view.enabled === state.available;
+  const unwatched = Boolean(view.unwatched);
+  const density = !unwatched && view.enabled === state.available;
   const drawing = state.renderMask.value;
   const footprintCount = popcount(drawing);
   const blanketsUnavailable = view.unwatched === 'data' && state.blankets.every(({ footprint }) => footprint.fidelity === 'proxy');
@@ -25,10 +26,11 @@ export function LayerPanel({ state }: { state: State }) {
       ? `${footprintCount} ${view.unwatched === 'data' ? 'data-derived ' : ''}${footprintCount === 1 ? 'footprint' : 'footprints'} used in ${view.year}`
       : `${popcount(view.enabled)} selected · ${footprintCount} drawing in ${view.year}`}</span></div>
     <button type="button" class="layer-master" aria-pressed={density}
-      onClick={() => state.update({ enabled: state.available, unwatched: null, selected: null })}>
+      onClick={() => state.update(unwatched ? { unwatched: null } : { enabled: state.available, selected: null })}>
       <span class="switch" /><strong>Watch density</strong>
-      <span class="layer-all">All</span>
+      <span class="layer-all">{unwatched ? 'Return' : 'All'}</span>
     </button>
+    {unwatched && <p class="mode-note">Switches show {view.unwatched === 'data' ? 'data-derived' : 'all eligible'} footprints.</p>}
     <div class="layer-groups" ref={list}>
       {groups.map(({ name }) => {
         const watches = state.watches.filter((watch) => groupOf(watch) === name);
@@ -38,8 +40,9 @@ export function LayerPanel({ state }: { state: State }) {
           {watches.map((watch) => {
             const bit = watchBit(watch);
             const name = state.labelFor(watch);
-            const enabled = Boolean(view.enabled & bit);
-            const omitted = enabled && !(drawing & bit);
+            const included = Boolean(drawing & bit);
+            const enabled = unwatched ? included : Boolean(view.enabled & bit);
+            const omitted = Boolean(bit) && !included && (unwatched || enabled);
             const inactivity = omitted || !bit ? operatingNote(watch, view.year) : null;
             const reason = inactivity ?? (omitted ? (
               isBlanket(watch) && !view.blankets ? 'blanket' : 'approximate footprint'
@@ -49,11 +52,11 @@ export function LayerPanel({ state }: { state: State }) {
               {reason && <small id={reasonId} class="layer-reason">{reason}</small>}
             </span>;
             const displayStatus = statusNames[watch.status];
-            return <div class={`layer-row ${view.selected === watch.id ? 'is-selected' : ''}`} key={watch.id}
+            return <div class={`layer-row ${!unwatched && view.selected === watch.id ? 'is-selected' : ''}`} key={watch.id}
               onMouseEnter={() => { if (bit) state.preview.value = watch; }}
               onMouseLeave={() => { state.preview.value = null; }}>
               {bit ? <label class="toggle-row">
-                <input type="checkbox" checked={enabled} aria-label={`${name} layer`} aria-describedby={reasonId}
+                <input type="checkbox" checked={enabled} disabled={unwatched} aria-label={`${name} layer`} aria-describedby={reasonId}
                   onFocus={() => { state.preview.value = watch; }}
                   onBlur={() => { state.preview.value = null; }}
                   onChange={() => state.update({ enabled: (view.enabled ^ bit) >>> 0, selected: enabled ? null : watch.id,
@@ -65,7 +68,7 @@ export function LayerPanel({ state }: { state: State }) {
                 {watch.launched == null && !reason && watch.service?.state !== 'planned' && <span class="approx" title="Launch year unverified">undated</span>}
                 {watch.footprint.fidelity === 'proxy' && <span class="approx" title={watch.footprint.note ?? 'Proxy footprint'}>approx.</span>}
               </span>
-              {Boolean(bit) && <button class="plain solo" type="button" aria-label={`Show only ${name}`}
+              {Boolean(bit) && !unwatched && <button class="plain solo" type="button" aria-label={`Show only ${name}`}
                 onClick={() => { state.preview.value = null; state.solo(watch); }}>only</button>}
               {Boolean(bit) && <button class="info plain" type="button" title={`Registry card for ${name}`}
                 aria-label={`Registry card for ${name}`} onClick={() => state.goToCard(watch.id)}>i</button>}
@@ -78,7 +81,6 @@ export function LayerPanel({ state }: { state: State }) {
     <div class="layer-modes">
       <Mode label="Watchers" checked={view.watchers} detail="HQ pins" onChange={() => state.update({ watchers: !view.watchers })} />
       <Mode label="The Unwatched" checked={Boolean(view.unwatched)} onChange={() => state.update({ unwatched: view.unwatched ? null : 'all' })} />
-      {view.unwatched && <p class="mode-note">The Unwatched uses all eligible footprints.</p>}
       <Mode label={`Include blanket Watches (${state.blankets.length})`} checked={view.blankets && !blanketsUnavailable}
         disabledBy={blanketsUnavailable ? 'blanket-reason' : undefined}
         onChange={() => state.update({ blankets: !view.blankets })} />

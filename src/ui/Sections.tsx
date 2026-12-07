@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { dataAsset } from '../data/load';
 import { footprintSources, statusNames, type RegistryData, type Watch } from '../data/types';
 import type { State } from '../state';
-import { MapLink, Out, SectionHeading, Wordmark } from './common';
+import { MapLink, Out, SectionHeading, unwatchedLine, Wordmark } from './common';
 
 const REPO = 'https://github.com/jonaraphael/global-gw-watch';
 const REPORT = REPO + '/issues/new?template=sighting.yml';
@@ -65,6 +65,8 @@ const statusRules: Record<keyof typeof statusNames, string> = {
 export function Method({ registry, watches }: { registry: RegistryData; watches: Watch[] }) {
   const proxies = watches.filter(({ footprint }) => footprint.fidelity === 'proxy');
   const attributions = watches.flatMap((watch) => footprintSources(watch.footprint).map((source) => ({ watch, source })));
+  const { ledger, limits } = registry.scan;
+  const unwatched = typeof registry.coverage === 'object' ? registry.coverage.unwatched : null;
   return <section id="method" class="content-section">
     <SectionHeading title="Method" />
     <div class="reading">
@@ -77,11 +79,17 @@ export function Method({ registry, watches }: { registry: RegistryData; watches:
       <h3>Out of scope</h3>
       <ul>{registry.excluded.map((row) => <li key={row.name}><Out href={row.url}>{row.name}</Out> · {row.operator}. {row.reason}</li>)}</ul>
       <h3>Footprints</h3>
-      <p>Each 0.25° cell stores the Watches with a footprint touching it. Footprints come from source polygons, rasters, points,
-        country ranges or a land or ocean mask. The build uses a documented proxy when source data cannot be aggregated.</p>
+      <p>Footprints come from source polygons, rasters, points, country ranges or a land or ocean mask. Polygons and points
+        count in each 0.25° cell they touch. The build uses a documented proxy when source data cannot be aggregated.</p>
       {proxies.length > 0 && <details><summary>Proxy footprints ({proxies.length})</summary><ul>
         {proxies.map((watch) => <li key={watch.id}><strong>{watch.noun}</strong> · {watch.footprint.note}</li>)}
       </ul></details>}
+      {unwatched && <div class="method-unwatched">
+        <h3>The Unwatched in {registry.census_year}</h3>
+        <p>All footprints · {unwatchedLine(unwatched.all)}<br />
+          Data-derived only · {unwatchedLine(unwatched.data_only)}</p>
+        {typeof registry.coverage === 'object' && registry.coverage.rule && <p>{registry.coverage.rule}</p>}
+      </div>}
       <h3>Name audit and status</h3>
       <p>Planet share divides the footprint’s source-resolution area by 510,072,000 km², or uses a published figure.
         Domain share is the monitored fraction of the subject in the unit its source reports, such as area, volume or count.
@@ -91,18 +99,23 @@ export function Method({ registry, watches }: { registry: RegistryData; watches:
         <div key={key}><dt>{label}</dt><dd>{statusRules[key as keyof typeof statusRules]}</dd></div>)}</dl>
       <h3 id="scan-status">Daily scan</h3>
       {!registry.fixture && <p><ScanLine scan={registry.scan} /></p>}
+      {ledger && <p class="scan-ledger">{Object.values(ledger).reduce((sum, count) => sum + count, 0)} domains reviewed:
+        {' '}{ledger.watch} {ledger.watch === 1 ? 'Watch' : 'Watches'}, {ledger.alias} {ledger.alias === 1 ? 'alias' : 'aliases'},
+        {' '}{ledger.candidate} {ledger.candidate === 1 ? 'candidate' : 'candidates'}, {ledger.excluded} out of scope,
+        {' '}{ledger.parked} parked, {ledger.unreachable} unreachable, {ledger.pending} pending.</p>}
       <p>The scan searches certificate-transparency logs for names of the form global…watch under ten suffixes. When
         certificate queries fail or time out, the DNS fallback checks names from a fixed noun list under all ten suffixes.
         It uses DNS over HTTPS and retries failed lookups once. A fallback run succeeds when at most 1% of DNS lookups fail.
         Newly seen domains enter the sighting queue for review.</p>
       <p>Census research and visitor sightings can find efforts outside the noun list or hosted under other domains.</p>
+      {limits?.length ? <ul class="scan-limits">{limits.map((limit) => <li key={limit}>{limit}</li>)}</ul> : null}
       <h3>Limitations</h3>
       <p>Cells are 0.25°, about 28 km at the equator. A covered cell can include places outside the original footprint.
         Proxy footprints give an approximate range. Registry cards give the date each status was checked.</p>
       <p>The timeline counts a Watch from its recorded launch through its sourced end year or its last verified year when an
         end year is unverified. A rename or pause removes it in the year of the change. Planned services and Watches without a
-        launch year stay out of the count. Watches counted in the current year have dated evidence of operation from this year
-        or the previous year.</p>
+        launch year stay out of the count. A Watch counts in the census year with dated evidence of operation from that year
+        or the previous year. The timeline opens at the census year, which advances after a census review.</p>
       <p>Global Watches covering at least 99% of the planet are blanket Watches. The map excludes them from density and
         The Unwatched by default. All footprints includes approximate footprints. Unwatched area uses cosine latitude weights
         and the Natural Earth land-mask fraction.</p>

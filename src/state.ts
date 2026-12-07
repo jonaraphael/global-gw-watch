@@ -2,7 +2,6 @@ import { batch, computed, signal } from '@preact/signals';
 import { cadences, watchLabels, type Position, type RegistryData, type Watch } from './data/types';
 import { aliveMask, clamp, isAlive, isBlanket, lastOperatingYear, maskOf, watchBit, wrap } from './globe/grid';
 
-export const CURRENT_YEAR = new Date().getUTCFullYear();
 export const DEFAULT_CENTER: Position = [106.7, 10.2];
 export interface View {
   center: Position;
@@ -45,7 +44,7 @@ export function parseView(hash: string, defaults: View, earliest: number, all: n
   return {
     center: [wrap(number('lon', defaults.center[0])), clamp(number('lat', defaults.center[1]), -90, 90)],
     zoom: clamp(number('z', defaults.zoom), 1, 8),
-    year: clamp(Math.round(number('y', defaults.year)), earliest, CURRENT_YEAR),
+    year: clamp(Math.round(number('y', defaults.year)), earliest, defaults.year),
     enabled: layers && /^[0-9a-f]{1,8}$/i.test(layers) ? (Number.parseInt(layers, 16) & all) >>> 0 : defaults.enabled,
     unwatched: mode === 'unwatched' ? 'all' : mode === 'unwatched-data' ? 'data' : null,
     blankets: query.get('b') === '1',
@@ -79,12 +78,13 @@ function matchesSearch(watch: Watch, term: string) {
 }
 
 export function createState(registry: RegistryData) {
+  const { census_year: censusYear, census_checked: censusChecked } = registry;
   const watches = registry.watches.filter((watch) => !watch.meta);
   const labelFor = watchLabels(watches);
   const available = maskOf(watches);
-  const earliest = Math.min(CURRENT_YEAR, ...watches.map((watch) => watch.launched ?? CURRENT_YEAR));
+  const earliest = Math.min(censusYear, ...watches.map((watch) => watch.launched ?? censusYear));
   const defaults: View = {
-    center: DEFAULT_CENTER, zoom: 1, year: CURRENT_YEAR, enabled: available,
+    center: DEFAULT_CENTER, zoom: 1, year: censusYear, enabled: available,
     unwatched: null, blankets: false, watchers: false, probe: null, selected: null,
   };
   const fromURL = parseView(location.hash, defaults, earliest, available);
@@ -96,10 +96,15 @@ export function createState(registry: RegistryData) {
   const interacted = signal(Boolean(fromURL) || location.hash.startsWith('#/watch/'));
   const preview = signal<Watch | null>(null);
   const sheet = signal<'layers' | 'probe'>(fromURL?.probe ? 'probe' : 'layers');
-  const sheetExpanded = signal(Boolean(fromURL?.probe));
+  const sheetExpanded = signal(false);
   const hasProbed = signal(Boolean(fromURL?.probe));
   const search = signal('');
   const filters = signal(noFilters);
+  const missingWatch = signal(false);
+  const clearFilters = () => batch(() => {
+    search.value = '';
+    filters.value = noFilters;
+  });
   const sort = signal<keyof typeof registrySorts>('name');
   const searchResults = computed(() => registry.watches.filter((watch) => matchesSearch(watch, search.value))
     .sort(registrySorts[sort.value]));
@@ -122,7 +127,7 @@ export function createState(registry: RegistryData) {
   });
   const referenceWatch = computed(() => {
     const watch = soloLayer.value;
-    return watch?.launched === null && viewYear.value === CURRENT_YEAR ? watch : undefined;
+    return watch?.launched === null && viewYear.value === censusYear ? watch : undefined;
   });
   const densityMask = computed(() => {
     const { year, blankets: includeBlankets, enabled } = settings.value;
@@ -148,7 +153,10 @@ export function createState(registry: RegistryData) {
       const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
       if (!map || map.bottom <= header || map.top >= innerHeight) return;
       const hash = mapHash.peek();
-      if (location.hash !== hash) history.replaceState(null, '', hash);
+      if (location.hash !== hash) {
+        history.replaceState(null, '', hash);
+        missingWatch.value = false;
+      }
     }, 250);
   };
   const setView = ({ center: nextCenter, ...options }: Partial<View>) => batch(() => {
@@ -163,6 +171,7 @@ export function createState(registry: RegistryData) {
   const goToCard = (id: string, push = true) => {
     cancelSync();
     const watch = registry.watches.find((entry) => entry.id === id);
+    missingWatch.value = !watch;
     if (!watch) return;
     if (push) {
       const route = location.hash;
@@ -186,9 +195,9 @@ export function createState(registry: RegistryData) {
   };
   const solo = (watch: Watch, save = true) => {
     const current = view.peek();
-    const start = watch.launched;
-    const last = Math.min(CURRENT_YEAR, lastOperatingYear(watch));
-    const year = start == null ? CURRENT_YEAR : clamp(current.year, start, Math.max(start, last));
+    const start = Math.min(watch.launched ?? censusYear, censusYear);
+    const last = Math.min(censusYear, lastOperatingYear(watch));
+    const year = clamp(current.year, start, Math.max(start, last));
     const bit = watchBit(watch);
     update({ enabled: bit || current.enabled, unwatched: bit ? null : current.unwatched, selected: watch.id, year }, save);
     if (bit) locateSolo.value = { watch, save };
@@ -202,12 +211,14 @@ export function createState(registry: RegistryData) {
   const selectProbe = (probe: Position) => {
     hasProbed.value = true;
     sheet.value = 'probe';
-    sheetExpanded.value = true;
     update({ probe });
   };
   const restore = (initial = false) => {
     cancelSync();
     const hash = location.hash;
+    const watchRoute = hash.startsWith('#/watch/');
+    const watch = watchRoute ? registry.watches.find(({ id }) => id === hash.slice(8)) : undefined;
+    missingWatch.value = watchRoute && !watch;
     const restored = parseView(hash, defaults, earliest, available);
     if (restored) {
       interacted.value = true;
@@ -216,20 +227,19 @@ export function createState(registry: RegistryData) {
         setView(restored);
         if (restored.probe) hasProbed.value = true;
         sheet.value = restored.probe ? 'probe' : 'layers';
-        sheetExpanded.value = Boolean(restored.probe);
+        sheetExpanded.value = false;
       }
       document.getElementById('map')?.scrollIntoView({ behavior: 'instant' });
-    } else if (hash.startsWith('#/watch/')) {
-      const watch = registry.watches.find(({ id }) => id === hash.slice(8));
-      if (watch) {
-        if (initial && watchBit(watch)) solo(watch, false);
-        goToCard(watch.id, false);
-      }
+    } else if (watch) {
+      if (initial && watchBit(watch)) solo(watch, false);
+      goToCard(watch.id, false);
+    } else if (watchRoute) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
   };
-  return { watches, labelFor, available, earliest, view, settings, viewYear, alive, blankets, unwatchedWatches, renderMask, single, referenceWatch, preview, mapHash,
+  return { watches, labelFor, available, earliest, censusYear, censusChecked, view, settings, viewYear, alive, blankets, unwatchedWatches, renderMask, single, referenceWatch, preview, mapHash,
     sheet, sheetExpanded, hasProbed, locateSolo, interacted, update, sync, restore, goToCard, showOnMap, selectProbe, solo, shared,
-    search, filters, sort, registryResults, submitSearch };
+    search, filters, sort, registryResults, submitSearch, clearFilters, missingWatch };
 }
 
 export type State = ReturnType<typeof createState>;

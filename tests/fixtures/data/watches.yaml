@@ -9,6 +9,14 @@
   ended: null
   predecessor: null
   successor: null
+  name_evidence:
+    url: https://fixture.test/fixture-current
+    quote: Global Current Watch
+    kind: title
+  evidence:
+    date: '2026-12-07'
+    source: https://fixture.test/fixture-current
+    note: Dated fixture release.
   operators:
   - &id001
     name: Fixture Institute
@@ -71,6 +79,14 @@
   ended: null
   predecessor: null
   successor: null
+  name_evidence:
+    url: https://fixture.test/fixture-tidal
+    quote: Global Tidal Watch
+    kind: title
+  evidence:
+    date: '2026-12-07'
+    source: https://fixture.test/fixture-tidal
+    note: Dated fixture release.
   operators:
   - &id002
     name: Fixture Observatory
@@ -135,6 +151,10 @@
   ended: 2021
   predecessor: null
   successor: fixture-grove
+  name_evidence:
+    url: https://fixture.test/fixture-canopy
+    quote: Global Canopy Watch
+    kind: title
   operators:
   - &id003
     name: Fixture Survey
@@ -197,6 +217,14 @@
   ended: null
   predecessor: fixture-canopy
   successor: null
+  name_evidence:
+    url: https://fixture.test/fixture-grove
+    quote: Global Grove Watch
+    kind: title
+  evidence:
+    date: '2026-12-07'
+    source: https://fixture.test/fixture-grove
+    note: Dated fixture release.
   operators:
   - *id001
   links:
@@ -251,6 +279,14 @@
   ended: null
   predecessor: null
   successor: null
+  name_evidence:
+    url: https://fixture.test/fixture-basin
+    quote: Global Basin Watch
+    kind: title
+  evidence:
+    date: '2026-12-07'
+    source: https://fixture.test/fixture-basin
+    note: Dated fixture release.
   operators:
   - *id002
   links:
@@ -305,6 +341,14 @@
   ended: null
   predecessor: null
   successor: null
+  name_evidence:
+    url: https://fixture.test/fixture-sky
+    quote: Global Sky Watch
+    kind: title
+  evidence:
+    date: '2026-12-07'
+    source: https://fixture.test/fixture-sky
+    note: Dated fixture release.
   operators:
   - *id003
   links:
@@ -359,6 +403,14 @@
   ended: null
   predecessor: null
   successor: null
+  name_evidence:
+    url: https://fixture.test/fixture-frost
+    quote: Global Frost Watch
+    kind: title
+  evidence:
+    date: '2026-12-07'
+    source: https://fixture.test/fixture-frost
+    note: Dated fixture release.
   operators:
   - *id001
   links:
@@ -413,6 +465,14 @@
   ended: null
   predecessor: null
   successor: null
+  name_evidence:
+    url: https://fixture.test/fixture-briefing
+    quote: Global Briefing Watch
+    kind: title
+  evidence:
+    date: '2026-12-07'
+    source: https://fixture.test/fixture-briefing
+    note: Dated fixture release.
   operators: &id004
   - *id002
   links: &id005
@@ -455,6 +515,10 @@
       sensors, cadence, not_here, access, lineage, audit
 - id: global-watch
   name: Global * Watch
+  name_evidence:
+    url: https://fixture.test/fixture-briefing
+    quote: Global * Watch
+    kind: title
   noun: '*'
   realm: land
   form: report

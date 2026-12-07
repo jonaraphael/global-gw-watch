@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Validate the hand-edited census and build the registry."""
 import argparse
+from array import array
+import gzip
 from calendar import monthrange
 from hashlib import sha256
 import json
@@ -14,7 +16,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
-from coverage_rules import unwatched_masks
+from coverage_rules import is_alive, no_footprint_operating, summarize_coverage, unwatched_masks
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests/fixtures"
@@ -29,6 +31,11 @@ CADENCES = "near-real-time weekly monthly semiannual annual irregular one-off".s
 FOOTPRINTS = "global realm polygons raster points countries none".split()
 CHANGE_TYPES = "added renamed status removed candidate-added".split()
 DEFAULT_SERVICE = {"state": "operating", "since": None, "note": None, "source": None}
+LEDGER_KINDS = ("watch", "candidate", "alias", "excluded", "parked", "unreachable", "pending")
+SCAN_LIMITS = [
+    "The scan looks for hostnames in the global…watch order. Census searches find reversed names such as weatherglobalwatch.com.",
+    "Apex-only domains without certificates can surface only through fixed-noun DNS lookups when the fallback runs.",
+]
 MONTH = re.compile(r"[1-9]\d{3}-(?:0[1-9]|1[0-2])")
 
 
@@ -159,14 +166,27 @@ class Validator:
     def watch(self, value, path):
         required = ("id name noun realm form status status_checked launched ended predecessor successor "
                     "operators links problem summary tagline sensors cadence audit access footprint sites deeplink "
-                    "not_here sources").split()
+                    "not_here sources name_evidence").split()
         row = self.obj(value, path, required, ("meta", "display_name", "launched_on", "preview_on", "last_verified",
-                                              "service", "cadence_basis", "series"))
+                                              "service", "cadence_basis", "series", "evidence"))
         slug, name, noun = (row.get(key) for key in ("id", "name", "noun"))
         self.require(isinstance(slug, str) and SLUG.fullmatch(slug), path + ".id", "expected a stable slug")
         match = NAME.fullmatch(name) if isinstance(name, str) else None
         self.require(bool(match) and isinstance(noun, str) and match[1].casefold() == noun.casefold(),
                      path + ".name", "expected Global <noun> Watch, matching noun")
+        label_path = path + ".name_evidence"
+        evidence = self.obj(row.get("name_evidence"), label_path, ("url", "quote", "kind"))
+        self.url(evidence.get("url"), label_path + ".url")
+        quote = evidence.get("quote")
+        self.text(quote, label_path + ".quote")
+        self.enum(evidence.get("kind"), ["title", "heading", "logo", "about", "document"], label_path + ".kind")
+        if isinstance(name, str) and isinstance(quote, str):
+            name_match = re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", " ".join(quote.split()), re.I)
+            self.require(name_match, label_path + ".quote", "must contain the recorded name")
+            if name_match and evidence.get("kind") == "heading":
+                match = name_match[0]
+                self.require(match.startswith(("Global ", "GLOBAL ")) and match.endswith((" Watch", " WATCH")),
+                             label_path + ".quote", "a heading must use the Watch name as a product label")
         if "display_name" in row:
             self.text(row["display_name"], path + ".display_name")
         deficient = row.get("status") == "data-deficient"
@@ -459,34 +479,129 @@ class Validator:
             self.coverage(field, supported, f"{path}.{field}", ("rule",) if field == "why" else ())
         return row
 
-    def unwatched(self, value, watches):
+    def operating_evidence(self, watch, census_year, census_checked):
+        path = f"{watch['id']}.evidence"
+        if watch.get("evidence") is None and not is_alive(watch, census_year):
+            return
+        evidence = self.obj(watch.get("evidence"), path, ("date", "source", "note"))
+        observed = evidence.get("date")
+        self.data_date(observed, path + ".date")
+        self.url(evidence.get("source"), path + ".source")
+        self.text(evidence.get("note"), path + ".note")
+        if isinstance(observed, str) and (valid_date(observed) or MONTH.fullmatch(observed)):
+            self.require(observed <= census_checked, path + ".date", "must be on or before census_checked")
+            if is_alive(watch, census_year):
+                self.require(observed[:4] >= str(census_year - 1), path + ".date",
+                             f"operating evidence must be dated {census_year - 1}-01-01 or later")
+        else:
+            self.require(False, path + ".date", "expected YYYY-MM or YYYY-MM-DD")
+
+    def ledger(self, value, strict, candidates):
+        counts = dict.fromkeys(LEDGER_KINDS, 0)
+        if not self.require(isinstance(value, dict), "scan/seen.json", "expected a mapping"):
+            return counts
+        for domain, item in value.items():
+            path = f"scan/seen.json.{domain}"
+            self.require(re.fullmatch(r"(?:[a-z0-9]+(?:-[a-z0-9]+)*\.)+[a-z]{2,63}", domain),
+                         path, "expected a domain name")
+            row = self.obj(item, path, ("first_seen", "disposition"))
+            self.date(row.get("first_seen"), path + ".first_seen")
+            disposition = row.get("disposition")
+            if not self.require(isinstance(disposition, str), path + ".disposition", "expected a disposition"):
+                continue
+            kind, separator, target = disposition.partition(":")
+            if kind == "watch":
+                valid = target in strict
+            elif kind == "candidate":
+                valid = target in candidates
+            elif kind == "alias":
+                valid = target in strict or target in candidates
+            elif kind == "excluded":
+                valid = bool(SLUG.fullmatch(target))
+            elif kind == "pending":
+                valid = bool(re.fullmatch(r"[1-9][0-9]*", target))
+            else:
+                valid = kind in {"parked", "unreachable"} and not separator
+            if self.require(valid, path + ".disposition", f"invalid or dangling disposition {disposition!r}"):
+                counts[kind] += 1
+        return counts
+
+    def unwatched(self, value, watches, census_year):
         path = "coverage.json"
-        summary = self.obj(value, path, ("year", "grid_sha256", "land_sha256", "unwatched"))
+        summary = self.obj(value, path,
+                           ("year", "rule", "grid_sha256", "land_sha256", "unwatched", "no_footprint_operating"))
         year = summary.get("year")
         self.year(year, path + ".year")
+        self.require(year == census_year, path + ".year", "must match census_year")
+        self.text(summary.get("rule"), path + ".rule", sentences=1)
         for key in ("grid_sha256", "land_sha256"):
             fingerprint = summary.get(key)
             self.require(isinstance(fingerprint, str) and re.fullmatch(r"[0-9a-f]{64}", fingerprint),
                          f"{path}.{key}", "expected the SHA-256 of the shipped grid")
         expected = unwatched_masks(watches, year) if not self.errors else {}
+        no_footprint = summary.get("no_footprint_operating")
+        self.require(type(no_footprint) is int and no_footprint >= 0, path + ".no_footprint_operating",
+                     "expected a non-negative integer")
+        if expected:
+            self.require(no_footprint == no_footprint_operating(watches, year),
+                         path + ".no_footprint_operating", "must match the operating Watches without a grid footprint")
         shares = self.obj(summary.get("unwatched"), path + ".unwatched", ("all", "data_only"))
         for kind in ("all", "data_only"):
             group_path = f"{path}.unwatched.{kind}"
-            group = self.obj(shares.get(kind), group_path, ("mask", "earth", "land", "ocean"))
+            group = self.obj(shares.get(kind), group_path,
+                             ("mask", "earth", "land", "ocean", "count_one_share", "largest_sole_contributor",
+                              "no_footprint_operating"))
+            group_no_footprint = group.get("no_footprint_operating")
+            self.require(type(group_no_footprint) is int and group_no_footprint == no_footprint,
+                         group_path + ".no_footprint_operating", "must match the coverage-wide count")
             mask = group.get("mask")
             if self.require(type(mask) is int and 0 <= mask < 2**32, group_path + ".mask",
                             "expected an unsigned 32-bit mask") and kind in expected:
                 self.require(mask == expected[kind], group_path + ".mask",
                              f"must match the operating mask for {year} ({expected[kind]})")
-            for realm in ("earth", "land", "ocean"):
-                self.number(group.get(realm), 0, 1, f"{group_path}.{realm}")
-        for realm in ("earth", "land", "ocean"):
-            all_share, data_share = (shares.get(kind, {}).get(realm) if isinstance(shares.get(kind), dict)
-                                     else None for kind in ("all", "data_only"))
-            if type(all_share) in (int, float) and type(data_share) in (int, float):
-                self.require(data_share >= all_share, f"{path}.unwatched.data_only.{realm}",
-                             "cannot be smaller than the all-footprints share")
+            for field in ("earth", "land", "ocean", "count_one_share"):
+                self.number(group.get(field), 0, 1, f"{group_path}.{field}")
+            if group.get("largest_sole_contributor") is not None:
+                contributor_path = group_path + ".largest_sole_contributor"
+                contributor = self.obj(group["largest_sole_contributor"], contributor_path, ("id", "share_of_earth"))
+                self.text(contributor.get("id"), contributor_path + ".id")
+                self.number(contributor.get("share_of_earth"), 0, 1, contributor_path + ".share_of_earth")
         return summary
+
+    def coverage_grids(self, coverage, watches, assets):
+        raw = []
+        for filename, key in (("coverage.u32.gz", "grid_sha256"), ("land.u8.gz", "land_sha256")):
+            path = assets / filename
+            try:
+                compressed = path.read_bytes()
+                if sha256(compressed).hexdigest() != coverage[key]:
+                    raise ValueError("fingerprint does not match; rebuild coverage")
+                raw.append(gzip.decompress(compressed))
+            except (OSError, ValueError, EOFError) as error:
+                self.require(False, str(path), str(error))
+                return
+        grid = array("I")
+        try:
+            grid.frombytes(raw[0])
+            if sys.byteorder != "little":
+                grid.byteswap()
+            expected = summarize_coverage(watches, grid, raw[1], coverage["year"])
+        except ValueError as error:
+            self.require(False, "coverage.json", str(error))
+            return
+        for kind, actual in expected.items():
+            stored = coverage["unwatched"][kind]
+            path = "coverage.json.unwatched." + kind
+            message = "does not match the shipped coverage and land grids"
+            for key in ("earth", "land", "ocean", "count_one_share"):
+                self.require(abs(actual[key] - stored[key]) <= 1e-6, f"{path}.{key}", message)
+            key = "largest_sole_contributor"
+            if actual[key] is None or stored[key] is None:
+                self.require(actual[key] == stored[key], f"{path}.{key}", message)
+            else:
+                self.require(actual[key]["id"] == stored[key]["id"], f"{path}.{key}.id", message)
+                self.require(abs(actual[key]["share_of_earth"] - stored[key]["share_of_earth"]) <= 1e-6,
+                             f"{path}.{key}.share_of_earth", message)
 
 
 FACT_ALIASES = {
@@ -522,8 +637,15 @@ def read_json(data, filename, validator):
         return {}
 
 
-def census(data, build_date=None):
+def census(data, build_date=None, coverage_assets=None):
     validator = Validator(build_date)
+    meta = validator.obj(read_json(data, "census.json", validator), "census.json", ("census_year", "census_checked"))
+    year, checked = meta.get("census_year"), meta.get("census_checked")
+    validator.year(year, "census.json.census_year")
+    validator.date(checked, "census.json.census_checked")
+    if valid_date(checked):
+        validator.require(date.fromisoformat(checked).year == year and date.fromisoformat(checked) <= validator.build_date,
+                          "census.json.census_checked", "must be in census_year and on or before the build date")
     kinds = (("watches.yaml", validator.watch), ("candidates.yaml", validator.candidate))
     collections = {
         name: [validate(row, f"{name}[{i}] ({row.get('id', '?') if isinstance(row, dict) else '?'})")
@@ -577,6 +699,10 @@ def census(data, build_date=None):
                     validator.require(type(handoff) is int and type(launch) is int and launch == handoff,
                                       f"{slug}.{key}", "successor must launch in the rename year")
 
+    if not validator.errors:
+        for watch in watches:
+            validator.operating_evidence(watch, year, checked)
+
     excluded = read_yaml(data, "excluded.yaml", validator)
     for i, item in enumerate(excluded):
         path = f"excluded.yaml[{i}]"
@@ -584,6 +710,21 @@ def census(data, build_date=None):
         for key in ("name", "operator", "reason"):
             validator.text(row.get(key), path + "." + key)
         validator.url(row.get("url"), path + ".url")
+
+    name_operators = {}
+    for filename, rows in {**collections, "excluded.yaml": excluded}.items():
+        for row in rows:
+            if not isinstance(row, dict) or not isinstance(row.get("name"), str):
+                continue
+            operator_rows = row.get("operators")
+            operators = ([op.get("name") for op in operator_rows if isinstance(op, dict)]
+                         if isinstance(operator_rows, list) else [row.get("operator")])
+            for operator in operators:
+                if isinstance(operator, str):
+                    key = (name_key(row["name"]), name_key(operator))
+                    original = name_operators.setdefault(key, filename)
+                    validator.require(original == filename, filename,
+                                      f"duplicate name and operator in {original}: {row['name']} / {operator}")
 
     changes = read_yaml(data, "changelog.yaml", validator)
     seen_changes = set()
@@ -632,13 +773,13 @@ def census(data, build_date=None):
         validator.require(type(scan.get(key)) is int and scan[key] >= 0,
                           f"scan/status.json.{key}", "expected a non-negative integer")
     seen = read_json(data, "scan/seen.json", validator)
-    if validator.require(isinstance(seen, dict), "scan/seen.json", "expected a mapping"):
-        for domain, first_seen in seen.items():
-            validator.require(bool(re.fullmatch(r"(?:[a-z0-9]+(?:-[a-z0-9]+)*\.)+[a-z]{2,63}", domain)),
-                              f"scan/seen.json.{domain}", "expected a domain name")
-            validator.date(first_seen, f"scan/seen.json.{domain}")
-    coverage = (validator.unwatched(read_json(data, "coverage.json", validator), watches)
-                if (data / "coverage.json").is_file() else None)
+    scan["ledger"] = validator.ledger(seen, strict, {row.get("id") for row in candidates if isinstance(row.get("id"), str)})
+    scan["limits"] = SCAN_LIMITS
+    coverage = None
+    if (data / "coverage.json").is_file() or data == ROOT / "data":
+        coverage = validator.unwatched(read_json(data, "coverage.json", validator), watches, year)
+        if not validator.errors:
+            validator.coverage_grids(coverage, watches, coverage_assets or ROOT / "public/data")
     if validator.errors:
         return None, None, validator.errors
 
@@ -658,6 +799,7 @@ def census(data, build_date=None):
         if row["footprint"]["bit"] is not None and row["deeplink"] is None and row["links"]["map"]:
             row["viewer_url"] = row["links"]["map"]
     registry = {
+        **meta,
         "watches": [row for row in watches if not row.get("meta")] + metas,
         "candidates": candidates,
         "excluded": excluded,
@@ -727,18 +869,12 @@ def main():
     args = parser.parse_args()
     fixtures = args.fixtures or (args.stage and os.environ.get("GLOBALWATCH_FIXTURES") == "1")
     data = args.data or (FIXTURES / "data" if fixtures else ROOT / "data")
-    registry, changes, errors = census(data)
+    assets = FIXTURES / "public" if fixtures else ROOT / "public"
+    registry, changes, errors = census(data, coverage_assets=assets / "data")
     if errors:
         print("\n".join(errors), file=sys.stderr)
         print(f"Validation failed: {len(errors)} error(s).", file=sys.stderr)
         return 1
-    assets = FIXTURES / "public" if fixtures else ROOT / "public"
-    if "coverage" in registry:
-        for filename, key in (("coverage.u32.gz", "grid_sha256"), ("land.u8.gz", "land_sha256")):
-            grid = assets / "data" / filename
-            if not grid.is_file() or sha256(grid.read_bytes()).hexdigest() != registry["coverage"][key]:
-                print(f"Coverage fingerprint does not match {grid}. Rebuild coverage.", file=sys.stderr)
-                return 1
     if not args.check:
         coverage_files = ("coverage.u32.gz", "land.u8.gz")
         missing = [name for name in coverage_files if not (assets / "data" / name).is_file()]

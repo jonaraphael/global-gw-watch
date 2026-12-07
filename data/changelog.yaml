@@ -1,5 +1,29 @@
 - date: '2026-12-07'
   type: added
+  id: species
+  text: Added the Global Species Watch habitat-mapping platform.
+- date: '2026-12-07'
+  type: added
+  id: weather
+  text: Added the independent Global Weather Watch dashboard.
+- date: '2026-12-07'
+  type: added
+  id: disaster-video
+  text: Added the independent Global Disaster Watch video publication.
+- date: '2026-12-07'
+  type: candidate-added
+  id: flood-riverdata
+  text: Moved RiverData flood monitoring to candidates after checking the publisher’s page title.
+- date: '2026-12-07'
+  type: status
+  id: lake
+  text: Verified operation from dated hydrological data from the Lake Victoria viewer.
+- date: '2026-12-07'
+  type: status
+  id: quake
+  text: Extended the USGS epicentre footprint from six days to one year.
+- date: '2026-12-07'
+  type: added
   id: fishing
   text: Added Global Fishing Watch to the registry.
 - date: '2026-12-07'

@@ -2,19 +2,20 @@ fishing:
   ocean_only: true
   inputs:
     - path: fishing-effort-2024.zip
+      # Native 0.1° bins with positive modeled AIS fishing hours.
       fishing_effort: true
 forest:
   inputs:
     - path: c3s-land-cover-2020.tif
       row_range: [40, 600]
       values: [50, 60, 61, 62, 70, 71, 72, 80, 81, 82, 90, 100, 160, 170]
-      min_cell_fraction: 0.25
+      aligned: true
 nature:
   inputs:
     - path: c3s-land-cover-2020.tif
       row_range: [40, 600]
       values: [50, 60, 61, 62, 70, 71, 72, 80, 81, 82, 90, 100, 110, 120, 121, 122, 130, 140, 160, 170, 180]
-      min_cell_fraction: 0.25
+      aligned: true
 mangrove:
   inputs:
     - path: mangrove-v4-2020.zip
@@ -27,7 +28,8 @@ wetland:
   inputs:
     - path: wetland-glwd.zip
       member_contains: GLWD_v2_0_area_pct.tif
-      min_cell_fraction: 0.10
+      aligned: true
+      range: [10, 101]
       fraction_divisor: 100
 plastic:
   inputs:
@@ -74,6 +76,7 @@ eutrophication:
   inputs:
     - path: etopo-2022-60s.tif
       range: [-200, 0]
+      aligned: true
 stratospheric-aerosol: {}
 pollution:
   ocean_only: true
@@ -83,4 +86,4 @@ pollution:
       max_latitude: 35
 quake:
   inputs:
-    - path: quake-2026-12.geojson
+    - path: quake-2025-12-to-2026-12.geojson

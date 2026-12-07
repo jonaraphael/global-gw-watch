@@ -26,7 +26,7 @@ FIXTURES = ROOT / "tests/fixtures/data"
 REAL_ASSETS = ROOT / "public/data"
 REAL_CENSUS = (ROOT / "data/watches.yaml").exists() and os.environ.get("GLOBALWATCH_FIXTURES") != "1"
 sys.path.insert(0, str(ROOT / "scripts"))
-from coverage_rules import is_alive, unwatched_masks
+from coverage_rules import COVERAGE_RULE, is_alive, unwatched_masks
 
 loader = importlib.machinery.SourceFileLoader("build_data", str(ROOT / "scripts/build-data"))
 spec = importlib.util.spec_from_loader(loader.name, loader)
@@ -135,6 +135,7 @@ class CensusTests(unittest.TestCase):
         statuses = {watch["id"]: watch["status"] for watch in registry["watches"]}
         self.assertEqual(statuses["sand"], "newly-described")
         self.assertEqual(statuses["glacier"], "newly-described")
+        self.assertEqual(registry["census_year"], 2026)
 
     def test_site_count_requires_a_sourced_positive_integer(self):
         row = self.fixture_watch()
@@ -188,15 +189,64 @@ class CensusTests(unittest.TestCase):
         validator.watch(row, "Watch")
         self.assertEqual(validator.errors, [])
 
-    def test_unwatched_requires_fractions_and_monotonicity(self):
+    def test_unwatched_requires_fractions(self):
         validator = build_data.Validator(date(2026, 12, 7))
-        validator.unwatched({"year": 2026, "grid_sha256": "a" * 64, "land_sha256": "b" * 64, "unwatched": {
-            "all": {"mask": 0, "earth": 0.4, "land": 0.3, "ocean": 0.5},
-            "data_only": {"mask": 0, "earth": 0.2, "land": 0.3, "ocean": 1.2},
-        }}, [])
-        self.assertEqual(len(validator.errors), 2, validator.errors)
-        self.assertIn("cannot be smaller", "\n".join(validator.errors))
-        self.assertIn("expected a number from 0 to 1", "\n".join(validator.errors))
+        figures = {"mask": 0, "earth": 0.4, "land": 0.3, "ocean": 1.2,
+                   "count_one_share": 0.0, "largest_sole_contributor": None, "no_footprint_operating": 0}
+        validator.unwatched({"year": 2026, "rule": COVERAGE_RULE, "grid_sha256": "a" * 64, "land_sha256": "b" * 64,
+                             "no_footprint_operating": 0,
+                             "unwatched": {"all": figures, "data_only": dict(figures, ocean=0.5)}}, [], 2026)
+        self.assertEqual(len(validator.errors), 1, validator.errors)
+        self.assertIn("all.ocean: expected a number from 0 to 1", "\n".join(validator.errors))
+
+    def test_census_rejects_missing_and_stale_operating_evidence(self):
+        with tempfile.TemporaryDirectory() as output:
+            trial = Path(output)
+            shutil.copytree(FIXTURES, trial, dirs_exist_ok=True)
+            path = trial / "watches.yaml"
+            watches = yaml.safe_load(path.read_text())
+            watch = next(row for row in watches if is_alive(row, 2026))
+            original = watch.pop("evidence")
+            path.write_text(yaml.safe_dump(watches))
+            registry, _, errors = build_data.census(trial)
+            self.assertIsNone(registry)
+            self.assertTrue(any(f"{watch['id']}.evidence" in error for error in errors), errors)
+            watch["evidence"] = dict(original, date="2024-12-31")
+            path.write_text(yaml.safe_dump(watches))
+            registry, _, errors = build_data.census(trial)
+            self.assertIsNone(registry)
+            self.assertIn("operating evidence must be dated 2025-01-01 or later", "\n".join(errors))
+            watch["evidence"]["date"] = "2025-01-01"
+            path.write_text(yaml.safe_dump(watches))
+            registry, _, errors = build_data.census(trial, build_date=date(2028, 1, 1))
+            self.assertEqual(errors, [])
+            self.assertEqual(registry["census_year"], 2026)
+
+    def test_ledger_rejects_missing_and_dangling_dispositions(self):
+        with tempfile.TemporaryDirectory() as output:
+            trial = Path(output)
+            shutil.copytree(FIXTURES, trial, dirs_exist_ok=True)
+            scan = trial / "scan/seen.json"
+            scan.write_text(json.dumps({
+                "globalfixturewatch.org": {"first_seen": "2026-12-07", "disposition": "watch:fixture-current"},
+                "globalaliaswatch.org": {"first_seen": "2026-12-07", "disposition": "alias:missing"},
+                "globalmissingwatch.org": {"first_seen": "2026-12-07"},
+            }))
+            registry, _, errors = build_data.census(trial)
+            self.assertIsNone(registry)
+            self.assertIn("dangling disposition 'alias:missing'", "\n".join(errors))
+            self.assertIn("globalmissingwatch.org.disposition: required key", "\n".join(errors))
+
+    def test_no_name_operator_pair_appears_in_two_tiers(self):
+        with tempfile.TemporaryDirectory() as output:
+            trial = Path(output)
+            shutil.copytree(FIXTURES, trial, dirs_exist_ok=True)
+            watch = self.fixture_watch()
+            (trial / "excluded.yaml").write_text(yaml.safe_dump([{"name": watch["name"].lower(),
+                "operator": watch["operators"][0]["name"], "url": watch["links"]["site"], "reason": "Fixture."}]))
+            registry, _, errors = build_data.census(trial)
+            self.assertIsNone(registry)
+            self.assertIn("duplicate name and operator in watches.yaml", "\n".join(errors))
 
     def test_last_verified_stops_operating_after_the_evidence_year(self):
         row = self.fixture_watch()
@@ -229,29 +279,38 @@ class CensusTests(unittest.TestCase):
 
     def test_registry_build_rejects_either_changed_coverage_input(self):
         with tempfile.TemporaryDirectory() as output:
-            root = Path(output)
-            assets = root / "public/data"
-            assets.mkdir(parents=True)
+            assets = Path(output)
             files = {"coverage.u32.gz": "grid_sha256", "land.u8.gz": "land_sha256"}
             fingerprints = {}
             for filename, key in files.items():
-                (assets / filename).write_bytes(filename.encode())
-                fingerprints[key] = sha256(filename.encode()).hexdigest()
-            registry = {"coverage": fingerprints}
+                compressed = gzip.compress(filename.encode())
+                (assets / filename).write_bytes(compressed)
+                fingerprints[key] = sha256(compressed).hexdigest()
             for filename in files:
                 with self.subTest(filename=filename):
                     grid = assets / filename
+                    original = grid.read_bytes()
                     grid.write_bytes(b"changed")
-                    errors = StringIO()
-                    with (
-                        patch.object(build_data, "ROOT", root),
-                        patch.object(build_data, "census", return_value=(registry, [], [])),
-                        patch.object(sys, "argv", ["build-data", "--check"]),
-                        redirect_stderr(errors),
-                    ):
-                        self.assertEqual(build_data.main(), 1)
-                    self.assertIn(f"Coverage fingerprint does not match {grid}", errors.getvalue())
-                    grid.write_bytes(filename.encode())
+                    validator = build_data.Validator()
+                    validator.coverage_grids(fingerprints, [], assets)
+                    self.assertIn(f"{grid}: fingerprint does not match", "\n".join(validator.errors))
+                    grid.write_bytes(original)
+
+    @unittest.skipUnless(REAL_CENSUS and (REAL_ASSETS / "coverage.u32.gz").exists(),
+                         "real coverage grid is absent or fixture mode is active")
+    def test_build_rejects_tampered_unwatched_and_count_one_shares(self):
+        with tempfile.TemporaryDirectory() as output:
+            trial = Path(output)
+            shutil.copytree(ROOT / "data", trial, dirs_exist_ok=True)
+            path = trial / "coverage.json"
+            summary = json.loads(path.read_text())
+            summary["unwatched"]["all"].update(earth=0.25, count_one_share=0.25)
+            summary["unwatched"]["data_only"]["largest_sole_contributor"]["share_of_earth"] = 0.25
+            path.write_text(json.dumps(summary))
+            registry, _, errors = build_data.census(trial)
+            self.assertIsNone(registry)
+            for field in ("all.earth", "all.count_one_share", "data_only.largest_sole_contributor.share_of_earth"):
+                self.assertIn(f"coverage.json.unwatched.{field}: does not match", "\n".join(errors))
 
     def test_last_public_release_requires_a_month_and_source(self):
         row = self.fixture_watch()
@@ -268,14 +327,15 @@ class CensusTests(unittest.TestCase):
         row = self.fixture_watch()
         row.update(status="extinct", launched=2017, ended=None, last_verified={"year": 2020})
         row["footprint"].update(kind="polygons", fidelity="data")
-        figures = {"mask": 1 << row["footprint"]["bit"], "earth": 0.4, "land": 0.3, "ocean": 0.5}
-        summary = {"year": 2020, "grid_sha256": "a" * 64, "land_sha256": "b" * 64,
-                   "unwatched": {"all": figures, "data_only": figures}}
+        figures = {"mask": 1 << row["footprint"]["bit"], "earth": 0.4, "land": 0.3, "ocean": 0.5,
+                   "count_one_share": 0, "largest_sole_contributor": None, "no_footprint_operating": 0}
+        summary = {"year": 2020, "rule": COVERAGE_RULE, "grid_sha256": "a" * 64, "land_sha256": "b" * 64,
+                   "no_footprint_operating": 0, "unwatched": {"all": figures, "data_only": figures}}
         validator = build_data.Validator(date(2026, 12, 7))
-        validator.unwatched(summary, [row])
+        validator.unwatched(summary, [row], summary["year"])
         self.assertEqual(validator.errors, [])
         summary["year"] = 2021
-        validator.unwatched(summary, [row])
+        validator.unwatched(summary, [row], summary["year"])
         self.assertEqual(len(validator.errors), 2, validator.errors)
         self.assertIn("all.mask: must match the operating mask for 2021 (0)", "\n".join(validator.errors))
         self.assertIn("data_only.mask: must match the operating mask for 2021 (0)", "\n".join(validator.errors))
@@ -345,22 +405,28 @@ class CensusTests(unittest.TestCase):
 
     @unittest.skipUnless(REAL_CENSUS and (REAL_ASSETS / "coverage.u32.gz").exists(),
                          "real coverage grid is absent or fixture mode is active")
-    def test_pasture_pixels_and_cryonet_station_are_in_the_coverage_grid(self):
+    def test_sparse_raster_presence_and_cryonet_station(self):
         grid = gzip.decompress((REAL_ASSETS / "coverage.u32.gz").read_bytes())
         watches = yaml.safe_load((ROOT / "data/watches.yaml").read_text())
         bits = {watch["id"]: watch["footprint"]["bit"] for watch in watches}
-        for slug, latitude, longitude in (
-            ("pasture", 39.53, -95.47),
-            ("pasture", 47.09, 1.03),
-            ("pasture", 53.5134439886, -167.9402240141),
-            ("pasture", 21.3933784913, -158.0471634654),
-            ("cryosphere", 67.36663, 26.62901),
+        for slug, latitude, longitude, expected in (
+            ("pasture", 39.375, -95.375, True),
+            ("pasture", 39.53, -95.47, True),
+            ("pasture", 46.875, 1.125, True),
+            ("pasture", 47.09, 1.03, True),
+            ("pasture", 53.375, -167.875, True),
+            ("pasture", 53.5134439886, -167.9402240141, True),
+            ("pasture", 21.3933784913, -158.0471634654, True),
+            ("pasture", -30, -140, False),
+            ("mangrove", 25.125, -81.125, True),  # Everglades coast
+            ("cryosphere", 67.36663, 26.62901, True),
         ):
             with self.subTest(slug=slug, latitude=latitude, longitude=longitude):
                 row = int((90 - latitude) * 4)
                 col = int((longitude + 180) * 4)
                 offset = 4 * (row * 1440 + col)
-                self.assertTrue(int.from_bytes(grid[offset:offset + 4], "little") & (1 << bits[slug]))
+                actual = int.from_bytes(grid[offset:offset + 4], "little") & (1 << bits[slug])
+                self.assertEqual(bool(actual), expected)
 
     @unittest.skipUnless(REAL_CENSUS and (REAL_ASSETS / "coverage.u32.gz").exists(),
                          "real coverage grid is absent or fixture mode is active")
@@ -368,6 +434,7 @@ class CensusTests(unittest.TestCase):
         registry, _, errors = build_data.census(ROOT / "data")
         self.assertEqual(errors, [])
         summary = registry["coverage"]
+        self.assertEqual(summary["rule"], COVERAGE_RULE)
         year = summary["year"]
         weights = [math.cos(math.radians(90 - (row + 0.5) / 4)) for row in range(720)]
         grid = array("I")
@@ -462,7 +529,8 @@ class SightingTests(unittest.TestCase):
                 state = Path(output)
                 seen_path = state / "seen.json"
                 status_path = state / "status.json"
-                scan_domains.write_json(seen_path, {seen_domain: "2026-12-01"})
+                previous = {"first_seen": "2026-12-01", "disposition": "parked"}
+                scan_domains.write_json(seen_path, {seen_domain: previous})
                 ct_result = (set(), [".com"], "stub timed out") if dns_fallback else (
                     {new_domain, seen_domain, *scan_domains.CT_CONTROLS}, [], None
                 )
@@ -473,12 +541,12 @@ class SightingTests(unittest.TestCase):
                     patch.object(scan_domains, "dns_query", return_value={"Status": 0, "Answer": [{"type": 1}]}) as dns,
                     patch.object(scan_domains, "github_issues", return_value=[]) as issues,
                     patch.object(scan_domains, "page_info", return_value=("200", "Fixture Watch")) as page_info,
-                    patch.object(scan_domains, "gh", side_effect=['[{"name":"sighting"}]', "issue"]) as github,
+                    patch.object(scan_domains, "gh", side_effect=['[{"name":"sighting"}]', "https://github.com/test/repo/issues/42\n"]) as github,
                     redirect_stdout(StringIO()) as output_log,
                 ):
                     # The known CT controls were seen before this run.
                     seen = scan_domains.read_json(seen_path, {})
-                    seen.update({domain: "2026-12-01" for domain in scan_domains.CT_CONTROLS})
+                    seen.update({domain: previous for domain in scan_domains.CT_CONTROLS})
                     scan_domains.write_json(seen_path, seen)
                     scan_domains.main([])
                     status = scan_domains.read_json(status_path, {})
@@ -492,7 +560,8 @@ class SightingTests(unittest.TestCase):
                     self.assertEqual(dns.called, dns_fallback)
                     updated = scan_domains.read_json(seen_path, {})
                     self.assertEqual(updated[seen_domain], seen[seen_domain])
-                    first_seen = updated[new_domain]
+                    self.assertEqual(updated[new_domain]["disposition"], "pending:42")
+                    first_seen = updated[new_domain]["first_seen"]
                     expected_title = f"Sighting: {new_domain}"
                     expected_body = (f"Domain: `{new_domain}`\nFirst seen (UTC): {first_seen}\n"
                                      "HTTP status: 200\nPage title\n\n    Fixture Watch\n")
@@ -501,13 +570,53 @@ class SightingTests(unittest.TestCase):
                         "--body-file", "-", input_text=expected_body,
                     )
                     github.reset_mock()
-                    issues.return_value = [{"title": expected_title, "state": "OPEN"}]
+                    issues.return_value = [{"title": expected_title, "state": "OPEN", "number": 42}]
                     scan_domains.main([])
                     github.assert_not_called()
                     page_info.assert_called_once_with(new_domain)
                     self.assertEqual(scan_domains.read_json(seen_path, {}), updated)
                     self.assertEqual(scan_domains.read_json(status_path, {})["new_count"], 0)
                     self.assertIn("CT:", output_log.getvalue())
+
+    def test_apex_without_a_certificate_appears_only_through_fixed_noun_dns(self):
+        apex = "globalfixturewatch.org"
+        with tempfile.TemporaryDirectory() as output:
+            state = Path(output)
+            (state / "data").mkdir()
+            (state / "data/nouns.txt").write_text("Fixture\n")
+            with (
+                patch.object(scan_domains, "ROOT", state),
+                patch.object(scan_domains, "STATE", state),
+                patch.object(scan_domains, "from_ct", return_value=(set(), [".org"], "stub timeout")),
+                patch.object(scan_domains, "resolve", side_effect=lambda host: host == apex),
+                patch.object(scan_domains, "page_info", return_value=("200", "Fixture Watch")),
+                patch.object(scan_domains, "gh") as github,
+                redirect_stdout(StringIO()) as log,
+            ):
+                scan_domains.main(["--dry-run"])
+            self.assertIn(f"Would file Sighting: {apex}", log.getvalue())
+            self.assertFalse((state / "seen.json").exists())
+            self.assertFalse((state / "status.json").exists())
+            github.assert_not_called()
+
+    def test_existing_sighting_recovers_issue_number_after_interrupted_write(self):
+        domain = "globalfixturewatch.org"
+        with tempfile.TemporaryDirectory() as output:
+            state = Path(output)
+            issue = {"title": f"Sighting: {domain}", "state": "OPEN", "number": 42,
+                     "createdAt": "2026-12-01T01:00:00Z"}
+            with (
+                patch.object(scan_domains, "STATE", state),
+                patch.object(scan_domains, "from_ct", return_value=({domain}, [], None)),
+                patch.object(scan_domains, "github_issues", return_value=[issue]),
+                patch.object(scan_domains, "page_info", return_value=("200", "Fixture Watch")),
+                patch.object(scan_domains, "gh") as github,
+                redirect_stdout(StringIO()),
+            ):
+                scan_domains.main([])
+            github.assert_not_called()
+            self.assertEqual(scan_domains.read_json(state / "seen.json", {})[domain],
+                             {"first_seen": "2026-12-01", "disposition": "pending:42"})
 
     def test_failed_scan_records_error_and_preserves_last_success(self):
         with tempfile.TemporaryDirectory() as output:

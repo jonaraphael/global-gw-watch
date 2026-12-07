@@ -3,6 +3,20 @@ import { geoArea, geoContains } from 'd3-geo';
 import type { FeatureCollection, Polygon, MultiPolygon } from 'geojson';
 import { expect, test } from 'vitest';
 import type { Position } from '../src/data/types';
+import { placeName, type Place } from '../src/data/places';
+
+test('uses the closest country boundary within 50 km, then the marine area', () => {
+  const area = (name: string, left: number, bottom: number, right: number, top: number): Place => ({
+    type: 'Feature', properties: { name },
+    geometry: { type: 'Polygon', coordinates: [[[left, bottom], [left, top], [right, top], [right, bottom], [left, bottom]]] },
+  });
+  const mainland = area('Mainland', 170, -5, 179.8, 5);
+  const island = area('Island', -178, -0.5, -177.9, 0.5);
+  const sea = area('Sea', -180, -4, -170, 4);
+  expect(placeName([175, 0], [island, mainland], [sea])).toBe('Mainland');
+  expect(placeName([-179.9, 0], [island, mainland], [sea])).toBe('Near Mainland');
+  expect(placeName([-179, 0], [island, mainland], [sea])).toBe('Sea');
+});
 
 test('bundled Natural Earth polygons identify a sea and preserve polar ring winding', () => {
   const marine: FeatureCollection<Polygon | MultiPolygon, { name: string }> =
