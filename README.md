@@ -19,11 +19,14 @@ npm run dev
 | `npm run typecheck` | TypeScript checks |
 | `npm run build` | Validates data and writes the static site to `dist/` |
 | `npm run e2e` | Builds and tests the site in Chromium through Vite preview |
-| `npm run screenshots` | Saves desktop, tablet and phone review screenshots to `.artifacts/round-4/` |
+| `npm run screenshots` | Saves round 6 desktop and 320 px phone review screenshots to `.artifacts/round-6/` |
+| `npm run perf` | Measures drag frame intervals in Chromium and saves raw samples to `.artifacts/round-6/drag-performance.json` |
 | `python3 scripts/build-data --check` | Validates the real census without writing |
 | `python3 scripts/build-data` | Writes `public/data/registry.json` |
 
 The Vite build reads the census in `data/` and copies the pipeline assets from `public/data/` into a staging directory. The build requires the real census and coverage files by default. Set `GLOBALWATCH_FIXTURES=1` to use the synthetic census and coverage under `tests/fixtures/`. The map labels that mode as fixture data.
+
+Run `npm run perf` on a machine with hardware-accelerated Chromium. It uses ANGLE Metal on macOS and records the WebGL renderer, browser version and frame intervals during three-second drags at 1440 × 900. Each projection runs at 1× zoom and at 3× zoom with site points, using CDP CPU throttles of 1×, 4× and 6×. The table reports achieved frame rate, median and 95th-percentile frame times, and the share over 16.7 ms.
 
 ## Add a Watch
 
@@ -50,7 +53,7 @@ The homepage sync checks the published shell before replacing the copy. [Sync sc
 - Unclaimed uses the census and the domains recorded by the scheduled scan. It does not perform live DNS lookups. New generator nouns need a plural or mass form in `data/fixtures/noun-forms.json`.
 - The round 2 grid still puts more than half of covered cells in density step 1. The display raises the contrast of that step against land and ocean.
 - Live round 2 deployment, Pages verification and the first public sighting submission are handled by the publisher.
-- Drag performance has not been measured on the 2020 laptop named in the spec.
+- The round 6 drag measurements use an Apple M5 Pro MacBook Pro with Chromium CPU throttling. The 2020 laptop check in the spec is pending.
 - The grid and validator support 32 mapped Watches. The spec calls for a second file on the 33rd Watch and gives no filename or bit-index scheme for that file.
 
 The code uses the MIT license. Registry data uses CC BY 4.0. The Method section lists the footprint source licenses. Natural Earth country and marine polygons support offline place names. [Country polygons](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/) · [Marine polygons](https://www.naturalearthdata.com/downloads/10m-physical-vectors/)

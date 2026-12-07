@@ -561,10 +561,16 @@ def build_outputs(watches, recipes, output, update_shares):
     shares, counts = unwatched_coverage(watches, coverage, land, year)
     check_coverage(watches, coverage, share_groups=shares, counts=counts, year=year)
     grid_path = output / "coverage.u32.gz"
+    land_path = output / "land.u8.gz"
     dump_gzip(grid_path, coverage)
-    dump_gzip(output / "land.u8.gz", land)
+    dump_gzip(land_path, land)
     write_json(output / "land.topo.json", topology())
-    return areas, {"year": year, "grid_sha256": sha256(grid_path.read_bytes()).hexdigest(), "unwatched": shares}
+    return areas, {
+        "year": year,
+        "grid_sha256": sha256(grid_path.read_bytes()).hexdigest(),
+        "land_sha256": sha256(land_path.read_bytes()).hexdigest(),
+        "unwatched": shares,
+    }
 
 
 def unwatched_coverage(watches, coverage, land, year):
@@ -589,13 +595,14 @@ def unwatched_coverage(watches, coverage, land, year):
 
 def check_coverage(watches, coverage, *, share_groups, counts, year):
     for name, shares in share_groups.items():
-        print(f"{year} Unwatched ({name}, excluding blanket and realm masks): Earth {shares['earth']:.2%}, "
+        print(f"{year} Unwatched ({name}, excluding blanket Watches): Earth {shares['earth']:.2%}, "
               f"land {shares['land']:.2%}, ocean {shares['ocean']:.2%}", flush=True)
     covered = int(np.count_nonzero(counts))
     once = int(np.count_nonzero(counts == 1))
-    target = "passes" if 2 * once < covered else "exceeds"
-    print(f"{year} covered cells at count 1: {once / covered:.2%} ({once:,}/{covered:,}); "
-          f"{target} the under-50% target", flush=True)
+    if covered:
+        target = "passes" if 2 * once < covered else "exceeds"
+        print(f"{year} covered cells at count 1: {once / covered:.2%} ({once:,}/{covered:,}); "
+              f"{target} the under-50% target", flush=True)
     wetland_bit = next(w["footprint"]["bit"] for w in watches if w["id"] == "wetland")
     for label, lat, lon, expected in (
         ("Rub al Khali", 20, 50, False), ("central Sahara", 23, 10, False), ("Gobi", 43, 105, False),
@@ -606,8 +613,6 @@ def check_coverage(watches, coverage, *, share_groups, counts, year):
         print(f"Wetland {label} ({lat}, {lon}): {'yes' if present else 'no'}", flush=True)
         if present != expected:
             raise ValueError(f"Wetland regression at {label}")
-    if not all(share_groups["all"][realm] for realm in ("earth", "land", "ocean")):
-        raise ValueError("Unwatched coverage must be nonzero on land and ocean")
 
 
 def main():

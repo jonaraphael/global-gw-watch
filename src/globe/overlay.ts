@@ -4,10 +4,11 @@ import { runsWatch, type Position, type Watch } from '../data/types';
 import type { Coasts } from '../data/load';
 import type { View } from '../state';
 import type { Frame } from './renderer';
-import { radians, SINGLE } from './grid';
+import { radians, SINGLE, wrap } from './grid';
 
 export interface Pin { city: string; point: Position; watches: Watch[] }
 export interface HitPin extends Pin { x: number; y: number; radius: number }
+export interface SitePoints { positions: Position[]; vectors: Float32Array }
 export const HQ_COLOR = '#7fe6bc';
 const graticule = geoGraticule().step([30, 30]).stepMajor([30, 30])();
 const earth: GeoPermissibleObjects = { type: 'Sphere' };
@@ -41,9 +42,21 @@ export function pinsFor(watches: Watch[]): Pin[] {
   return [...pins.values()];
 }
 
+export function prepareSites(positions: Position[]): SitePoints {
+  const vectors = new Float32Array(positions.length * 3);
+  for (let i = 0; i < positions.length; i++) {
+    const [lon, lat] = positions[i];
+    const cosLat = Math.cos(lat * radians);
+    vectors[i * 3] = cosLat * Math.cos(lon * radians);
+    vectors[i * 3 + 1] = cosLat * Math.sin(lon * radians);
+    vectors[i * 3 + 2] = Math.sin(lat * radians);
+  }
+  return { positions, vectors };
+}
+
 export function overlay(
   context: CanvasRenderingContext2D, frame: Frame, view: View, flat: boolean, moving: boolean,
-  coasts: Coasts | null, pins: Pin[], sites: Position[], soloCells: Position[], arc: [Position, Position] | null,
+  coasts: Coasts | null, pins: Pin[], sites: SitePoints[], soloCells: Position[], arc: [Position, Position] | null,
 ): HitPin[] {
   const projection = projectionFor(frame, view, flat);
   const path = geoPath(projection, context);
@@ -75,7 +88,7 @@ export function overlay(
     context.fill();
   };
   dots(soloCells, SINGLE, 1.4);
-  dots(sites, '#9cc9ffa0', 1.15);
+  if (sites.length) drawSites(context, frame, view.center, flat, sites);
   if (arc) {
     context.setLineDash([5, 4]);
     stroke({ type: 'LineString', coordinates: arc }, HQ_COLOR, 1.6);
@@ -114,4 +127,36 @@ export function overlay(
     context.stroke();
   }
   return hitPins;
+}
+
+function drawSites(context: CanvasRenderingContext2D, frame: Frame, [lon, lat]: Position, flat: boolean, sites: SitePoints[]) {
+  const { width, height, radius } = frame;
+  const halfWidth = width / 2, halfHeight = height / 2;
+  const dotRadius = 1.15;
+  const dot = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x > width || y > height) return;
+    context.moveTo(x + dotRadius, y);
+    context.arc(x, y, dotRadius, 0, Math.PI * 2);
+  };
+  context.fillStyle = '#9cc9ffa0';
+  context.beginPath();
+  if (flat) {
+    const scale = radius * radians;
+    for (const { positions } of sites) {
+      for (const [longitude, latitude] of positions) dot(halfWidth + wrap(longitude - lon) * scale, halfHeight + (lat - latitude) * scale);
+    }
+  } else {
+    // Rotate cached unit vectors into the camera's east, north and forward axes.
+    const sinLon = Math.sin(lon * radians), cosLon = Math.cos(lon * radians);
+    const sinLat = Math.sin(lat * radians), cosLat = Math.cos(lat * radians);
+    for (const { vectors } of sites) {
+      for (let i = 0; i < vectors.length; i += 3) {
+        const x = vectors[i], y = vectors[i + 1], z = vectors[i + 2];
+        const forward = x * cosLon + y * sinLon;
+        if (forward * cosLat + z * sinLat < 0) continue;
+        dot(halfWidth + radius * (y * cosLon - x * sinLon), halfHeight + radius * (forward * sinLat - z * cosLat));
+      }
+    }
+  }
+  context.fill();
 }

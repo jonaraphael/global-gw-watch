@@ -7,7 +7,7 @@ import type { Position, UnwatchedShares } from '../data/types';
 import type { State } from '../state';
 import { clamp, footprintPoint, isAlive, isolatedCells, nearestCoveredCell, OCEAN, PREVIEW, RAMP, SINGLE, unwatchedShares, watchBit, wrap, type Grid } from '../globe/grid';
 import { interact } from '../globe/interaction';
-import { overlay, pick, pinsFor, type HitPin } from '../globe/overlay';
+import { overlay, pick, pinsFor, prepareSites, type HitPin, type SitePoints } from '../globe/overlay';
 import { flatRenderer, globeRenderer, type Frame } from '../globe/renderer';
 import { coordinateLine, percent } from './common';
 
@@ -34,7 +34,7 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
   const [cursor, setCursor] = useState<Position | null>(null);
   const [restoring, setRestoring] = useState(0);
   const [figure, setFigure] = useState<{ grid: Grid; mask: number; shares: UnwatchedShares } | null>(null);
-  const { unwatched, watchers, year, zoom, blankets } = state.view.value;
+  const { unwatched, watchers, year, zoom, blankets } = state.settings.value;
   const unwatchedWatches = state.unwatchedWatches.value;
   const mask = state.renderMask.value;
   const calculating = Boolean(unwatched && grid);
@@ -97,7 +97,7 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
     let disposed = false;
     let visible = true;
     let displayed = state.view.peek().center;
-    const siteCache = new Map<string, Position[]>();
+    const siteCache = new Map<string, SitePoints>();
     const pending = new Set<string>();
     const footprints = new Map<number, Position | null>();
     const cellCache = new Map<number, Position[]>();
@@ -153,15 +153,16 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
         if (!cellCache.has(mask)) cellCache.set(mask, isolatedCells(grid, mask));
         soloCells = cellCache.get(mask)!;
       }
-      const sites: Position[] = [];
+      const sites: SitePoints[] = [];
       if (grid) {
         for (const watch of single ? [single] : state.alive.peek()) {
           if (!watch.sites || !(view.enabled & watchBit(watch)) || view.unwatched || (watch !== selected && view.zoom < 2.5)) continue;
           const path = watch.sites;
-          if (siteCache.has(path)) sites.push(...siteCache.get(path)!);
+          const points = siteCache.get(path);
+          if (points) sites.push(points);
           else if (!pending.has(path)) {
             pending.add(path);
-            loadSites(path).then((points) => siteCache.set(path, points)).catch(() => siteCache.set(path, []))
+            loadSites(path).then((positions) => siteCache.set(path, prepareSites(positions))).catch(() => {})
               .finally(() => requestDraw());
           }
         }
@@ -208,6 +209,7 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
       },
       leave() { setSight(null); setCursor(null); },
       moving(active) {
+        if (moving === active) return;
         moving = active;
         requestDraw();
       },
@@ -295,7 +297,7 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
               <dd>{currentFigure ? '' : 'Previous mask · '}{unwatchedLine(figure.shares)}</dd></dl>}
             {!currentFigure && <p>Calculating shares for this mask…</p>}
           </div>
-          {unwatched === 'all' && <p>Includes proxies except whole-realm masks.{!blankets && ' Excludes blanket Watches.'}</p>}
+          {unwatched === 'all' && <p>Includes approximate footprints.{!blankets && ' Excludes blanket Watches.'}</p>}
           {vintages.length > 0 ? <details class="unwatched-vintages">
             <summary>Footprint vintages</summary><p>{vintages.join(' · ')}</p>
           </details> : <p>Footprint vintages unverified</p>}

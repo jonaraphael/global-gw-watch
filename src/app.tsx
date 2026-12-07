@@ -25,11 +25,9 @@ export function App({ registry }: { registry: RegistryData }) {
   const [heroNoun, setHeroNoun] = useState('*');
 
   useEffect(() => {
-    const hashChange = () => {
-      state.restore();
-    };
+    const hashChange = () => state.restore();
     window.addEventListener('hashchange', hashChange);
-    state.restore();
+    state.restore(true);
     const sections = Array.from(document.querySelectorAll<HTMLElement>('main > section[id]')).reverse();
     const onScroll = () => {
       const current = sections.find((section) => section.getBoundingClientRect().top <= 115);

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { groupOf, groups, statusNames } from '../data/types';
-import { isBlanket, isWholeRealm, popcount, watchBit } from '../globe/grid';
+import { isBlanket, popcount, watchBit } from '../globe/grid';
 import type { State } from '../state';
-import { operatingNote } from './common';
+import { operatingNote, WatchLink } from './common';
 
 export function LayerPanel({ state }: { state: State }) {
-  const view = state.view.value;
+  const view = state.settings.value;
   const density = !view.unwatched && view.enabled === state.available;
   const drawing = state.renderMask.value;
+  const footprintCount = popcount(drawing);
   const blanketsUnavailable = view.unwatched === 'data' && state.blankets.every(({ footprint }) => footprint.fidelity === 'proxy');
   const list = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
@@ -20,7 +21,9 @@ export function LayerPanel({ state }: { state: State }) {
     return () => { resize.disconnect(); element.removeEventListener('scroll', measure); };
   }, []);
   return <section class="layers panel" id="map-layers" role="tabpanel" aria-label="Layers">
-    <div class="panel-heading layer-heading"><h2>Layers</h2><span>{popcount(view.enabled)} selected · {popcount(drawing)} drawing in {view.year}</span></div>
+    <div class="panel-heading layer-heading"><h2>Layers</h2><span>{view.unwatched
+      ? `${footprintCount} ${view.unwatched === 'data' ? 'data-derived ' : ''}${footprintCount === 1 ? 'footprint' : 'footprints'} used in ${view.year}`
+      : `${popcount(view.enabled)} selected · ${footprintCount} drawing in ${view.year}`}</span></div>
     <button type="button" class="layer-master" aria-pressed={density}
       onClick={() => state.update({ enabled: state.available, unwatched: null, selected: null })}>
       <span class="switch" /><strong>Watch density</strong>
@@ -39,8 +42,7 @@ export function LayerPanel({ state }: { state: State }) {
             const omitted = enabled && !(drawing & bit);
             const inactivity = omitted || !bit ? operatingNote(watch, view.year) : null;
             const reason = inactivity ?? (omitted ? (
-              view.unwatched && isWholeRealm(watch) ? 'whole-realm proxy' :
-                isBlanket(watch) && !view.blankets ? 'blanket' : 'approximate footprint'
+              isBlanket(watch) && !view.blankets ? 'blanket' : 'approximate footprint'
             ) : null);
             const reasonId = reason ? `layer-reason-${watch.id}` : undefined;
             const label = <span class={reason ? 'out-of-year' : ''}>{name}
@@ -57,7 +59,7 @@ export function LayerPanel({ state }: { state: State }) {
                   onChange={() => state.update({ enabled: (view.enabled ^ bit) >>> 0, selected: enabled ? null : watch.id,
                     blankets: !enabled && state.blankets.includes(watch) ? true : view.blankets })} />
                 <span class="switch" />{label}
-              </label> : <a class="no-map-link" href={`#/watch/${watch.id}`} aria-label={name} aria-describedby={reasonId}>{label}</a>}
+              </label> : <WatchLink state={state} id={watch.id} class="no-map-link" label={name} description={reasonId}>{label}</WatchLink>}
               <span class={`status-dot ${watch.status}`} title={displayStatus}><span class="sr-only">{displayStatus}</span></span>
               <span class="layer-notes">
                 {watch.launched == null && !reason && watch.service?.state !== 'planned' && <span class="approx" title="Launch year unverified">undated</span>}

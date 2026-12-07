@@ -33,7 +33,7 @@ export function interact(element: HTMLElement, state: State, controls: Controls)
     if (event.button !== 0) return;
     if (event.pointerType !== 'touch') controls.rememberCenter();
     element.setPointerCapture(event.pointerId);
-    const point = location(event);
+    const point: Point = [event.clientX, event.clientY];
     if (pointers.size === 0) {
       down = point;
       dragged = false;
@@ -46,13 +46,13 @@ export function interact(element: HTMLElement, state: State, controls: Controls)
     pointers.set(event.pointerId, point);
   };
   const onMove = (event: PointerEvent) => {
-    const point = location(event);
     const previous = pointers.get(event.pointerId);
     if (!previous) {
-      if (event.pointerType !== 'touch') controls.hover(...point);
+      if (event.pointerType !== 'touch') controls.hover(...location(event));
       return;
     }
-    const other = [...pointers].find(([id]) => id !== event.pointerId)?.[1];
+    const point: Point = [event.clientX, event.clientY];
+    const other = pointers.size > 1 ? [...pointers].find(([id]) => id !== event.pointerId)?.[1] : null;
     pointers.set(event.pointerId, point);
     if (!dragged && down) {
       const dx = Math.abs(point[0] - down[0]), dy = Math.abs(point[1] - down[1]);

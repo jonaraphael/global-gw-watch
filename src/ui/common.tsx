@@ -24,6 +24,16 @@ export function MapLink({ state, children, current, label }: {
   }}>{children}</a>;
 }
 
+export function WatchLink({ state, id, children, class: className, label, description }: {
+  state: State; id: string; children: ComponentChildren; class?: string; label?: string; description?: string;
+}) {
+  return <a href={`#/watch/${id}`} class={className} aria-label={label} aria-describedby={description} onClick={(event) => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    state.goToCard(id);
+  }}>{children}</a>;
+}
+
 export function coordinateLine([lon, lat]: Position) {
   return `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'}  ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`;
 }

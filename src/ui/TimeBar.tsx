@@ -9,7 +9,7 @@ const THUMB_RADIUS = 7;
 export function TimeBar({ state }: { state: State }) {
   const [play, setPlay] = useState(false);
   const gesture = useRef<{ id: number; x: number; y: number; intent?: 'horizontal' | 'vertical' }>();
-  const year = state.view.value.year;
+  const year = state.viewYear.value;
   const operating = state.alive.value;
   const count = operating.length;
   const mapped = operating.filter((watch) => watchBit(watch)).length;

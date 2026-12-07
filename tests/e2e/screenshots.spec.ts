@@ -184,7 +184,7 @@ test('captures the round 4 views', async ({ browser, baseURL }) => {
       const inactive = probe.locator('[data-group="inactive"]');
       await expect(inactive.locator('li', { has: page.locator('a[href="#/watch/greenhouse-gas"]') })).toContainText('Planned');
       await expect(inactive.locator('li', { has: page.locator('a[href="#/watch/water"]') })).toContainText('Paused since Nov 2026');
-      await inactive.locator('summary').scrollIntoViewIfNeeded();
+      await inactive.locator(':scope > summary').scrollIntoViewIfNeeded();
       await capture('probe-groups');
 
       await ready(page, '/#/map?lon=14&lat=50&y=2026&p=14,50');
@@ -364,6 +364,98 @@ test('captures the round 5 views', async ({ page, browser, baseURL }) => {
       await expect(mobile.getByRole('heading', { name: 'Daily scan' })).toBeInViewport({ ratio: 1 });
       await mobile.screenshot({ path: `${output}/phone-scan-status-320.png` });
     }
+  } finally {
+    await touch.close();
+  }
+});
+
+test('captures the round 6 views', async ({ page, browser, baseURL }) => {
+  test.skip(process.env.GLOBALWATCH_SCREENSHOTS !== '1', 'review screenshot mode');
+  test.setTimeout(120_000);
+  const output = '.artifacts/round-6';
+  await mkdir(output, { recursive: true });
+  const capture = (name: string) => page.screenshot({ path: `${output}/${name}.png` });
+  const probe = page.locator('#map-probe');
+
+  await ready(page);
+  const firstRender = await page.evaluate(() => performance.getEntriesByType('resource')
+    .map((entry) => entry as PerformanceResourceTiming)
+    .filter((entry) => new URL(entry.name).pathname.startsWith('/data/'))
+    .reduce((size, entry) => size + entry.encodedBodySize, 0));
+  expect(firstRender).toBeGreaterThan(0);
+  expect(firstRender).toBeLessThanOrEqual(3_000_000);
+  console.log(`First-render data: ${firstRender} bytes`);
+
+  await ready(page, '/#/map?lon=14&lat=50&z=3&y=2026&p=14,50');
+  await expect(probe.getByRole('heading', { name: 'Czechia' })).toBeVisible();
+  const pasture = probe.locator('li', { has: page.locator('a[href="#/watch/pasture"]') });
+  await pasture.locator('.probe-footprint summary').click();
+  await expect(pasture.locator('.probe-recipe')).toContainText('models potential livestock use');
+  await page.mouse.move(800, 25);
+  await capture('czechia-provenance');
+
+  await page.getByRole('button', { name: 'Show only Pasture' }).click();
+  await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
+  await expect(page.locator('.layer-heading')).toContainText(/\d+ footprints used in 2026/);
+  await expect(page.locator('.unwatched-legend dd')).toHaveText(/^Earth /);
+  await page.mouse.move(800, 25);
+  await capture('unwatched-header');
+
+  await ready(page, '/#/map?lon=14&lat=50&z=3&y=2025&m=unwatched-data&p=14,50');
+  await page.getByRole('checkbox', { name: 'Fishing layer' }).uncheck();
+  const mapLink = page.getByRole('link', { name: 'Map', exact: true });
+  const mapHash = await mapLink.getAttribute('href');
+  const inactive = probe.locator('[data-group="inactive"]');
+  await inactive.locator(':scope > summary').click();
+  const nature = inactive.getByRole('link', { name: 'Nature', exact: true });
+  await expect(nature).toBeVisible();
+  await expect(page.locator('.unwatched-legend dd')).toHaveText(/^Earth /);
+  await page.mouse.move(800, 25);
+  await capture('card-round-trip-before');
+  await page.getByRole('button', { name: 'Registry card for Fishing' }).click();
+  await expect(page.locator('#watch-fishing')).toBeFocused();
+  await mapLink.click();
+  await nature.click();
+  await expect(page.locator('#watch-nature')).toBeFocused();
+  await mapLink.click();
+  await expect(mapLink).toHaveAttribute('href', mapHash!);
+  await expect(probe.getByRole('heading', { name: 'Czechia' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Data-derived only' })).toBeChecked();
+  await expect(page.locator('.map-coordinate')).toHaveText('3×');
+  await capture('card-round-trip-after');
+
+  for (const [id, text] of [
+    ['dam', /91\.5% of estimated .*storage/], ['renewables', /Data through 2024-06 · released 2025-03/],
+    ['flood', /last verified 2010/], ['mining-monash', /2022 · last verified 2024/],
+  ] as const) {
+    await ready(page, `/#/watch/${id}`);
+    const card = page.locator(`#watch-${id}`);
+    await expect(card).toBeFocused();
+    await expect(card).toContainText(text);
+    await card.locator('img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map((image) => image.decode().catch(() => {}))));
+    await card.screenshot({ path: `${output}/card-${id}.png` });
+    if (id === 'dam') {
+      const gauge = card.locator('.audit-gauges');
+      await expect(gauge).toContainText(text);
+      await gauge.screenshot({ path: `${output}/dam-gauge.png` });
+    }
+  }
+
+  const attribution = page.locator('#method .attribution');
+  const cryosphere = attribution.locator('li').filter({ hasText: 'Global Cryosphere Watch' });
+  await expect(cryosphere.getByRole('link', { name: /Natural Earth/ })).toBeVisible();
+  await expect(cryosphere.getByRole('link', { name: /OSCAR\/Surface/ })).toBeVisible();
+  await attribution.screenshot({ path: `${output}/method-attribution.png` });
+
+  const touch = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
+    viewport: { width: 320, height: 667 } });
+  try {
+    const phone = await touch.newPage();
+    await ready(phone);
+    const header = phone.locator('.site-header');
+    await expect(header.getByRole('link', { name: /\d+ sightings? at last scan/ })).toBeInViewport({ ratio: 1 });
+    expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await header.screenshot({ path: `${output}/phone-header-320.png` });
   } finally {
     await touch.close();
   }

@@ -56,10 +56,6 @@ export function isBlanket(watch: Watch): boolean {
   return watchBit(watch) !== 0 && (watch.audit.planet_share?.value ?? 0) >= 0.99;
 }
 
-export function isWholeRealm(watch: Watch): boolean {
-  return watch.footprint.kind === 'realm' && watch.footprint.fidelity === 'proxy';
-}
-
 export function maskOf(watches: readonly Watch[]): number {
   return watches.reduce((mask, watch) => (mask | watchBit(watch)) >>> 0, 0);
 }

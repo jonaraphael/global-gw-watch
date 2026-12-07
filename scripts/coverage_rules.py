@@ -21,7 +21,7 @@ def unwatched_masks(watches, year):
     masks = {"all": 0, "data_only": 0}
     for watch in watches:
         footprint = watch["footprint"]
-        if footprint["kind"] in {"none", "global", "realm"} or not is_alive(watch, year):
+        if footprint["kind"] in {"none", "global"} or not is_alive(watch, year):
             continue
         share = watch["audit"]["planet_share"]
         if share and share["value"] >= 0.99:

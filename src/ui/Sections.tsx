@@ -1,12 +1,12 @@
 import { useState } from 'preact/hooks';
 import { dataAsset } from '../data/load';
-import { statusNames, type RegistryData, type Watch } from '../data/types';
+import { footprintSources, statusNames, type RegistryData, type Watch } from '../data/types';
 import type { State } from '../state';
 import { MapLink, Out, SectionHeading, Wordmark } from './common';
 
 const REPO = 'https://github.com/jonaraphael/global-gw-watch';
 const REPORT = REPO + '/issues/new?template=sighting.yml';
-const SIGHTINGS = REPO + '/issues?q=is%3Aissue+label%3Asighting';
+const SIGHTINGS = REPO + '/issues?q=is%3Aissue+is%3Aopen+label%3Asighting';
 
 export function ReportLink({ class: className }: { class?: string }) {
   return <Out href={REPORT} class={className}>Report a sighting ↗</Out>;
@@ -16,9 +16,9 @@ export function ScanLine({ scan }: { scan: RegistryData['scan'] }) {
   const count = scan.open_sightings;
   const lastSuccess = scan.last_success ?? (scan.ok ? scan.last_run : null);
   const incomplete = scan.ct_incomplete?.join(', ');
-  return <span class="scan-line">Last successful scan {lastSuccess
-    ? <time dateTime={lastSuccess}>{lastSuccess.slice(0, 10)}</time> : 'pending'}
-    {' · '}<Out href={SIGHTINGS}>{count} {count === 1 ? 'sighting' : 'sightings'} under review</Out>
+  return <span class="scan-line"><span class="scan-success">Last successful scan {lastSuccess
+    ? <time dateTime={lastSuccess}>{lastSuccess.slice(0, 10)}</time> : 'pending'}{' · '}</span>
+    <Out href={SIGHTINGS}>{count} {count === 1 ? 'sighting' : 'sightings'} at last scan</Out>
     {incomplete && <span class="scan-incomplete"> · Certificate search incomplete ({incomplete})</span>}</span>;
 }
 
@@ -54,7 +54,7 @@ export function Candidates({ candidates, watches }: { candidates: RegistryData['
 }
 
 const statusRules: Record<keyof typeof statusNames, string> = {
-  extant: 'Operating, with data updated within twice its stated cadence.',
+  extant: 'Operating, with a data release within twice its stated cadence or 24 months, whichever is longer.',
   'newly-described': 'Launched within the last 12 months.',
   renamed: 'Succeeded by another entry.',
   dormant: 'Site up, with no data update for longer than twice its stated cadence or 24 months, whichever is longer.',
@@ -64,7 +64,7 @@ const statusRules: Record<keyof typeof statusNames, string> = {
 
 export function Method({ registry, watches }: { registry: RegistryData; watches: Watch[] }) {
   const proxies = watches.filter(({ footprint }) => footprint.fidelity === 'proxy');
-  const sources = watches.filter(({ footprint }) => footprint.source != null);
+  const attributions = watches.flatMap((watch) => footprintSources(watch.footprint).map((source) => ({ watch, source })));
   return <section id="method" class="content-section">
     <SectionHeading title="Method" />
     <div class="reading">
@@ -86,6 +86,7 @@ export function Method({ registry, watches }: { registry: RegistryData; watches:
       <p>Planet share divides the footprint’s source-resolution area by 510,072,000 km², or uses a published figure.
         Domain share is the monitored fraction of the subject in the unit its source reports, such as area, volume or count.
         The other gauges record the subject, sensors, spatial resolution, stated update cadence and latest known data.</p>
+      <p>Extant and Dormant use the date of the last public data release when available, or the latest observation period.</p>
       <dl class="method-status">{Object.entries(statusNames).map(([key, label]) =>
         <div key={key}><dt>{label}</dt><dd>{statusRules[key as keyof typeof statusRules]}</dd></div>)}</dl>
       <h3 id="scan-status">Daily scan</h3>
@@ -100,16 +101,21 @@ export function Method({ registry, watches }: { registry: RegistryData; watches:
         Proxy footprints give an approximate range. Registry cards give the date each status was checked.</p>
       <p>The timeline counts a Watch from its recorded launch through its sourced end year or its last verified year when an
         end year is unverified. A rename or pause removes it in the year of the change. Planned services and Watches without a
-        launch year stay out of the count.</p>
+        launch year stay out of the count. Watches counted in the current year have dated evidence of operation from this year
+        or the previous year.</p>
       <p>Global Watches covering at least 99% of the planet are blanket Watches. The map excludes them from density and
-        The Unwatched by default. The Unwatched excludes whole-realm proxy masks and can show data-derived footprints
-        alone. Unwatched area uses cosine latitude weights and the Natural Earth land-mask fraction.</p>
+        The Unwatched by default. All footprints includes approximate footprints. Unwatched area uses cosine latitude weights
+        and the Natural Earth land-mask fraction.</p>
       <h3>Attribution and licenses</h3>
       <p>Natural Earth supplies the public-domain coastlines, land mask, country polygons and marine polygons.
         Registry data uses <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out>.</p>
-      <ul class="attribution">{sources.map((watch) => <li key={watch.id}>
-        <Out href={watch.footprint.source!}>{watch.name} ↗</Out> · {watch.footprint.license}
-      </li>)}</ul>
+      <ul class="attribution">{attributions.map(({ watch, source }) => {
+        const named = Boolean(watch.footprint.sources?.length);
+        return <li key={`${watch.id}:${source.url}`}>
+          {named && `${watch.name} · `}<Out href={source.url}>{named ? source.name : watch.name} ↗</Out>
+          {source.license && ` · ${source.license}`}
+        </li>;
+      })}</ul>
       <h3>Downloads</h3>
       <p class="downloads"><a href={dataAsset('registry.json')} download>Registry JSON ↓</a>
         {registry.coverage && <a href={dataAsset('coverage.u32.gz')} download>Coverage grid ↓</a>}</p>

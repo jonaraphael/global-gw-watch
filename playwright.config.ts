@@ -2,9 +2,12 @@ import { defineConfig } from '@playwright/test';
 
 const port = 4173;
 const address = `http://127.0.0.1:${port}`;
+const perf = process.env.GLOBALWATCH_PERF === '1';
+const executablePath = process.env.GLOBALWATCH_CHROMIUM;
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  testIgnore: perf ? [] : '**/perf.spec.ts',
   fullyParallel: false,
   workers: 1,
   reporter: 'list',
@@ -12,10 +15,12 @@ export default defineConfig({
     baseURL: address,
     viewport: { width: 1440, height: 900 },
     reducedMotion: 'reduce',
+    channel: perf && !executablePath ? 'chromium' : undefined,
     trace: 'retain-on-failure',
     launchOptions: {
-      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-      executablePath: process.env.GLOBALWATCH_CHROMIUM,
+      args: perf ? ['--use-gl=angle', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])]
+        : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+      executablePath,
     },
   },
   webServer: {

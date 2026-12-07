@@ -216,8 +216,7 @@ class Validator:
                          verified_path + ".year", "requires a year on or after launch")
             self.url(verified.get("source"), verified_path + ".source")
             self.text(verified.get("note"), verified_path + ".note")
-            self.require(row.get("status") == "extinct" and row.get("ended") is None,
-                         verified_path, "requires extinct status and no sourced end")
+            self.require(row.get("ended") is None, verified_path, "requires no sourced end")
         for key in ("predecessor", "successor"):
             previous = row.get(key)
             self.require(previous is None or (isinstance(previous, str) and SLUG.fullmatch(previous) and previous != slug),
@@ -271,7 +270,8 @@ class Validator:
             self.require(row.get("cadence") in CADENCES, path + ".cadence_basis", "requires a cadence")
 
         audit = self.obj(row.get("audit"), path + ".audit",
-                         ("planet_share", "domain_share", "resolution", "latest_data", "checked"), ("site_count",))
+                         ("planet_share", "domain_share", "resolution", "latest_data", "checked"),
+                         ("site_count", "last_release", "last_release_source"))
         for key, fields in (("planet_share", ("value", "method", "source")), ("domain_share", ("value", "of", "source"))):
             if audit.get(key) is not None:
                 share_path = f"{path}.audit.{key}"
@@ -300,6 +300,16 @@ class Validator:
         if latest is not None:
             self.data_date(latest, path + ".audit.latest_data")
         self.date(audit.get("checked"), path + ".audit.checked")
+        if "last_release" in audit or "last_release_source" in audit:
+            release = audit.get("last_release")
+            release_path = path + ".audit.last_release"
+            if self.require(isinstance(release, str) and MONTH.fullmatch(release), release_path, "expected YYYY-MM"):
+                checked = audit.get("checked")
+                if valid_date(checked):
+                    self.require(release <= checked[:7], release_path, "cannot follow the audit date")
+                if type(latest) is int or isinstance(latest, str):
+                    self.require(release >= str(latest)[:7], release_path, "cannot precede the observation period")
+            self.url(audit.get("last_release_source"), path + ".audit.last_release_source")
         if "series" in row:
             series = self.items(row["series"], path + ".series")
             self.require(bool(series), path + ".series", "expected at least one series")
@@ -319,7 +329,8 @@ class Validator:
             self.text(access["license"], path + ".access.license")
 
         footprint = self.obj(row.get("footprint"), path + ".footprint",
-                             ("kind", "bit", "source", "license", "retrieved", "note"), ("fidelity", "vintage"))
+                             ("kind", "bit", "source", "license", "retrieved", "note"),
+                             ("fidelity", "vintage", "sources"))
         self.enum(footprint.get("kind"), FOOTPRINTS, path + ".footprint.kind")
         mapped = footprint.get("kind") != "none"
         fidelity = footprint.setdefault("fidelity", "data" if mapped else None)
@@ -349,6 +360,23 @@ class Validator:
             self.url(footprint.get("source"), path + ".footprint.source")
         if footprint.get("note") is not None or fidelity == "proxy":
             self.text(footprint.get("note"), path + ".footprint.note")
+        if "sources" in footprint:
+            sources_path = path + ".footprint.sources"
+            sources = self.items(footprint["sources"], sources_path)
+            self.require(mapped and len(sources) >= 2, sources_path, "requires a mapped footprint with multiple sources")
+            urls = set()
+            for index, item in enumerate(sources):
+                source_path = f"{sources_path}[{index}]"
+                source = self.obj(item, source_path, ("name", "url", "license"))
+                self.text(source.get("name"), source_path + ".name")
+                self.text(source.get("license"), source_path + ".license")
+                url = source.get("url")
+                self.url(url, source_path + ".url")
+                if valid_url(url):
+                    self.require(url not in urls, source_path + ".url", "duplicate footprint source")
+                    urls.add(url)
+            if valid_url(footprint.get("source")):
+                self.require(footprint["source"] in urls, sources_path, "must include the primary footprint source")
 
         if row.get("sites") is not None:
             sites = row["sites"]
@@ -390,6 +418,8 @@ class Validator:
             if audit.get(field) is not None:
                 if not self.coverage("audit." + field, supported, f"{path}.audit.{field}", ("audit", field)):
                     unverified.append(f"audit.{field}")
+            elif field == "latest_data" and audit.get("last_release") is not None:
+                continue
             elif field != "resolution" or (footprint.get("kind") != "points" and row.get("form") != "report"):
                 unverified.append(f"audit.{field}")
         if mapped and audit.get("planet_share") is None and audit.get("site_count") is None:
@@ -431,12 +461,13 @@ class Validator:
 
     def unwatched(self, value, watches):
         path = "coverage.json"
-        summary = self.obj(value, path, ("year", "grid_sha256", "unwatched"))
+        summary = self.obj(value, path, ("year", "grid_sha256", "land_sha256", "unwatched"))
         year = summary.get("year")
         self.year(year, path + ".year")
-        fingerprint = summary.get("grid_sha256")
-        self.require(isinstance(fingerprint, str) and re.fullmatch(r"[0-9a-f]{64}", fingerprint),
-                     path + ".grid_sha256", "expected the SHA-256 of the shipped coverage grid")
+        for key in ("grid_sha256", "land_sha256"):
+            fingerprint = summary.get(key)
+            self.require(isinstance(fingerprint, str) and re.fullmatch(r"[0-9a-f]{64}", fingerprint),
+                         f"{path}.{key}", "expected the SHA-256 of the shipped grid")
         expected = unwatched_masks(watches, year) if not self.errors else {}
         shares = self.obj(summary.get("unwatched"), path + ".unwatched", ("all", "data_only"))
         for kind in ("all", "data_only"):
@@ -703,10 +734,11 @@ def main():
         return 1
     assets = FIXTURES / "public" if fixtures else ROOT / "public"
     if "coverage" in registry:
-        grid = assets / "data" / "coverage.u32.gz"
-        if not grid.is_file() or sha256(grid.read_bytes()).hexdigest() != registry["coverage"]["grid_sha256"]:
-            print(f"Coverage fingerprint does not match {grid}. Rebuild coverage.", file=sys.stderr)
-            return 1
+        for filename, key in (("coverage.u32.gz", "grid_sha256"), ("land.u8.gz", "land_sha256")):
+            grid = assets / "data" / filename
+            if not grid.is_file() or sha256(grid.read_bytes()).hexdigest() != registry["coverage"][key]:
+                print(f"Coverage fingerprint does not match {grid}. Rebuild coverage.", file=sys.stderr)
+                return 1
     if not args.check:
         coverage_files = ("coverage.u32.gz", "land.u8.gz")
         missing = [name for name in coverage_files if not (assets / "data" / name).is_file()]

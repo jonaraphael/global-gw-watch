@@ -278,4 +278,8 @@
 - date: '2026-12-07'
   type: status
   id: renewables
-  text: Recorded Renewables Watch as dormant based on the latest atlas observations and its stated cadence.
+  text: Updated Global Renewables Watch to Extant using the public atlas release date.
+- date: '2026-12-07'
+  type: added
+  id: disaster
+  text: Added the Global Disaster Watch natural-hazard reporting archive.

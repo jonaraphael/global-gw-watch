@@ -20,7 +20,7 @@ Raster area audits use native source pixels for computed shares. Geographic pixe
 
 The Cryosphere layer combines Natural Earth glaciated-area polygons with [the OSCAR/Surface station snapshot](inputs/cryosphere-stations-2026-12-07.csv), retrieved 2026-12-07. The WMO query returned 571 CryoNet and 199 contributing station records. The snapshot keeps records with coordinates and excludes documented closures and planned stations. It contains WIGOS IDs, network affiliations and coordinate pairs for 558 CryoNet and 197 contributing stations. Station cells add presence. The area measure uses the polygons. [WMO station query](https://oscar.wmo.int/surface/rest/api/search/station?programAffiliation=GCWCryoNet,GCWcontributing)
 
-The pipeline writes the current-year Unwatched fractions, their masks and the grid fingerprint to [coverage.json](../data/coverage.json) for inclusion in the registry. See [the schema notes](../data/SCHEMA-NOTES.md) for the lifetime and mask rules. Rebuild the coverage when a service state, census year or mapped footprint changes.
+The pipeline writes the current-year Unwatched fractions, their masks and the SHA-256 fingerprints of `coverage.u32.gz` and `land.u8.gz` to [coverage.json](../data/coverage.json). See [the schema notes](../data/SCHEMA-NOTES.md) for the lifetime and mask rules. Refresh the coverage summary when an operating year, the census year or either grid changes.
 
 Site files contain arrays of longitude and latitude pairs in decimal degrees. The grid uses the full source point set. A deterministic geographic sample of at most 10,000 points per file keeps the site overlays within the data budget. The range images use any presence in the four-by-four grid block for each output pixel.
 

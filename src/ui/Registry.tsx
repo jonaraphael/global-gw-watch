@@ -4,7 +4,7 @@ import { domainMeasure, globalMeasure, planetMeasure, spatialResolution } from '
 import { cadenceLabel, runsWatch, sensorNames, serviceLabel, statusNames, watchURL, type Operator, type Watch } from '../data/types';
 import { watchBit } from '../globe/grid';
 import { registrySorts, type State } from '../state';
-import { CopyLink, Out, SectionHeading, Wordmark } from './common';
+import { CopyLink, Out, SectionHeading, WatchLink, Wordmark } from './common';
 import { WatchesOverTime } from './Growth';
 
 const realms = [
@@ -63,6 +63,7 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
   const global = globalMeasure(watch);
   const area = planetMeasure(watch);
   const domain = domainMeasure(watch);
+  const release = audit.last_release && `${audit.latest_data == null ? 'Released' : 'released'} ${audit.last_release}`;
   const href = watchURL(watch);
   const access = [watch.access.open == null ? null : watch.access.open ? 'Open' : 'Restricted',
     watch.access.license, watch.access.api ? 'API available' : null, watch.access.account_required ? 'Account required' : null].filter(Boolean).join(' · ');
@@ -72,8 +73,10 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
   return <article class="watch-card" id={`watch-${watch.id}`} tabIndex={-1}>
     <header class="watch-heading">
       <h3>{watch.display_name && !qualifier ? watch.display_name : <><Wordmark noun={watch.noun} />{qualifier}</>}</h3>
-      <span class={`status-badge ${watch.status}`}><i />{statusNames[watch.status]}</span>
-      <span class="checked">Checked <time dateTime={watch.status_checked}>{watch.status_checked}</time></span>
+      <div class="watch-status">
+        <span class={`status-badge ${watch.status}`}><i />{statusNames[watch.status]}</span>
+        <span class="checked">Checked <time dateTime={watch.status_checked}>{watch.status_checked}</time></span>
+      </div>
     </header>
     <p class="watch-problem">{watch.problem ?? 'Unverified'}</p>
     <p class="watch-summary">{watch.summary ?? 'Unverified'}</p>
@@ -122,7 +125,7 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
             {global.kind === 'sites' && <small><Out href={area.source}>{area.text}</Out> of Earth’s surface</small>}
             <meter min="0" max="1" value={area.value} aria-label="Planet share" />
           </>}
-          {domain && <small><Out href={domain.source}>{domain.quantifier}</Out> of domain</small>}
+          {domain && <small><Out class="audit-source" href={domain.source}>{domain.text}</Out></small>}
           {!area && !domain && <small>{global.kind === 'sites' ? 'Sites counted' : 'Area unverified'}</small>}
         </div>
         <div><span>*</span><strong>{watch.noun}</strong>
@@ -130,16 +133,20 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
           <small>{spatialResolution(watch)}</small></div>
         <div><span>Watch</span>{watch.series?.length ? watch.series.map((series) =>
           <small key={series.label}><Out href={series.source}>{series.label} · {series.latest_data}</Out></small>
-        ) : <><strong>{cadenceLabel(watch)}</strong><small>Latest data {audit.latest_data ?? 'Unverified'}</small></>}
-          <small>Checked {audit.checked}</small></div>
+        ) : <strong>{cadenceLabel(watch)}</strong>}
+          {release ? <small>
+            {audit.latest_data != null && <>Data through {audit.latest_data} · </>}
+            {audit.last_release_source ? <Out class="audit-source" href={audit.last_release_source}>{release}</Out> : release}
+          </small> : !watch.series?.length && <small>Latest data {audit.latest_data ?? 'Unverified'}</small>}
+          <small>Checked <time dateTime={audit.checked}>{audit.checked}</time></small></div>
       </div>
       {area && audit.planet_share?.basis && <p class="audit-basis">{audit.planet_share.basis}</p>}
       {domain && <p class="audit-basis"><Out href={domain.source}>{domain.text}</Out>
         {audit.domain_share?.basis && <>. {audit.domain_share.basis}</>}</p>}
     </div>
     {(watch.predecessor || watch.successor) && <p class="lineage">
-      {watch.predecessor && <Lineage id={watch.predecessor} all={all} prefix="Preceded by" state={state} />}
-      {watch.successor && <Lineage id={watch.successor} all={all} prefix="Succeeded by" state={state} />}
+      {watch.predecessor && <Lineage state={state} id={watch.predecessor} all={all} prefix="Preceded by" />}
+      {watch.successor && <Lineage state={state} id={watch.successor} all={all} prefix="Succeeded by" />}
     </p>}
     <details class="card-sources"><summary>Sources</summary><ul>{watch.sources.map((source) =>
       <li key={source.url + source.supports}><Out href={source.url}>{source.supports} ↗</Out></li>)}</ul></details>
@@ -157,7 +164,7 @@ function OperatorLinks({ operators }: { operators: Operator[] }) {
   </span>)}</>;
 }
 
-function Lineage({ id, all, prefix, state }: { id: string; all: Watch[]; prefix: string; state: State }) {
-  return <span>{prefix} <a href={`#/watch/${id}`} onClick={(event) => { event.preventDefault(); state.goToCard(id); }}>
-    {all.find((watch) => watch.id === id)?.name ?? id}</a></span>;
+function Lineage({ state, id, all, prefix }: { state: State; id: string; all: Watch[]; prefix: string }) {
+  return <span>{prefix} <WatchLink state={state} id={id}>
+    {all.find((watch) => watch.id === id)?.name ?? id}</WatchLink></span>;
 }

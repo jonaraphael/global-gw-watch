@@ -81,7 +81,7 @@ img { max-width: 100%; }
 .site-header nav .nav-scan-link { display: none; }
 .nav-scan { flex: 1; text-align: right; }
 .scan-line { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.scan-line a:not(.button) { display: inline; }
+.scan-line a:not(.button) { display: inline; white-space: nowrap; }
 .scan-incomplete { color: var(--warm); }
 .nav-scan .scan-incomplete { white-space: nowrap; }
 #scan-status { scroll-margin-top: calc(var(--header) + 12px); }
@@ -265,11 +265,15 @@ img { max-width: 100%; }
 .probe-noun { font-weight: 650; color: var(--text); text-decoration-color: var(--dim); text-underline-offset: 2px; }
 .probe-out { margin-left: auto; text-decoration: none; white-space: nowrap; }
 .probe-row-meta, .probe-list small { color: var(--muted); font-size: 10px; }
+.probe-row-meta .probe-footprint[open] { flex-basis: 100%; }
+.probe-footprint > summary { align-content: center; color: var(--accent); font-size: inherit; }
+.probe-recipe { padding: 5px 7px; border-left: 1px solid var(--line); background: #132035; font-size: 11px; }
+.probe-recipe a { align-content: center; margin-right: 7px; }
 .chip { padding: 0 4px; border-radius: 3px; background: #202d45; color: #becae0; font-size: 9px; white-space: nowrap; }
 .probe-group h4, .probe-group summary { font-size: 12px; }
 details.probe-group { border-top: 1px solid var(--line); padding: 6px 0; color: var(--muted); }
 details.probe-group:last-of-type { border-bottom: 1px solid var(--line); }
-.probe-group summary span { color: var(--dim); float: right; font: 11px var(--mono); }
+.probe-group > summary span { color: var(--dim); float: right; font: 11px var(--mono); }
 .probe-footer { margin-top: 15px; display: grid; gap: 7px; justify-items: start; }
 .probe-footer p { color: var(--dim); font-size: 11px; }
 .copy-link { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; }
@@ -337,6 +341,7 @@ details.probe-group:last-of-type { border-bottom: 1px solid var(--line); }
 .watch-card:focus { outline: 2px solid #92b6ff; outline-offset: 2px; }
 .watch-heading { display: flex; flex-wrap: wrap; column-gap: 7px; row-gap: 6px; align-items: center; }
 .watch-heading h3 { width: 100%; font-size: 20px; line-height: 1.15; }
+.watch-status { display: inline-flex; align-items: center; gap: 7px; }
 .status-badge { padding: 2px 5px; display: inline-flex; align-items: center; gap: 5px; background: #1b2940; border-radius: 3px; color: #dae5f8; font-size: 10px; }
 .checked { color: var(--dim); font-size: 10px; }
 .watch-problem { font-weight: 650; margin-top: 13px; }
@@ -376,6 +381,8 @@ details.probe-group:last-of-type { border-bottom: 1px solid var(--line); }
 .audit-gauges > div > span { text-transform: uppercase; font: 700 10px var(--mono); color: var(--accent); }
 .audit-gauges strong { font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
 .audit-lead small, .audit-gauges small { font-size: 10px; line-height: 1.3; color: var(--muted); }
+.audit-gauges .audit-source { display: inline; }
+.audit-gauges time { white-space: nowrap; }
 .audit-basis { margin-top: 5px; padding-inline: 7px; font-size: 11px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
 .audit-basis a { display: inline; }
 .audit-gauges meter { width: 100%; height: 7px; accent-color: var(--accent); }
@@ -482,9 +489,9 @@ thead { color: var(--accent); }
   .registry-grid, .candidate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1023px) {
-  :root { --header: 88px; }
+  :root { --header: 108px; }
   .site-header {
-    display: grid; grid-template: 48px 39px / clamp(110px, 31vw, 194px) minmax(0, 1fr);
+    display: grid; grid-template: 44px 39px 24px / clamp(110px, 31vw, 194px) minmax(0, 1fr);
     gap: 0 10px; padding-inline: 12px;
   }
   .brand { grid-area: 1 / 1; font-size: 13px; width: 100%; }
@@ -492,7 +499,9 @@ thead { color: var(--accent); }
   .site-header nav { grid-area: 2 / 1 / 3 / -1; justify-content: space-between; gap: 10px; overflow: auto hidden; }
   .site-header nav a { font-size: 12px; padding-inline: 3px; }
   .site-header nav .nav-scan-link { display: flex; }
-  .nav-scan { display: none; }
+  .nav-scan { grid-area: 3 / 1 / 4 / -1; align-self: stretch; text-align: right; }
+  .nav-scan .scan-success, .nav-scan .scan-incomplete { display: none; }
+  .nav-scan .scan-line a { display: inline-grid; align-items: center; }
   .nav-search { grid-area: 1 / 2; width: 100%; min-width: 0; }
   .nav-search input { min-height: 30px; padding: 4px 5px 4px 24px; font-size: 10px; }
   .search-icon { top: 9px; left: 8px; }

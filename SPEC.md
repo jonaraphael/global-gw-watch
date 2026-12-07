@@ -182,7 +182,7 @@ Clicking the globe selects the cell under the pointer and fills the drawer:
 
 - **Place line.** Country or sea name from bundled Natural Earth polygons, with the coordinates to one decimal. No geocoding service.
 - **Count.** "N Watches", counting every non-blanket Watch alive at the selected year whose bit is set in the cell, followed by its split: "k data-derived · m approximate" (footprint `fidelity`). Layer toggles do not change the probe.
-- **Rows.** One per Watch: noun, provenance and footprint vintage, cadence chip, and "Open here →" when a deep link exists, otherwise "Visit →".
+- **Rows.** One per Watch: noun, provenance and footprint vintage (a disclosure, opened by click, touch or keyboard, gives the footprint recipe in one line and its source links), cadence chip, and "Open here →" when a deep link exists, otherwise "Visit →".
 - **Outside mapped footprint.** A collapsed list of mapped Watches whose footprint misses the cell, with the footprint vintage, each with its `not_here` reason ("no ice", "no sea").
 - **Coverage unknown.** A collapsed list of Watches with no map.
 - **Not active in YEAR.** A collapsed list of Watches that are not operating in the selected year (ended, paused, renamed or planned).
@@ -204,7 +204,7 @@ The drawer states the precision once: "Cells are 0.25°, about 28 km at the equa
 ### 7.7 Time slider
 
 - Range: the earliest `launched` year to the current year, in one-year steps. Default: the current year.
-- A Watch is alive from `launched` until `ended`. A rename ends the predecessor and starts the successor in the same year; in that year only the successor counts (a Watch with a `successor` is alive while `year < ended`). A Watch paused by its operator stops counting from the pause year. A Watch whose products are planned, not delivered, stays in the registry and does not count as operating. `ended` is set only from a source that states a closure, rename or merger. When the evidence stops without a stated end, the record carries `last_verified: {year, source, note}` and counts through that year; its tick and card read "last verified YEAR", never "ends". The map, probe, time-bar count, growth chart and precomputed coverage figures use this one rule (owner-approved clarification, 2026-12-07).
+- A Watch is alive from `launched` until `ended`. A rename ends the predecessor and starts the successor in the same year; in that year only the successor counts (a Watch with a `successor` is alive while `year < ended`). A Watch paused by its operator stops counting from the pause year. A Watch whose products are planned, not delivered, stays in the registry and does not count as operating. `ended` is set only from a source that states a closure, rename or merger. A Watch counts in the current census year only with dated evidence of operation in that year or the year before. When the evidence stops without a stated end, the record carries `last_verified: {year, source, note}` and counts through that year; its tick and card read "last verified YEAR", never "ends". The map, probe, time-bar count, growth chart and precomputed coverage figures use this one rule (owner-approved clarification, 2026-12-07).
 - Ticks mark each launch, rename, end and last-verified year. Both endpoint years stay visible at every width. The event nearest the handle is described on its own line below the track, which wraps on small screens.
 - Play advances one year every 600 ms.
 - A counter at the right reads "N Watches / operating in YEAR / M mapped". N is the operating count under the rule above; M is the subset with a footprint. The growth table's count for the same year equals N.
@@ -216,11 +216,11 @@ A pin at each operator's headquarters, sized by the number of Watches run from t
 
 ### 7.9 The Unwatched
 
-Highlights every cell covered by zero alive, non-blanket Watches, in a warm color that the density ramp does not use. A two-way switch picks the mask: **All footprints** (approximate footprints count as coverage) or **Data-derived only** (approximate footprints do not). The legend gives three figures for the selected mask, computed in the browser from the grid with cos-latitude weights: share of Earth's surface, share of land, share of ocean.
+Highlights every cell covered by zero alive, non-blanket Watches, in a warm color that the density ramp does not use. A two-way switch picks the mask: **All footprints** (approximate footprints count as coverage) or **Data-derived only** (approximate footprints do not). In this mode the layer header reads "N footprints used in YEAR" for the selected mask. The legend gives three figures for the selected mask, computed in the browser from the grid with cos-latitude weights: share of Earth's surface, share of land, share of ocean.
 
 ### 7.10 URL state
 
-The hash carries the view so any state can be shared, and the wordmark and Map link point at the current serialized view, so returning to the map keeps a shareable address: rotation, zoom, year, enabled layers, mode and probe point. Mode `m=unwatched` selects All footprints and `m=unwatched-data` selects Data-derived only. `#/watch/<id>` scrolls to a registry card and solos its layer.
+The hash carries the view so any state can be shared, and the wordmark and Map link point at the current serialized view, so returning to the map keeps a shareable address: rotation, zoom, year, enabled layers, mode and probe point. Mode `m=unwatched` selects All footprints and `m=unwatched-data` selects Data-derived only. Opening a card from inside the page (layer info, probe row, search, charts) keeps the current map view; only "Show on globe", "Only" and a direct `#/watch/<id>` entry from outside solo the layer. `#/watch/<id>` scrolls to a registry card and solos its layer.
 
 ### 7.11 Small screens
 
@@ -276,14 +276,14 @@ Each card also shows **domain share** where a source supports it: the monitored 
 
 | Status | Rule |
 |---|---|
-| Extant | Operating, with data updated inside twice its stated cadence. |
+| Extant | Operating, with a data release within twice its stated cadence or 24 months, whichever is longer. |
 | Newly described | Launched within the last 12 months. |
 | Renamed | Succeeded by another entry. |
 | Dormant | Site up, and no data update for more than twice the stated cadence or 24 months, whichever is longer. |
 | Extinct | Site no longer resolves. The card links an archived copy. |
 | Data deficient | Existence confirmed, other facts unverified. |
 
-Every status shows the date it was last checked. Status changes are made by a person, never by a script. The validator checks time-based statuses, such as Newly described, against each record's `status_checked` date, never the build date, so a rebuild cannot fail because the calendar moved.
+Extant and Dormant measure from `audit.last_release` (the publication date of the latest data) when present, else `audit.latest_data`; cards show both as "Data through YYYY-MM · released YYYY-MM". Every status shows the date it was last checked, beside the badge. Status changes are made by a person, never by a script. The validator checks time-based statuses, such as Newly described, against each record's `status_checked` date, never the build date, so a rebuild cannot fail because the calendar moved.
 
 ## 9. Watches to watch for
 
@@ -330,7 +330,7 @@ GitHub disables schedules on public repos after 60 days without repository activ
 - A person closes each sighting as `not-a-watch` or adds the effort to `watches.yaml` or `candidates.yaml`.
 - Each confirmed change adds a line to `data/changelog.yaml`.
 - Visitors do not sign up for alerts, and the site publishes no feed (owner decision, 2026-12-07). `changelog.yaml` stays as the record of census changes.
-- The nav shows "Last scan: <date> · n sightings under review" from `status.json`; the count links to the GitHub issues labeled `sighting`. Below 1024 px a compact header link opens the same scan status.
+- The nav shows "Last scan: <date> · n sightings at last scan" from `status.json`; the count links to the open GitHub issues labeled `sighting`. Below 1024 px a compact header link opens the same scan status.
 
 ### 11.3 Report a sighting
 
@@ -488,7 +488,7 @@ Fall to the next option when a source needs credentials the agent lacks, exceeds
 | `public/data/land.topo.json` | Coastlines at 110 m and 50 m |
 | `pipeline/out/areas.json` | Footprint area per Watch, the input to `planet_share` when `method: computed` |
 
-Each precomputed coverage figure in `data/coverage.json` records the bitmask it was computed from, and the file records `grid_sha256` of the shipped `coverage.u32.gz`; the build fails when either disagrees with the operating rule or the grid. The browser computes the Unwatched figures from the mask it renders and does not read these.
+Each precomputed coverage figure in `data/coverage.json` records the bitmask it was computed from, and the file records `grid_sha256` of the shipped `coverage.u32.gz` and `land_sha256` of `land.u8.gz`; the build fails when any disagrees with the operating rule or the grid. The browser computes the Unwatched figures from the mask it renders and does not read these.
 
 The pipeline prints, for each Watch, the count of cells set and the computed area. A Watch with a non-`none` recipe and zero cells fails the run.
 
@@ -531,7 +531,7 @@ Dark only. Starting values, to be tuned against contrast checks:
 
 - JS: 200 KB gzipped or less.
 - Data loaded for first render: 3 MB or less.
-- Globe drag: 60 fps on a 2020 laptop at 1440×900.
+- Globe drag: 60 fps on a 2020 laptop at 1440×900. `npm run perf` repeats a 3 s drag at 1× and 3× zoom (site points visible), WebGL2 and flat, under CPU throttling 1×, 4× and 6×, and reports p50/p95 frame time and the share of frames over 16.7 ms. A run on 2020 hardware remains the acceptance check.
 - Text contrast: WCAG AA.
 
 ### 16.5 Repo layout

@@ -1,5 +1,5 @@
 from array import array
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from functools import reduce
 import gzip
 from hashlib import sha256
@@ -190,7 +190,7 @@ class CensusTests(unittest.TestCase):
 
     def test_unwatched_requires_fractions_and_monotonicity(self):
         validator = build_data.Validator(date(2026, 12, 7))
-        validator.unwatched({"year": 2026, "grid_sha256": "a" * 64, "unwatched": {
+        validator.unwatched({"year": 2026, "grid_sha256": "a" * 64, "land_sha256": "b" * 64, "unwatched": {
             "all": {"mask": 0, "earth": 0.4, "land": 0.3, "ocean": 0.5},
             "data_only": {"mask": 0, "earth": 0.2, "land": 0.3, "ocean": 1.2},
         }}, [])
@@ -201,7 +201,7 @@ class CensusTests(unittest.TestCase):
     def test_last_verified_stops_operating_after_the_evidence_year(self):
         row = self.fixture_watch()
         source = row["sources"][0]["url"]
-        row.update(status="extinct", launched=2017, ended=None)
+        row.update(status="dormant", launched=2017, ended=None)
         row["footprint"].update(kind="polygons", fidelity="data")
         row["links"]["wayback"] = source
         row["last_verified"] = {"year": 2020, "source": source, "note": "The 2020 archive records the platform."}
@@ -217,14 +217,59 @@ class CensusTests(unittest.TestCase):
         self.assertEqual(unwatched_masks([row], 2021), {"all": 0, "data_only": 0})
         row["ended"] = 2021
         validator.watch(row, "Watch")
-        self.assertIn("requires extinct status and no sourced end", "\n".join(validator.errors))
+        self.assertIn("requires no sourced end", "\n".join(validator.errors))
+
+    def test_unwatched_includes_whole_realm_proxy_in_all_footprints(self):
+        row = self.fixture_watch()
+        row["footprint"].update(kind="realm", fidelity="proxy")
+        bit = 1 << row["footprint"]["bit"]
+        self.assertEqual(unwatched_masks([row], 2026), {"all": bit, "data_only": 0})
+        row["audit"]["planet_share"]["value"] = 0.99
+        self.assertEqual(unwatched_masks([row], 2026), {"all": 0, "data_only": 0})
+
+    def test_registry_build_rejects_either_changed_coverage_input(self):
+        with tempfile.TemporaryDirectory() as output:
+            root = Path(output)
+            assets = root / "public/data"
+            assets.mkdir(parents=True)
+            files = {"coverage.u32.gz": "grid_sha256", "land.u8.gz": "land_sha256"}
+            fingerprints = {}
+            for filename, key in files.items():
+                (assets / filename).write_bytes(filename.encode())
+                fingerprints[key] = sha256(filename.encode()).hexdigest()
+            registry = {"coverage": fingerprints}
+            for filename in files:
+                with self.subTest(filename=filename):
+                    grid = assets / filename
+                    grid.write_bytes(b"changed")
+                    errors = StringIO()
+                    with (
+                        patch.object(build_data, "ROOT", root),
+                        patch.object(build_data, "census", return_value=(registry, [], [])),
+                        patch.object(sys, "argv", ["build-data", "--check"]),
+                        redirect_stderr(errors),
+                    ):
+                        self.assertEqual(build_data.main(), 1)
+                    self.assertIn(f"Coverage fingerprint does not match {grid}", errors.getvalue())
+                    grid.write_bytes(filename.encode())
+
+    def test_last_public_release_requires_a_month_and_source(self):
+        row = self.fixture_watch()
+        row["audit"].update(latest_data="2024-06", last_release="2025-03", last_release_source="https://fixture.test/release")
+        validator = build_data.Validator(date(2026, 12, 7))
+        validator.watch(row, "Watch")
+        self.assertEqual(validator.errors, [])
+        row["audit"].update(last_release="2024-05", last_release_source=None)
+        validator.watch(row, "Watch")
+        self.assertIn("audit.last_release: cannot precede the observation period", "\n".join(validator.errors))
+        self.assertIn("audit.last_release_source: expected an absolute HTTP(S) URL", "\n".join(validator.errors))
 
     def test_unwatched_rejects_a_stale_operating_mask(self):
         row = self.fixture_watch()
         row.update(status="extinct", launched=2017, ended=None, last_verified={"year": 2020})
         row["footprint"].update(kind="polygons", fidelity="data")
         figures = {"mask": 1 << row["footprint"]["bit"], "earth": 0.4, "land": 0.3, "ocean": 0.5}
-        summary = {"year": 2020, "grid_sha256": "a" * 64,
+        summary = {"year": 2020, "grid_sha256": "a" * 64, "land_sha256": "b" * 64,
                    "unwatched": {"all": figures, "data_only": figures}}
         validator = build_data.Validator(date(2026, 12, 7))
         validator.unwatched(summary, [row])
@@ -331,13 +376,15 @@ class CensusTests(unittest.TestCase):
         grid.frombytes(gzip.decompress(compressed))
         if sys.byteorder != "little":
             grid.byteswap()
-        land = gzip.decompress((REAL_ASSETS / "land.u8.gz").read_bytes())
+        compressed_land = (REAL_ASSETS / "land.u8.gz").read_bytes()
+        self.assertEqual(summary["land_sha256"], sha256(compressed_land).hexdigest())
+        land = gzip.decompress(compressed_land)
         totals = [0.0, 0.0, 0.0]
         uncovered = [[0.0, 0.0, 0.0] for _ in range(2)]
         masks = [0, 0]
         for row in registry["watches"]:
             fp, service, share = row["footprint"], row["service"], row["audit"]["planet_share"]
-            if row.get("meta") or fp["bit"] is None or fp["kind"] in {"global", "realm"} or (
+            if row.get("meta") or fp["bit"] is None or fp["kind"] == "global" or (
                 share and share["value"] >= 0.99
             ):
                 continue

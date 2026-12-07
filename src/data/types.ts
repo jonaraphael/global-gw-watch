@@ -22,6 +22,7 @@ export interface UpdateSeries {
   source: string;
 }
 export interface Source { url: string; supports: string }
+export interface FootprintSource { name: string; url: string; license: string | null }
 export type DeepLink = ({ template: string; encoder?: never } | { encoder: string; template?: never }) & { zoom: number };
 export interface Service {
   state: 'operating' | 'paused' | 'planned';
@@ -61,6 +62,8 @@ export interface Watch {
     site_count?: { value: number; unit: string; source: string } | null;
     resolution: string | null;
     latest_data: string | number | null;
+    last_release?: string | null;
+    last_release_source?: string | null;
     checked: string;
   };
   access: { open: boolean | null; license: string | null; api: boolean | null; account_required: boolean | null };
@@ -70,6 +73,7 @@ export interface Watch {
     fidelity?: 'data' | 'proxy' | 'planned' | null;
     vintage?: string | null;
     source: string | null;
+    sources?: FootprintSource[];
     license: string | null;
     retrieved: string | null;
     note: string | null;
@@ -80,6 +84,11 @@ export interface Watch {
   not_here: string | null;
   sources: Source[];
   meta?: true;
+}
+
+export function footprintSources({ sources, source, license }: Watch['footprint']): FootprintSource[] {
+  if (sources?.length) return sources;
+  return source ? [{ name: 'Footprint source', url: source, license }] : [];
 }
 
 export interface Candidate {
@@ -111,7 +120,7 @@ export interface RegistryData {
     open_sightings: number;
   };
   fixture?: true;
-  coverage?: boolean | { year?: number; grid_sha256?: string; unwatched?: UnwatchedCoverage };
+  coverage?: boolean | { year?: number; grid_sha256?: string; land_sha256?: string; unwatched?: UnwatchedCoverage };
 }
 
 export interface UnwatchedShares { earth: number; land: number; ocean: number }
