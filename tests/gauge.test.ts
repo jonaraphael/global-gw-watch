@@ -12,7 +12,7 @@ test('formats small and proxy areas and preserves the sourced domain share', () 
     domain_share: { value: 1, of: 'the mapped subject', source },
   });
   expect(globalMeasure(sample)).toEqual({ kind: 'area', text: 'approx. <0.01%', value: 0.00002, source });
-  expect(domainMeasure(sample)).toEqual({ text: '100% of the mapped subject', source });
+  expect(domainMeasure(sample)).toEqual({ quantifier: '100%', text: '100% of the mapped subject', source });
 });
 
 test('uses sourced site counts as the main measure and displays no 0% area', () => {

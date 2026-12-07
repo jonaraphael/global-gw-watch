@@ -522,8 +522,9 @@ def build_outputs(watches, recipes, output, update_shares):
         cells = int(np.count_nonzero(mask))
         if not cells:
             raise ValueError(f"Mapped Watch {slug} has no coverage cells")
-        if share and share["method"] == "published" and kind != "raster":
-            area = share["value"] * EARTH_KM2
+        if share and share["method"] == "published":
+            if footprint.get("fidelity") != "proxy":
+                area = share["value"] * EARTH_KM2
         else:
             expected = {"value": area / EARTH_KM2, "method": "computed", "source": footprint["source"]}
             if share and "basis" in share:
@@ -554,21 +555,27 @@ def build_outputs(watches, recipes, output, update_shares):
     return areas, {"year": year, "unwatched": shares}
 
 
+def is_alive(watch, year):
+    launched = watch["launched"]
+    ended = watch["ended"]
+    service = watch.get("service", {})
+    within_end = (ended is not None and year < ended) if watch.get("successor") else ended is None or year <= ended
+    return (not watch.get("meta")
+            and launched is not None and launched <= year
+            and within_end
+            and service.get("state") != "planned"
+            and (service.get("state") != "paused" or year < int(service["since"][:4])))
+
+
 def unwatched_coverage(watches, coverage, land, year):
     masks = {"all": 0, "data_only": 0}
     counts = np.zeros(coverage.shape, dtype=np.uint8)
     for watch in watches:
         footprint = watch["footprint"]
-        if footprint["kind"] in {"none", "global", "realm"} or watch.get("meta"):
+        if footprint["kind"] in {"none", "global", "realm"} or not is_alive(watch, year):
             continue
         share = watch["audit"]["planet_share"]
         if share and share["value"] >= 0.99:
-            continue
-        launched, ended = watch["launched"], watch["ended"]
-        service = watch.get("service", {})
-        if launched is None or launched > year or (ended is not None and ended < year):
-            continue
-        if service.get("state") == "paused" and int(service["since"][:4]) <= year:
             continue
         bit = 1 << footprint["bit"]
         masks["all"] |= bit

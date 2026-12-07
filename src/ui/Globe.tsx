@@ -5,13 +5,14 @@ import { loadSites, type Coasts } from '../data/load';
 import { globalMeasure, planetMeasure } from '../data/gauge';
 import type { Position, UnwatchedCoverage, UnwatchedShares } from '../data/types';
 import { CURRENT_YEAR, type State } from '../state';
-import { clamp, footprintPoint, isAlive, isolatedCells, maskOf, nearestCoveredCell, PREVIEW, RAMP, SINGLE, unwatchedShares, watchBit, wrap, type Grid } from '../globe/grid';
+import { clamp, footprintPoint, isAlive, isolatedCells, nearestCoveredCell, OCEAN, PREVIEW, RAMP, SINGLE, unwatchedShares, watchBit, wrap, type Grid } from '../globe/grid';
 import { interact } from '../globe/interaction';
 import { overlay, pick, pinsFor, type HitPin } from '../globe/overlay';
 import { flatRenderer, globeRenderer, type Frame } from '../globe/renderer';
 import { coordinateLine, percent } from './common';
 
 const INTRO_DURATION = 4500;
+const UNWATCHED_BASES = [['all', 'All footprints'], ['data', 'Data-derived only']] as const;
 
 interface Props {
   state: State;
@@ -47,16 +48,11 @@ export function Globe({ state, grid, coasts, loadError, coverage }: Props) {
   const headquarters = useMemo(() => watchers ? pinsFor(activeWatches).sort((a, b) => a.city.localeCompare(b.city)) : [],
     [watchers, activeWatches]);
   const published = year === (coverage?.year ?? CURRENT_YEAR) && !blankets ? coverage?.unwatched : undefined;
-  const dataMask = useMemo(() => maskOf(unwatchedWatches.filter(({ footprint }) => (footprint.fidelity ?? 'data') === 'data')),
-    [unwatchedWatches]);
   const vintages = unwatched ? [...new Set(unwatchedWatches.flatMap(({ footprint }) => footprint.vintage ? [footprint.vintage] : []))].sort() : [];
   const shares = useMemo(() => {
-    if (!unwatched) return null;
-    if (published) return published;
-    if (!grid) return null;
-    const all = unwatchedShares(grid, mask);
-    return { all, data_only: dataMask === mask ? all : unwatchedShares(grid, dataMask) };
-  }, [unwatched, published, grid, mask, dataMask]);
+    if (!unwatched || !grid) return null;
+    return published?.[unwatched === 'data' ? 'data_only' : 'all'] ?? unwatchedShares(grid, mask);
+  }, [unwatched, published, grid, mask]);
 
   useEffect(() => {
     coastsRef.current = coasts;
@@ -259,9 +255,10 @@ export function Globe({ state, grid, coasts, loadError, coverage }: Props) {
 
   return <div class="map-stage">
     <div class="map-header">
-      <span class="eyebrow"><span class="map-indicator" /> Mission Control</span>
-      <span class="map-projection">{flat ? 'Equirectangular' : 'Orthographic'} / 0.25° grid</span>
+      <span class="eyebrow map-readout"><span class="map-indicator" /> Mission Control</span>
+      <span class="map-projection map-readout">{flat ? 'Equirectangular' : 'Orthographic'} / 0.25° grid</span>
     </div>
+    {!state.hasProbed.value && <p class="tap-probe-hint map-readout">Tap the globe to probe a location</p>}
     <div id="map-surface" class="map-surface" ref={area} tabIndex={0} role="region" aria-label="Coverage map. The registry provides the full list of Watches."
       aria-describedby="map-keys" data-renderer={flat ? 'flat' : 'webgl2'}>
       <canvas ref={gpu} aria-hidden="true" hidden={flat} />
@@ -281,31 +278,40 @@ export function Globe({ state, grid, coasts, loadError, coverage }: Props) {
       {!headquarters.length && <p>No headquarters listed for this year.</p>}
     </details>}
     <div class="map-bottom">
-      {loadError ? <span role="status">{loadError}</span> :
-        unwatched ? <div class="unwatched-legend">
+      {loadError ? <span class="map-readout" role="status">{loadError}</span> :
+        unwatched ? <div class="unwatched-legend map-readout">
           <strong><i /> The Unwatched</strong>
-          {shares && <dl>
-            <div><dt>All footprints</dt><dd>{unwatchedLine(shares.all)}</dd></div>
-            <div><dt>Data-derived only</dt><dd>{unwatchedLine(shares.data_only)}</dd></div>
+          <fieldset class="unwatched-basis">
+            <legend class="sr-only">Unwatched footprints</legend>
+            {UNWATCHED_BASES.map(([value, label]) => <label key={value}>
+              <input type="radio" name="unwatched-basis" checked={unwatched === value}
+                onChange={() => state.update({ unwatched: value })} />
+              <span>{label}</span>
+            </label>)}
+          </fieldset>
+          {shares && <dl aria-live="polite">
+            <div><dt class="sr-only">Unwatched share</dt><dd>{unwatchedLine(shares)}</dd></div>
           </dl>}
-          <p>The first row includes proxies. Both omit whole-realm proxies{blankets ? '.' : ' and blanket Watches.'}</p>
+          {unwatched === 'all' && <p>Includes proxies except whole-realm masks.{!blankets && ' Excludes blanket Watches.'}</p>}
+          {unwatched === 'data' && !blankets && <p>Excludes blanket Watches.</p>}
           {vintages.length > 0 ? <details class="unwatched-vintages">
             <summary>Footprint vintages</summary><p>{vintages.join(' · ')}</p>
           </details> : <p>Footprint vintages unverified</p>}
         </div>
-        : single && measure ? <div class="single-legend">
+        : single && measure ? <div class="single-legend map-readout">
           <span><i style={{ background: SINGLE }} /><strong>{single.name}</strong></span>
           {soloArea && <span>{soloArea.text} of Earth’s surface</span>}
           {measure.kind !== 'area' && <span>{measure.text}</span>}
           {reference && <span>Undated reference</span>}
         </div>
-        : <div class="density-legend">
+        : <div class="density-legend map-readout">
           <span>Watches per cell</span>
-          <div class="ramp">{RAMP.map((color, i) => <span key={color}><i style={{ background: color }} />{i === 5 ? '6+' : i + 1}</span>)}</div>
+          <div class="ramp"><span><i class="ramp-zero" style={{ background: OCEAN }} />0</span>
+            {RAMP.map((color, i) => <span key={color}><i style={{ background: color }} />{i === 5 ? '6+' : i + 1}</span>)}</div>
         </div>}
       {showPreview
-        ? <span class="preview-key"><i style={{ background: PREVIEW }} /> Preview</span>
-        : <span class="map-coordinate">{cursor ? coordinateLine(cursor) : `${Number(zoom.toFixed(1))}×`}</span>}
+        ? <span class="preview-key map-readout"><i style={{ background: PREVIEW }} /> Preview</span>
+        : <span class="map-coordinate map-readout">{cursor ? coordinateLine(cursor) : `${Number(zoom.toFixed(1))}×`}</span>}
     </div>
     <span id="map-keys" class="sr-only">Arrow keys rotate. Plus and minus zoom. Enter probes the center.</span>
   </div>;

@@ -36,7 +36,7 @@ export function domainMeasure(watch: Watch) {
   const share = watch.audit.domain_share;
   if (!share) return null;
   const quantifier = share.value > 0 ? percent(share.value) : 'None';
-  return { text: `${quantifier} of ${share.of}`, source: share.source };
+  return { quantifier, text: `${quantifier} of ${share.of}`, source: share.source };
 }
 
 export function spatialResolution(watch: Watch) {

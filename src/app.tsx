@@ -1,4 +1,3 @@
-import { signal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { loadCoasts, loadGrid, type Coasts } from './data/load';
 import type { RegistryData } from './data/types';
@@ -9,7 +8,7 @@ import { Wordmark } from './ui/common';
 import { Globe } from './ui/Globe';
 import { LayerPanel } from './ui/LayerPanel';
 import { ProbeDrawer } from './ui/ProbeDrawer';
-import { matchesSearch, Registry } from './ui/Registry';
+import { Registry } from './ui/Registry';
 import { About, Candidates, Footer, Method, ScanLine, Unclaimed } from './ui/Sections';
 import { TimeBar } from './ui/TimeBar';
 
@@ -19,7 +18,6 @@ const nav = [
 
 export function App({ registry }: { registry: RegistryData }) {
   const state = useMemo(() => createState(registry), [registry]);
-  const search = useMemo(() => signal(''), []);
   const [active, setActive] = useState('map');
   const [grid, setGrid] = useState<Grid | null>(null);
   const [coasts, setCoasts] = useState<Coasts | null>(null);
@@ -29,7 +27,6 @@ export function App({ registry }: { registry: RegistryData }) {
 
   useEffect(() => {
     const hashChange = () => {
-      if (location.hash.startsWith('#/watch/')) search.value = '';
       requestAnimationFrame(state.restore);
     };
     window.addEventListener('hashchange', hashChange);
@@ -45,7 +42,7 @@ export function App({ registry }: { registry: RegistryData }) {
       window.removeEventListener('hashchange', hashChange);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [search, state]);
+  }, [state]);
 
   useEffect(() => {
     let current = true;
@@ -86,15 +83,12 @@ export function App({ registry }: { registry: RegistryData }) {
       <div class="nav-scan">{registry.fixture ? <span class="scan-line">Fixture data</span> : <ScanLine scan={registry.scan} />}</div>
       <form class="nav-search search-field" role="search" onSubmit={(event) => {
         event.preventDefault();
-        const watch = state.watches.filter((item) => matchesSearch(item, search.value))
-          .sort((a, b) => a.name.localeCompare(b.name))[0];
-        if (watch) state.goToCard(watch.id);
-        else document.getElementById('registry')?.scrollIntoView();
+        state.submitSearch();
       }}>
         <span class="search-icon" aria-hidden="true" />
-        <input aria-label="Search Watches" type="search" value={search.value}
+        <input aria-label="Search Watches" type="search" value={state.search.value}
           placeholder={`Search ${state.watches.length} Watches`}
-          onInput={(event) => { state.requestedCard.value = null; search.value = event.currentTarget.value; }} />
+          onInput={(event) => { state.search.value = event.currentTarget.value; }} />
       </form>
     </header>
     <main>
@@ -120,7 +114,7 @@ export function App({ registry }: { registry: RegistryData }) {
         <ProbeDrawer state={state} grid={grid} />
         <LayerPanel state={state} />
       </section>
-      <Registry watches={registry.watches} state={state} search={search} coverage={Boolean(registry.coverage)} />
+      <Registry watches={registry.watches} state={state} coverage={Boolean(registry.coverage)} />
       <Candidates candidates={registry.candidates} watches={registry.watches} />
       <Charts watches={state.watches} labelFor={state.labelFor} />
       <Method registry={registry} watches={state.watches} />

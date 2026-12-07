@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 const map = (page: Page) => page.getByRole('region', { name: 'Coverage map.', exact: false });
 const probe = (page: Page) => page.locator('#map-probe');
 
-async function ready(page: Page) {
-  await page.goto('/');
+async function ready(page: Page, path = '/') {
+  await page.goto(path);
   await expect(map(page)).toHaveAttribute('data-renderer', 'webgl2');
   await page.waitForLoadState('networkidle');
 }
@@ -29,12 +29,15 @@ test('probes the WebGL globe, changes layers and year, and opens a registry card
   await expect(probe(page).getByRole('heading', { name: 'Watching here', exact: true })).toBeVisible();
   await expect(probe(page).locator('details[data-group] summary')).toHaveText([/Not watching here/, /Coverage unknown/, /Not active in \d+/]);
   await expect(probe(page).locator('.probe-count')).toBeVisible();
+  const hits = probe(page).locator('.probe-group[aria-labelledby="probe-watching"] li');
+  const approximate = await hits.getByText(/^approx\./).count();
+  await expect(probe(page).locator('.probe-provenance')).toHaveText(`${await hits.count() - approximate} data-derived · ${approximate} approximate`);
   const count = await probe(page).locator('.probe-count').innerText();
   const toggle = page.locator('#map-layers input[aria-label$=" layer"]').first();
   await expect(toggle).toBeChecked();
   await toggle.uncheck();
   await expect(toggle).not.toBeChecked();
-  await expect(probe(page).locator('.probe-count')).toHaveText(count);
+  await expect(probe(page).locator('.probe-count')).toHaveText(count, { useInnerText: true });
 
   const year = page.getByRole('slider', { name: 'Watch operating year' });
   const latest = await year.inputValue();
@@ -100,36 +103,90 @@ test('uses a named single-layer legend for solo, the card action and its shareab
   await expect(page).toHaveURL(/#\/map\?.*s=/);
 });
 
-test('shows positive Unwatched land and ocean shares', async ({ page }) => {
+test('shows positive Unwatched land and ocean shares for both selectable masks', async ({ page }) => {
   await ready(page);
   await page.getByRole('button', { name: /^Show only (Atmosphere|Sky)$/ }).click();
   await expect(page.locator('.single-legend')).toContainText('100% of Earth');
   await expect(page.getByRole('checkbox', { name: /^Include blanket Watches/ })).not.toBeChecked();
   await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
   const legend = page.locator('.unwatched-legend');
-  await expect(legend.locator('dt')).toHaveText(['All footprints', 'Data-derived only']);
-  await expect(legend).toContainText(/Land (?:<0.01|[1-9]\d*(?:\.\d+)?|0\.\d*[1-9]\d*)%/);
-  await expect(legend).toContainText(/Ocean (?:<0.01|[1-9]\d*(?:\.\d+)?|0\.\d*[1-9]\d*)%/);
-  if (await page.getByText('Fixture data', { exact: true }).count()) {
-    await expect(legend).toContainText('Both omit whole-realm proxies and blanket Watches');
+  for (const name of ['All footprints', 'Data-derived only']) {
+    await legend.getByRole('radio', { name }).check();
+    await expect(legend.locator('dd')).toHaveCount(1);
+    await expect(legend).toContainText(/Land (?:<0.01|[1-9]\d*(?:\.\d+)?|0\.\d*[1-9]\d*)%/);
+    await expect(legend).toContainText(/Ocean (?:<0.01|[1-9]\d*(?:\.\d+)?|0\.\d*[1-9]\d*)%/);
   }
 });
 
-test('uses both published Unwatched figures for their year', async ({ page }) => {
+test('switches the Unwatched mask and its published share together', async ({ page }) => {
   await page.route('**/data/registry.json', async (route) => {
     const response = await route.fetch();
     const registry = await response.json();
-    registry.coverage = { year: new Date().getUTCFullYear(), unwatched: {
+    registry.coverage = { year: 2026, unwatched: {
       all: { earth: 0.21, land: 0.2, ocean: 0.22 }, data_only: { earth: 0.41, land: 0.4, ocean: 0.42 },
     } };
     await route.fulfill({ response, json: registry });
   });
-  await ready(page);
-  await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
+  // This cell is covered by a proxy and lies outside the operating data-derived footprints.
+  await ready(page, '/#/map?lon=25.125&lat=48.125&z=8&y=2026&m=unwatched');
+  const center = (await map(page).boundingBox())!;
+  const clip = { x: Math.floor(center.x + center.width / 2) - 1, y: Math.floor(center.y + center.height / 2) - 1, width: 3, height: 3 };
+  const centerCell = () => page.screenshot({ clip, scale: 'css' });
   const shares = page.locator('.unwatched-legend dd');
-  await expect(shares).toHaveText(['Earth 21% · Land 20% · Ocean 22%', 'Earth 41% · Land 40% · Ocean 42%']);
+  await expect(shares).toHaveText('Earth 21% · Land 20% · Ocean 22%');
+  const allCell = await centerCell();
+  await page.getByRole('radio', { name: 'Data-derived only' }).check();
+  await expect(shares).toHaveText('Earth 41% · Land 40% · Ocean 42%');
+  await expect.poll(async () => (await centerCell()).equals(allCell)).toBe(false);
+  await expect(page).toHaveURL(/m=unwatched-data/);
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Data-derived only' })).toBeChecked();
+  await expect(shares).toHaveText('Earth 41% · Land 40% · Ocean 42%');
+  await page.getByRole('radio', { name: 'All footprints' }).check();
+  await expect(shares).toHaveText('Earth 21% · Land 20% · Ocean 22%');
+  await expect.poll(async () => (await centerCell()).equals(allCell)).toBe(true);
   await page.getByRole('checkbox', { name: /^Include blanket Watches/ }).check();
-  await expect(shares.first()).toHaveText('Earth 0% · Land 0% · Ocean 0%');
+  await expect(shares).toHaveText('Earth 0% · Land 0% · Ocean 0%');
+});
+
+test('counts only Nature at the 2026 handoff and agrees with the growth table', async ({ page }) => {
+  await ready(page, '/#/map?lon=14&lat=50&y=2026&p=14,50');
+  const hits = probe(page).locator('.probe-group[aria-labelledby="probe-watching"]');
+  await expect(hits.locator('a[href="#/watch/nature"]')).toBeVisible();
+  await expect(hits.locator('a[href="#/watch/forest"]')).toHaveCount(0);
+  const inactive = probe(page).locator('[data-group="inactive"]');
+  await expect(inactive.locator('a[href="#/watch/forest"]')).toBeAttached();
+  await expect(inactive.locator('li', { has: page.locator('a[href="#/watch/greenhouse-gas"]') })).toContainText('Planned');
+  await expect(page.locator('.watch-count')).toContainText('operating in 2026');
+  await expect(page.locator('.watch-count')).toContainText(/\d+ mapped/);
+  const count = (await page.locator('.watch-count strong').innerText()).split(' ')[0];
+  const growth = page.locator('.growth-chart');
+  await growth.getByText('View data table', { exact: true }).click();
+  await expect(growth.locator('tr', { has: page.getByRole('rowheader', { name: '2026', exact: true }) }).locator('td').first()).toHaveText(count);
+  await expect(page.locator('.tick-track [title^="2025"]').first()).toHaveAttribute('title', /Nature preview/);
+});
+
+test('header search preserves applicable filters and clears filters hiding the result', async ({ page }) => {
+  await ready(page);
+  const search = page.getByRole('searchbox', { name: 'Search Watches', exact: true });
+  const realm = page.getByRole('combobox', { name: 'Realm' });
+  const results = page.locator('#registry .results');
+  const cards = page.locator('#registry .registry-grid:not(.registry-meta) .watch-card');
+  await realm.selectOption('land');
+  await search.fill('Watch');
+  await search.press('Enter');
+  await expect(realm).toHaveValue('land');
+  await expect(cards.first()).toBeFocused();
+  await expect(results).toHaveText(`${await cards.count()} Watches`);
+
+  await realm.selectOption('ice');
+  await search.fill('dam');
+  await expect(results).toHaveText('0 Watches');
+  await search.press('Enter');
+  await expect(realm).toHaveValue('');
+  await expect(page.locator('#watch-dam')).toBeFocused();
+  await expect(cards).toHaveCount(1);
+  await expect(results).toHaveText('1 Watch');
 });
 
 test('maps an undated Watch only in a current reference view', async ({ page }) => {
@@ -229,8 +286,11 @@ test.describe('phone', () => {
 
   test('opens the phone probe tab and exposes the sighting link', async ({ page }) => {
     await ready(page);
+    const hint = page.getByText('Tap the globe to probe a location', { exact: true });
+    await expect(hint).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('tab', { name: 'Layers' })).toHaveAttribute('aria-selected', 'true');
     await map(page).tap();
+    await expect(hint).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'Probe' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('button', { name: 'Collapse map panels' })).toHaveAttribute('aria-expanded', 'true');
     await expect(probe(page).getByRole('heading', { name: 'Vietnam', exact: true })).toBeInViewport({ ratio: 1 });
@@ -283,13 +343,13 @@ test('reads Watches over time by hover and keyboard, then extrapolates to one Wa
   await svg.scrollIntoViewIfNeeded();
   const box = (await svg.boundingBox())!;
   await svg.hover({ position: { x: box.width * 0.75, y: box.height / 2 } });
-  await expect(chart.locator('.growth-tooltip strong')).toHaveText(/^\d{4}: \d+ Watch(es)? active$/);
+  await expect(chart.locator('.growth-tooltip strong')).toHaveText(/^\d{4}: \d+ Watch(es)? operating$/);
   await page.mouse.move(0, 0);
   await plot.focus();
   await page.keyboard.press('End');
-  await expect(chart.locator('.growth-tooltip strong')).toHaveText(/^2026: \d+ Watches active$/);
+  await expect(chart.locator('.growth-tooltip strong')).toHaveText(new RegExp(`^${new Date().getUTCFullYear()}: \\d+ Watches operating$`));
   await page.keyboard.press('Home');
-  await expect(chart.locator('.growth-tooltip strong')).toHaveText(/^\d{4}: 1 Watch active$/);
+  await expect(chart.locator('.growth-tooltip strong')).toHaveText(/^\d{4}: 1 Watch operating$/);
 
   await chart.getByRole('button', { name: 'Extrapolate' }).click();
   await expect(chart.getByRole('button', { name: 'Reset' })).toHaveAttribute('aria-pressed', 'true');

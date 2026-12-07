@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
-import { clamp, pauseYear } from '../globe/grid';
+import { clamp, pauseYear, watchBit } from '../globe/grid';
 import { CURRENT_YEAR, type State } from '../state';
 
 const TAP_SLOP = 8;
@@ -10,7 +10,9 @@ export function TimeBar({ state }: { state: State }) {
   const [play, setPlay] = useState(false);
   const gesture = useRef<{ id: number; x: number; y: number; intent?: 'horizontal' | 'vertical' }>();
   const year = state.view.value.year;
-  const count = state.alive.value.length;
+  const operating = state.alive.value;
+  const count = operating.length;
+  const mapped = operating.filter((watch) => watchBit(watch)).length;
   const events = useMemo(() => {
     const timeline = new Map<number, { names: string[]; milestones: string[] }>();
     const add = (year: number, description: string, milestone = false) => {
@@ -21,10 +23,8 @@ export function TimeBar({ state }: { state: State }) {
     };
     for (const watch of state.watches) {
       const name = state.labelFor(watch);
-      if (watch.launched != null) {
-        const preview = watch.observed_from != null && watch.observed_from > watch.launched;
-        if (preview || !watch.predecessor) add(watch.launched, `${name} ${preview ? 'preview' : 'launches'}`, preview);
-      }
+      if (watch.preview_on) add(Number(watch.preview_on.slice(0, 4)), `${name} preview`, true);
+      if (watch.launched != null && !watch.predecessor) add(watch.launched, `${name} launches`);
       const pause = pauseYear(watch);
       if (pause != null) add(pause, `${watch.noun} pauses`, true);
       if (watch.ended == null) continue;
@@ -117,7 +117,9 @@ export function TimeBar({ state }: { state: State }) {
       <p class="time-note" id="time-footprints">Footprints use fixed snapshots.</p>
     </div>
     <p class="watch-count" aria-live={play ? 'off' : 'polite'}>
-      <strong>{count} {count === 1 ? 'Watch' : 'Watches'}</strong><span>under observation in {year}</span>
+      <strong>{count} {count === 1 ? 'Watch' : 'Watches'}</strong>
+      <span>operating in {year}</span>
+      <span>{mapped} mapped</span>
     </p>
   </section>;
 }

@@ -85,7 +85,7 @@ export function WatchesOverTime({ watches, earliest, labelFor }: Props) {
   const readout = (year: number) => {
     const row = series.find((item) => item.year === year);
     const lines: string[] = [];
-    if (row) lines.push(`${year}: ${plural(row.count)} active`);
+    if (row) lines.push(`${year}: ${plural(row.count)} operating`);
     else if (fit) lines.push(`${year}: ${formatCount(fit.at(year))} Watches projected`);
     if (row?.launched.length) {
       const names = row.launched.map(labelFor);
@@ -123,7 +123,7 @@ export function WatchesOverTime({ watches, earliest, labelFor }: Props) {
     <figcaption>
       <div>
         <h3>Watches over time</h3>
-        <p>Strict entries active in each year. Hover, tap or use the arrow keys to read a year.</p>
+        <p>Watches operating in each year. Hover, tap or use the arrow keys to read a year.</p>
       </div>
       <button type="button" class="extrapolate" aria-pressed={target === 1} disabled={!fit}
         onClick={() => run(target === 1 ? 0 : 1)}>{target === 1 ? 'Reset' : 'Extrapolate'}</button>
@@ -169,7 +169,7 @@ export function WatchesOverTime({ watches, earliest, labelFor }: Props) {
       <span class="sr-only" aria-live="polite">{spoken}</span>
     </div>
     <ul class="growth-legend">
-      <li><i class="key-step" />Active Watches</li>
+      <li><i class="key-step" />Operating Watches</li>
       {fit && progress > 0 && <li><i class="key-fit" />Exponential fit</li>}
     </ul>
     {fit && <p class="chart-note growth-result" aria-live="polite">{done ? <>
@@ -177,7 +177,7 @@ export function WatchesOverTime({ watches, earliest, labelFor }: Props) {
       reaches {HUMANS.label} Watches in {crossingYear}. {HUMANS.note} <Out href={HUMANS.source}>Source ↗</Out>
     </> : ''}</p>}
     <details><summary>View data table</summary><div class="table-scroll"><table>
-      <thead><tr><th scope="col">Year</th><th scope="col">Active Watches</th><th scope="col">Launched</th></tr></thead>
+      <thead><tr><th scope="col">Year</th><th scope="col">Operating Watches</th><th scope="col">Launched</th></tr></thead>
       <tbody>{series.map(({ year, count, launched }) => <tr key={year}>
         <th scope="row">{year}</th><td>{count}</td><td>{launched.map(labelFor).join(', ') || '—'}</td>
       </tr>)}</tbody>

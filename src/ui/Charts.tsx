@@ -2,12 +2,12 @@ import { scalePoint } from 'd3-scale';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { domainMeasure, globalMeasure, planetMeasure } from '../data/gauge';
-import { cadenceLabel, cadenceNames, cadences, sensorNames, serviceLabel, type Watch } from '../data/types';
+import { cadenceLabel, cadenceNames, cadences, runsWatch, sensorNames, serviceLabel, type Cadence, type UpdateSeries, type Watch } from '../data/types';
 import { Out, SectionHeading } from './common';
 
 const LEFT = 174;
 const ROW = 26;
-type Row = (string | number)[];
+type Row = ComponentChildren[];
 type WatchChartProps = { watches: Watch[]; labelFor: (watch: Watch) => string };
 
 function Chart({ title, subtitle, wide, headers, rows, children }: {
@@ -86,14 +86,20 @@ function SensorDiet({ watches, labelFor }: WatchChartProps) {
 }
 
 function HowWatchful({ watches, labelFor }: WatchChartProps) {
-  const order = watches.filter((watch) => watch.cadence != null).sort((a, b) => {
-    return cadences.indexOf(a.cadence!) - cadences.indexOf(b.cadence!) || labelFor(a).localeCompare(labelFor(b));
+  const entries = watches.flatMap<{ watch: Watch; label: string; cadence: Cadence | null; series?: UpdateSeries }>((watch) => {
+    const label = labelFor(watch);
+    return watch.series?.length
+      ? watch.series.map((series) => ({ watch, label: `${label} · ${series.label}`, cadence: series.cadence, series }))
+      : [{ watch, label, cadence: watch.cadence }];
   });
-  const omitted = watches.filter((watch) => watch.cadence == null);
+  const order = entries.filter((entry) => entry.cadence !== null).sort((a, b) =>
+    cadences.indexOf(a.cadence!) - cadences.indexOf(b.cadence!) || a.label.localeCompare(b.label));
+  const omitted = entries.filter((entry) => entry.cadence === null);
   return <Chart title="How watchful" subtitle="Stated update cadence."
     headers={['Watch', 'Cadence', 'Service', 'Latest data']}
-    rows={[...order, ...omitted].map((watch) =>
-      [labelFor(watch), cadenceLabel(watch), serviceLabel(watch) ?? '—', watch.audit.latest_data ?? 'Unverified'])}>
+    rows={[...order, ...omitted].map(({ watch, label, cadence, series }) =>
+      [label, cadenceLabel(watch, cadence), serviceLabel(watch) ?? '—',
+        series ? <Out href={series.source}>{series.latest_data}</Out> : watch.audit.latest_data ?? 'Unverified'])}>
     <Plot label="How watchful" minWidth={650} height={order.length * ROW + 47}>{(width) => {
       const x = scalePoint(cadences, [LEFT + 44, width - 32]);
       return <>
@@ -101,24 +107,27 @@ function HowWatchful({ watches, labelFor }: WatchChartProps) {
           <text x={x(cadence)} y={16} text-anchor="middle">{cadenceNames[cadence]}</text>
           <line class="axis-line" x1={x(cadence)} x2={x(cadence)} y1={26} y2={order.length * ROW + 25} />
         </g>)}
-        {order.map((watch, row) => <g key={watch.id}>
-          <text x={LEFT - 11} y={40 + row * ROW} text-anchor="end">{labelFor(watch)}</text>
-          <circle class={`chart-dot ${watch.service?.state ?? 'operating'}`} cx={x(watch.cadence!)} cy={36 + row * ROW} r={5}>
-            <title>{[labelFor(watch), cadenceLabel(watch), serviceLabel(watch)].filter(Boolean).join(' · ')}</title>
+        {order.map(({ watch, label, cadence }, row) => <g key={watch.id + label}>
+          <text x={LEFT - 11} y={40 + row * ROW} text-anchor="end">{label}</text>
+          <circle class={`chart-dot ${watch.service?.state ?? 'operating'}`} cx={x(cadence!)} cy={36 + row * ROW} r={5}>
+            <title>{[label, cadenceLabel(watch, cadence), serviceLabel(watch)].filter(Boolean).join(' · ')}</title>
           </circle>
         </g>)}
       </>;
     }}</Plot>
-    {order.some(serviceLabel) && <p class="chart-note">Hollow dots show cadence before a pause. Dashed rings show planned cadence.</p>}
-    {omitted.length > 0 && <p class="chart-note">The plot leaves out {omitted.map(labelFor).join(', ')}.
+    {order.some(({ watch }) => serviceLabel(watch)) && <p class="chart-note">Hollow dots show cadence before a pause. Dashed rings show planned cadence.</p>}
+    {omitted.length > 0 && <p class="chart-note">The plot leaves out {omitted.map(({ label }) => label).join(', ')}.
       Their update cadence is unverified. The data table includes every Watch.</p>}
   </Chart>;
 }
 
 function WhoWatches({ watches }: { watches: Watch[] }) {
   const counts = new Map<string, number>();
+  let independent = 0;
   for (const watch of watches) {
-    for (const operator of new Set(watch.operators.filter(({ role }) => role !== 'funder').map(({ name }) => name))) {
+    const operators = watch.operators.filter(runsWatch);
+    if (operators.some((operator) => operator.independent)) independent++;
+    for (const operator of new Set(operators.filter((operator) => !operator.independent).map(({ name }) => name))) {
       counts.set(operator, (counts.get(operator) ?? 0) + 1);
     }
   }
@@ -132,6 +141,7 @@ function WhoWatches({ watches }: { watches: Watch[] }) {
         <div class="chart-area-value"><meter min="0" max={max} value={count} aria-label={`Watches run by ${name}`} /><span>{count}</span></div>
       </li>)}
     </ul>
+    {independent > 0 && <p class="chart-note">The ranking omits independent developers credited on {independent} {independent === 1 ? 'Watch' : 'Watches'}.</p>}
   </Chart>;
 }
 

@@ -128,6 +128,7 @@ def ct_control(domain):
 def from_ct(today):
     domains = set()
     errors = []
+    incomplete = set()
     for tld in TLDS:
         started = time.monotonic()
         try:
@@ -137,9 +138,11 @@ def from_ct(today):
         except subprocess.TimeoutExpired:
             result = "query reached the 55-second limit"
             errors.append(f".{tld}: {result}")
+            incomplete.add(tld)
         except (OSError, ValueError) as error:
             result = str(error)
             errors.append(f".{tld}: {result}")
+            incomplete.add(tld)
         print(f"CT .{tld}: {result} ({time.monotonic() - started:.2f}s)", flush=True)
     if "org" in TLDS and any(domain.endswith(".org") for domain in domains):
         for domain in sorted(CT_CONTROLS - domains):
@@ -153,7 +156,8 @@ def from_ct(today):
     missing = CT_CONTROLS - domains
     if missing:
         errors.append("Missing certificate controls: " + ", ".join(sorted(missing)))
-    return domains, " | ".join(errors) or None
+        incomplete.add("org")
+    return domains, ["." + tld for tld in TLDS if tld in incomplete], " | ".join(errors) or None
 
 
 def from_dns(names):
@@ -242,6 +246,7 @@ def main(argv=None):
     modes.add_argument("--dry-run", action="store_true", help="Print sightings without writing issues or scan state")
     modes.add_argument("--ct-only", action="store_true", help="Measure certificate discovery without writing state")
     modes.add_argument("--record-timeout", action="store_true", help="Write failed status after the workflow time limit")
+    parser.add_argument("--ct-progress", type=Path, help="Temporary file for certificate results if the scan times out")
     args = parser.parse_args(argv)
     now = datetime.now(timezone.utc)
     seen_path = STATE / "seen.json"
@@ -256,6 +261,9 @@ def main(argv=None):
         previous = {}
         status_error = f"Could not read status.json: {error}"
     if args.record_timeout:
+        ct_progress = {"ct_incomplete": ["." + tld for tld in TLDS]}
+        if args.ct_progress:
+            ct_progress = read_json(args.ct_progress, ct_progress)
         write_json(status_path, {
             "last_run": now.isoformat(timespec="seconds"),
             "last_success": previous.get("last_success"),
@@ -264,6 +272,7 @@ def main(argv=None):
             "new_count": 0,
             "open_sightings": previous.get("open_sightings", 0),
             "error": "The scan exceeded the workflow's 21-minute command limit.",
+            **ct_progress,
         })
         return
     seen = None
@@ -272,6 +281,7 @@ def main(argv=None):
     ok = False
     dns_errors = dns_names = 0
     ct_domains = set()
+    ct_incomplete = ["." + tld for tld in TLDS]
     method = "crtsh-postgres"
     ct_error = error_message = None
     try:
@@ -283,7 +293,11 @@ def main(argv=None):
         seen = current_seen
         names = fixed_names()
         ct_started = time.monotonic()
-        ct_domains, ct_error = from_ct(now.date())
+        ct_domains, ct_incomplete, ct_error = from_ct(now.date())
+        if args.ct_progress:
+            write_json(args.ct_progress, {
+                "ct_domains": len(ct_domains), "ct_incomplete": ct_incomplete, "ct_error": ct_error,
+            })
         print(f"CT: {len(ct_domains)} domains in {time.monotonic() - ct_started:.2f} seconds"
               f"{f' ({ct_error})' if ct_error else ''}", flush=True)
         if args.ct_only:
@@ -347,6 +361,7 @@ def main(argv=None):
             "dns_names": dns_names,
             "dns_errors": dns_errors,
             "ct_domains": len(ct_domains),
+            "ct_incomplete": ct_incomplete,
             "ct_error": ct_error,
             "error": error_message,
         })

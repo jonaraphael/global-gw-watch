@@ -1,49 +1,25 @@
-import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { dataAsset } from '../data/load';
 import { domainMeasure, globalMeasure, planetMeasure, spatialResolution } from '../data/gauge';
-import { cadenceLabel, cadences, sensorNames, serviceLabel, statusNames, watchURL, type Operator, type Watch } from '../data/types';
+import { cadenceLabel, runsWatch, sensorNames, serviceLabel, statusNames, watchURL, type Operator, type Watch } from '../data/types';
 import { watchBit } from '../globe/grid';
-import type { State } from '../state';
+import { registrySorts, type State } from '../state';
 import { CopyLink, Out, SectionHeading, Wordmark } from './common';
 import { WatchesOverTime } from './Growth';
-
-export function matchesSearch(watch: Watch, term: string) {
-  const text = [watch.name, watch.noun, ...watch.operators.flatMap(({ name, short }) => [name, short])].join(' ').toLowerCase();
-  return term.trim().toLowerCase().split(/\s+/).every((word) => text.includes(word));
-}
 
 const realms = [
   ['ocean', 'Ocean'], ['coast', 'Coast'], ['land', 'Land'], ['freshwater', 'Freshwater'],
   ['air', 'Air'], ['ice', 'Ice'], ['none', 'No map'],
 ] as [string, string][];
 
-const sortOptions = {
-  name: (a: Watch, b: Watch) => a.name.localeCompare(b.name),
-  launch: (a: Watch, b: Watch) => (a.launched ?? Infinity) - (b.launched ?? Infinity),
-  share: (a: Watch, b: Watch) => (b.audit.planet_share?.value ?? -1) - (a.audit.planet_share?.value ?? -1),
-  cadence: (a: Watch, b: Watch) => (a.cadence ? cadences.indexOf(a.cadence) : 99) - (b.cadence ? cadences.indexOf(b.cadence) : 99),
-};
-
-interface Props { watches: Watch[]; state: State; search: Signal<string>; coverage: boolean }
-export function Registry({ watches, state, search, coverage }: Props) {
-  const [realm, setRealm] = useState('');
-  const [status, setStatus] = useState('');
-  const [form, setForm] = useState('');
-  const [sensor, setSensor] = useState('');
-  const [sort, setSort] = useState<keyof typeof sortOptions>('name');
-  const shown = state.watches.filter((watch) => (
-    matchesSearch(watch, search.value) && (!realm || (realm === 'none' ? !watchBit(watch) : watch.realm === realm)) &&
-    (!status || watch.status === status) && (!form || watch.form === form) &&
-    (!sensor || watch.sensors.some((value) => value === sensor))
-  )).sort(sortOptions[sort]);
-  const meta = watches.find((watch) => watch.meta);
-  const requested = watches.find((watch) => watch.id === state.requestedCard.value);
-  const showMeta = meta && (meta === requested || (matchesSearch(meta, search.value) && !realm && !status && !form && !sensor));
-  const forcedCard = requested && !requested.meta && !shown.includes(requested) ? requested : null;
-  const filter = (set: (value: string) => void) => (value: string) => {
-    state.requestedCard.value = null;
-    set(value);
+interface Props { watches: Watch[]; state: State; coverage: boolean }
+export function Registry({ watches, state, coverage }: Props) {
+  const { search, filters, sort, registryResults } = state;
+  const { realm, status, form, sensor } = filters.value;
+  const shown = registryResults.value.filter((watch) => !watch.meta);
+  const meta = registryResults.value.find((watch) => watch.meta);
+  const filter = (key: keyof typeof filters.value) => (value: string) => {
+    filters.value = { ...filters.peek(), [key]: value };
   };
 
   return <section id="registry" class="content-section">
@@ -52,21 +28,21 @@ export function Registry({ watches, state, search, coverage }: Props) {
     <div class="registry-controls">
       <label class="search-field"><span class="sr-only">Search the registry</span>
         <input type="search" value={search.value} placeholder="Search name or operator"
-          onInput={(event) => { state.requestedCard.value = null; search.value = event.currentTarget.value; }} /></label>
-      <Filter label="Realm" value={realm} set={filter(setRealm)} options={realms} />
-      <Filter label="Status" value={status} set={filter(setStatus)} options={Object.entries(statusNames)} />
-      <Filter label="Form" value={form} set={filter(setForm)} options={[...new Set(state.watches.map((watch) => watch.form))].sort().map((value) => [value, value])} />
-      <Filter label="Sensor" value={sensor} set={filter(setSensor)} options={Object.entries(sensorNames)} />
-      <label>Sort<select value={sort} onChange={(event) => setSort(event.currentTarget.value as keyof typeof sortOptions)}>
+          onInput={(event) => { search.value = event.currentTarget.value; }} /></label>
+      <Filter label="Realm" value={realm} set={filter('realm')} options={realms} />
+      <Filter label="Status" value={status} set={filter('status')} options={Object.entries(statusNames)} />
+      <Filter label="Form" value={form} set={filter('form')} options={[...new Set(state.watches.map((watch) => watch.form))].sort().map((value) => [value, value])} />
+      <Filter label="Sensor" value={sensor} set={filter('sensor')} options={Object.entries(sensorNames)} />
+      <label>Sort<select value={sort.value} onChange={(event) => { sort.value = event.currentTarget.value as keyof typeof registrySorts; }}>
         <option value="name">Name</option><option value="launch">Launch year</option>
         <option value="share">Planet share</option><option value="cadence">Cadence</option>
       </select></label>
     </div>
     <p class="results" aria-live="polite">{shown.length} {shown.length === 1 ? 'Watch' : 'Watches'}</p>
     <div class="registry-grid">
-      {(forcedCard ? [forcedCard, ...shown] : shown).map((watch) => <Card key={watch.id} watch={watch} state={state} all={watches} coverage={coverage} />)}
-      {showMeta && <Card watch={meta} state={state} all={watches} coverage={false} />}
+      {shown.map((watch) => <Card key={watch.id} watch={watch} state={state} all={watches} coverage={coverage} />)}
     </div>
+    {meta && <div class="registry-grid registry-meta"><Card watch={meta} state={state} all={watches} coverage={false} /></div>}
   </section>;
 }
 
@@ -80,8 +56,9 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
   const { audit } = watch;
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const mapped = Boolean(watchBit(watch));
-  const operators = watch.operators.filter(({ role }) => role !== 'funder');
+  const operators = watch.operators.filter(runsWatch);
   const funders = watch.operators.filter(({ role }) => role === 'funder');
+  const founders = watch.operators.filter(({ role }) => role === 'founder');
   const service = serviceLabel(watch);
   const global = globalMeasure(watch);
   const area = planetMeasure(watch);
@@ -108,6 +85,7 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
       <div class="range-image no-range">{mapped ? 'Range unavailable' : watch.footprint.fidelity === 'planned' ? 'Planned footprint' : 'No map'}</div>}
     <dl class="watch-fields">
       <div><dt>Run by</dt><dd>{operators.length ? <OperatorLinks operators={operators} /> : 'Unverified'}</dd></div>
+      {founders.length > 0 && <div><dt>Founded by</dt><dd><OperatorLinks operators={founders} /></dd></div>}
       {funders.length > 0 && <div><dt>Funded by</dt><dd><OperatorLinks operators={funders} /></dd></div>}
       <div><dt>Since</dt><dd>{watch.launched ?? 'Unverified'}{watch.ended && `–${watch.ended}`}</dd></div>
       {service && <div><dt>Service</dt><dd>
@@ -117,7 +95,9 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
       <div><dt>Form</dt><dd>{watch.form}</dd></div>
       <div><dt>Sensors</dt><dd>{watch.sensors.map((name) => sensorNames[name]).join(', ') || 'Unverified'}</dd></div>
       <div><dt>Resolution</dt><dd>{spatialResolution(watch)}</dd></div>
-      <div><dt>Updates</dt><dd>{cadenceLabel(watch)}</dd></div>
+      <div><dt>Updates</dt><dd>{watch.series?.length ? watch.series.map((series) =>
+        <Out key={series.label} class="update-series" href={series.source}>{series.label} · {cadenceLabel(watch, series.cadence)}</Out>
+      ) : cadenceLabel(watch)}</dd></div>
       {watch.footprint.vintage && <div><dt>Footprint</dt><dd>
         {watch.footprint.source ? <Out href={watch.footprint.source}>{watch.footprint.vintage}</Out> : watch.footprint.vintage}
         {watch.footprint.fidelity === 'proxy' && ' (approx.)'}
@@ -127,25 +107,31 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
     {watch.tagline && <blockquote>“{watch.tagline.text}” <Out href={watch.tagline.source}>Source ↗</Out></blockquote>}
     <div class="name-audit">
       <h4>Name audit</h4>
+      <p class="audit-lead">
+        <strong>{global.kind === 'none' ? global.text : <Out href={global.source}>{global.text}</Out>}</strong>
+        {global.kind === 'area' && <small>of Earth’s surface</small>}
+      </p>
       <div class="audit-gauges">
         <div>
           <span>Global</span>
-          <strong>{global.kind === 'none' ? global.text : <Out href={global.source}>{global.text}</Out>}</strong>
           {area && <>
-            <small>{global.kind === 'sites' && <><Out href={area.source}>{area.text}</Out> </>}of Earth’s surface</small>
-            {audit.planet_share?.basis && <small class="audit-basis">{audit.planet_share.basis}</small>}
+            {global.kind === 'sites' && <small><Out href={area.source}>{area.text}</Out> of Earth’s surface</small>}
             <meter min="0" max="1" value={area.value} aria-label="Planet share" />
           </>}
-          {domain && <small><Out href={domain.source}>{domain.text}</Out></small>}
-          {domain && audit.domain_share?.basis && <small class="audit-basis">{audit.domain_share.basis}</small>}
+          {domain && <small><Out href={domain.source}>{domain.quantifier}</Out> of domain</small>}
+          {!area && !domain && <small>{global.kind === 'sites' ? 'Sites counted' : 'Area unverified'}</small>}
         </div>
         <div><span>*</span><strong>{watch.noun}</strong>
           <small>{watch.sensors.map((sensor) => sensorNames[sensor]).join(' · ') || 'Unverified'}</small>
           <small>{spatialResolution(watch)}</small></div>
-        <div><span>Watch</span><strong>{cadenceLabel(watch)}</strong>
-          <small>Latest data <span>{audit.latest_data ?? 'Unverified'}</span></small>
+        <div><span>Watch</span>{watch.series?.length ? watch.series.map((series) =>
+          <small key={series.label}><Out href={series.source}>{series.label} · {series.latest_data}</Out></small>
+        ) : <><strong>{cadenceLabel(watch)}</strong><small>Latest data {audit.latest_data ?? 'Unverified'}</small></>}
           <small>Checked {audit.checked}</small></div>
       </div>
+      {area && audit.planet_share?.basis && <p class="audit-basis">{audit.planet_share.basis}</p>}
+      {domain && <p class="audit-basis"><Out href={domain.source}>{domain.text}</Out>
+        {audit.domain_share?.basis && <>. {audit.domain_share.basis}</>}</p>}
     </div>
     {(watch.predecessor || watch.successor) && <p class="lineage">
       {watch.predecessor && <Lineage id={watch.predecessor} all={all} prefix="Preceded by" state={state} />}

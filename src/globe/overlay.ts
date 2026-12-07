@@ -1,6 +1,6 @@
 import { geoDistance, geoEquirectangular, geoGraticule, geoOrthographic, geoPath } from 'd3-geo';
 import type { GeoPermissibleObjects, GeoProjection } from 'd3-geo';
-import type { Position, Watch } from '../data/types';
+import { runsWatch, type Position, type Watch } from '../data/types';
 import type { Coasts } from '../data/load';
 import type { View } from '../state';
 import type { Frame } from './renderer';
@@ -31,7 +31,7 @@ export function pinsFor(watches: Watch[]): Pin[] {
   for (const watch of watches) {
     for (const operator of watch.operators) {
       const hq = operator.hq;
-      if (!hq || operator.role === 'funder') continue;
+      if (!hq || !runsWatch(operator)) continue;
       const key = `${hq.city}, ${hq.country}`;
       const pin = pins.get(key) ?? { city: hq.city, point: [hq.lon, hq.lat], watches: [] };
       if (!pin.watches.includes(watch)) pin.watches.push(watch);

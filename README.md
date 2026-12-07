@@ -19,7 +19,7 @@ npm run dev
 | `npm run typecheck` | TypeScript checks |
 | `npm run build` | Validates data and writes the static site to `dist/` |
 | `npm run e2e` | Builds and tests the site in Chromium through Vite preview |
-| `npm run screenshots` | Saves desktop, tablet and phone review screenshots to `.artifacts/round-3/` |
+| `npm run screenshots` | Saves desktop, tablet and phone review screenshots to `.artifacts/round-4/` |
 | `python3 scripts/build-data --check` | Validates the real census without writing |
 | `python3 scripts/build-data` | Writes `public/data/registry.json` |
 
@@ -30,7 +30,7 @@ The Vite build reads the census in `data/` and copies the pipeline assets from `
 1. Confirm the name, environmental subject and public artifact against [SPEC section 4](SPEC.md#4-inclusion-rules).
 2. Add an entry to `data/watches.yaml` using [SPEC section 14](SPEC.md#14-data-files). Give it a stable id. Assign an unused bit from 0 to 31 to a mapped footprint. Use `kind: none` and `bit: null` for an entry without a map.
 3. List the sources for displayed fields in `sources`. Use comma-separated field paths, such as `launched, operators, audit.resolution`, in `supports`. Cite taglines, footprints, shares and site inventories in their own source fields. Use `operators[].short` for searchable acronyms and `audit.site_count` for a published count with a unit and source. Use `data-deficient` for entries with unresolved displayed facts. Optional taglines, domain shares and inapplicable resolution fields may be absent.
-4. Link both sides of a rename. The successor enters the map timeline in the handoff year. Its card can record an earlier public preview. For a launch in the prior calendar year that still falls within 12 months of the build, give its sourced date in `launched_on` as well as its year in `launched`. Load a deep link at two distinct points before adding it.
+4. Link both sides of a rename and use the handoff year for the successor’s launch. Record an earlier public preview in `preview_on`. Give the sourced launch date in `launched_on` when it is available. The validator measures the age of a newly described Watch at its `status_checked` date. Load a deep link at two distinct points before adding it.
 5. Add a confirmed change to `data/changelog.yaml`. Run the validator and tests.
 
 [The pipeline README](pipeline/README.md) gives the commands for rebuilding coverage, the land mask, site points and range thumbnails. Run the pipeline when a mapped footprint changes.

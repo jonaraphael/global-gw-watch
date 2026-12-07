@@ -3,10 +3,43 @@ import { expect, test, type Page } from '@playwright/test';
 
 const output = '.artifacts/round-2';
 
-async function ready(page: Page, path = '/') {
+async function ready(page: Page, path = '/', renderer = 'webgl2') {
   await page.goto(path);
-  await expect(page.getByRole('region', { name: 'Coverage map.', exact: false })).toHaveAttribute('data-renderer', 'webgl2');
+  await expect(page.getByRole('region', { name: 'Coverage map.', exact: false })).toHaveAttribute('data-renderer', renderer);
   await page.waitForLoadState('networkidle');
+}
+
+async function checkMapContrast(page: Page) {
+  const map = page.locator('.map-stage');
+  const samples = await map.locator([
+    '.map-readout', '.map-controls button', '.unwatched-basis span', '.unwatched-vintages summary',
+    '.unwatched-legend strong', '.single-legend strong',
+  ].join(',')).evaluateAll((elements) => {
+    const channels = (color: string) => color.match(/[\d.]+/g)!.map(Number);
+    const luminance = (rgb: number[]) => rgb.slice(0, 3).reduce((value, channel, i) => {
+      const srgb = channel / 255;
+      return value + [0.2126, 0.7152, 0.0722][i] * (srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4);
+    }, 0);
+    return elements.filter((element) => element.getClientRects().length > 0).map((element) => {
+      const style = getComputedStyle(element);
+      const backing = element.closest('.map-readout, .map-controls button')!;
+      const background = channels(getComputedStyle(backing).backgroundColor);
+      const [dark, light] = [luminance(channels(style.color)), luminance(background)].sort((a, b) => a - b);
+      return { label: element.textContent!.trim(), alpha: (background[3] ?? 1) * Number(style.opacity), ratio: (light + 0.05) / (dark + 0.05) };
+    });
+  });
+  for (const { label, alpha, ratio } of samples) {
+    expect(alpha, label).toBe(1);
+    expect(ratio, label).toBeGreaterThanOrEqual(4.5);
+  }
+  const projection = (await map.locator('.map-projection').boundingBox())!;
+  const title = (await map.locator('.map-header .eyebrow').boundingBox())!;
+  const clipped = await map.locator('.map-header .map-readout').evaluateAll((elements) =>
+    elements.filter((element) => element.scrollWidth > element.clientWidth).map((element) => element.textContent));
+  expect(clipped).toEqual([]);
+  expect(title.x + title.width).toBeLessThanOrEqual(projection.x);
+  expect(projection.x + projection.width).toBeLessThanOrEqual((await map.boundingBox())!.width);
+  return Math.min(...samples.map(({ ratio }) => ratio)).toFixed(2);
 }
 
 async function loadThumbnails(page: Page) {
@@ -111,10 +144,10 @@ test('captures the round 2 views', async ({ page, browser, baseURL }) => {
   }
 });
 
-test('captures the round 3 views', async ({ browser, baseURL }) => {
+test('captures the round 4 views', async ({ browser, baseURL }) => {
   test.skip(process.env.GLOBALWATCH_SCREENSHOTS !== '1', 'review screenshot mode');
   test.setTimeout(180_000);
-  const output = '.artifacts/round-3';
+  const output = '.artifacts/round-4';
   await mkdir(output, { recursive: true });
   const views = [
     { name: 'desktop', width: 1440, height: 900 },
@@ -129,6 +162,10 @@ test('captures the round 3 views', async ({ browser, baseURL }) => {
       const capture = (view: string) => page.screenshot({ path: `${output}/${name}-${view}.png` });
       await ready(page);
       await capture('first-viewport');
+      if (name === 'desktop') {
+        await page.locator('.site-header').screenshot({ path: `${output}/desktop-scan-line.png` });
+        await expect(page.locator('.nav-scan .scan-line')).toContainText('Last successful scan');
+      }
 
       const slider = page.getByRole('slider', { name: 'Watch operating year' });
       const latest = await slider.inputValue();
@@ -142,32 +179,75 @@ test('captures the round 3 views', async ({ browser, baseURL }) => {
       await ready(page, '/#/map?lon=106.74999&lat=10.2&z=1&y=2026&p=106.74999,10.2');
       const probe = page.locator('#map-probe');
       await expect(probe.locator('h3')).toHaveText('Vietnam');
+      await expect(probe.locator('.probe-provenance')).toHaveText(/\d+ data-derived · \d+ approximate/);
       await capture('probe');
-      const unknown = probe.locator('[data-group="unknown"]');
       const inactive = probe.locator('[data-group="inactive"]');
-      await expect(unknown.locator('li', { has: page.locator('a[href="#/watch/greenhouse-gas"]') })).toContainText('Planned');
+      await expect(inactive.locator('li', { has: page.locator('a[href="#/watch/greenhouse-gas"]') })).toContainText('Planned');
       await expect(inactive.locator('li', { has: page.locator('a[href="#/watch/water"]') })).toContainText('Paused since Nov 2026');
       await inactive.locator('summary').scrollIntoViewIfNeeded();
       await capture('probe-groups');
 
-      await ready(page, '/#/map?m=unwatched');
-      await expect(page.locator('.unwatched-legend dd')).toHaveCount(2);
-      await capture('unwatched');
+      await ready(page, '/#/map?lon=14&lat=50&y=2026&p=14,50');
+      const hits = probe.locator('.probe-group[aria-labelledby="probe-watching"]');
+      await expect(hits.locator('a[href="#/watch/nature"]')).toBeVisible();
+      await expect(hits.locator('a[href="#/watch/forest"]')).toHaveCount(0);
+      await capture('probe-50n-14e-2026');
+
+      await ready(page, '/#/map?lon=25.125&lat=48.125&z=2&y=2026&m=unwatched');
+      await expect(page.getByRole('radio', { name: 'All footprints' })).toBeChecked();
+      await expect(page.locator('.unwatched-legend dd')).toContainText('Earth');
+      await capture('unwatched-all');
       await page.getByText('Footprint vintages', { exact: true }).click();
       await capture('unwatched-vintages');
+      await page.getByText('Footprint vintages', { exact: true }).click();
+      await page.getByRole('radio', { name: 'Data-derived only' }).check();
+      await expect(page).toHaveURL(/m=unwatched-data/);
+      await capture('unwatched-data');
 
-      for (const id of ['water', 'dam']) {
+      for (const id of ['water', 'dam', ...(name === 'desktop' ? ['fishing', 'mangrove'] : [])]) {
         await ready(page, `/#/watch/${id}`);
         const card = page.locator(`#watch-${id}`);
         await expect(card).toBeFocused();
         await card.locator('img').evaluate((image: HTMLImageElement) => image.decode().catch(() => {}));
         await capture(id);
-        if (id === 'dam') {
+        if (id === 'fishing') {
+          const runBy = card.locator('.watch-fields > div', { has: page.getByText('Run by', { exact: true }) });
+          const foundedBy = card.locator('.watch-fields > div', { has: page.getByText('Founded by', { exact: true }) });
+          await expect(runBy).toContainText('Global Fishing Watch');
+          await expect(foundedBy).toContainText('SkyTruth');
+          await expect(runBy).not.toContainText('SkyTruth');
+          await card.screenshot({ path: `${output}/desktop-fishing-founders.png` });
+        } else if (id === 'dam') {
           const audit = card.locator('.name-audit');
+          await expect(audit.locator('.audit-lead')).toContainText('41,145 barriers');
           await expect(audit).toContainText('91.5%');
+          const auditBounds = (await audit.boundingBox())!;
+          const lead = (await audit.locator('.audit-lead').boundingBox())!;
+          const gauges = (await audit.locator('.audit-gauges').boundingBox())!;
+          const basis = (await audit.locator('.audit-basis').last().boundingBox())!;
+          expect(lead.width).toBe(auditBounds.width);
+          expect(basis.width).toBe(auditBounds.width);
+          expect(basis.y).toBeGreaterThan(gauges.y + gauges.height);
           await audit.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
           await capture('dam-audit');
+        } else if (id === 'mangrove') {
+          await expect(card.getByText('Annual extent · Annual', { exact: true })).toBeVisible();
+          await expect(card.getByText('Loss alerts · Monthly', { exact: true })).toBeVisible();
+          await expect(card.getByText('Loss alerts · 2026-06', { exact: true })).toBeVisible();
+          await card.screenshot({ path: `${output}/desktop-mangrove-series.png` });
         }
+      }
+
+      if (name === 'desktop') {
+        const who = page.locator('.chart', { has: page.getByRole('heading', { name: 'Who watches', exact: true }) });
+        await expect(who).toContainText(/omits independent developers credited on \d+ Watches/);
+        await expect(who.getByText('Independent developer', { exact: true })).toHaveCount(0);
+        await who.screenshot({ path: `${output}/desktop-who-watches.png` });
+        const cadence = page.locator('.chart', { has: page.getByRole('heading', { name: 'How watchful', exact: true }) });
+        await cadence.getByText('View data table', { exact: true }).click();
+        await expect(cadence.getByRole('row', { name: /Mangrove · Annual extent Annual.*2025/ })).toBeVisible();
+        await expect(cadence.getByRole('row', { name: /Mangrove · Loss alerts Monthly.*2026-06/ })).toBeVisible();
+        await cadence.screenshot({ path: `${output}/desktop-cadence-series.png` });
       }
 
       if (name === 'phone') {
@@ -177,6 +257,37 @@ test('captures the round 3 views', async ({ browser, baseURL }) => {
         await expect(wildcard).toHaveText('*');
         expect((await wildcard.boundingBox())!.width).toBeGreaterThanOrEqual(7);
         await page.locator('.site-header').screenshot({ path: `${output}/phone-header-320.png` });
+      }
+    } finally {
+      await context.close();
+    }
+  }
+
+  for (const renderer of ['webgl2', 'flat']) {
+    const context = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    try {
+      if (renderer === 'flat') await context.addInitScript(() => {
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
+          return type === 'webgl2' ? null : Reflect.apply(getContext, this, [type, ...args]);
+        } as typeof getContext;
+      });
+      const page = await context.newPage();
+      const bright = '/#/map?lon=106.74999&lat=10.2&z=8&y=2026';
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: width === 320 ? 667 : 844 });
+        await ready(page, bright, renderer);
+        await expect(page.locator('.map-coordinate')).toHaveText('8×');
+        await expect(page.locator('.ramp span').first()).toHaveText('0');
+        const density = await checkMapContrast(page);
+        await page.screenshot({ path: `${output}/phone-${width}-${renderer}-8x.png` });
+        await ready(page, bright + '&m=unwatched-data', renderer);
+        await expect(page.getByRole('radio', { name: 'Data-derived only' })).toBeChecked();
+        const unwatched = await checkMapContrast(page);
+        await ready(page, bright + '&l=1', renderer);
+        await expect(page.locator('.single-legend')).toContainText('Global Fishing Watch');
+        const solo = await checkMapContrast(page);
+        console.log(`${width}px ${renderer} at 8× — minimum contrast ratios: density ${density}:1, Unwatched ${unwatched}:1, solo ${solo}:1`);
       }
     } finally {
       await context.close();

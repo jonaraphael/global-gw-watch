@@ -255,3 +255,19 @@
   type: status
   id: sand
   text: Verified the archive’s collection schedule and the repository’s published access information.
+- date: '2026-12-07'
+  type: added
+  id: bioenergy
+  text: Added Global Bioenergy Watch for its producer-level carbon removal and fossil carbon displacement datasets.
+- date: '2026-12-07'
+  type: status
+  id: reef
+  text: Recorded Reef Watch as extinct and dated the end to the last verified platform description.
+- date: '2026-12-07'
+  type: status
+  id: lake-2017
+  text: Recorded the 2017 Lake Watch as extinct following the disappearance of its public site.
+- date: '2026-12-07'
+  type: status
+  id: renewables
+  text: Recorded Renewables Watch as dormant based on the latest atlas observations and its stated cadence.

@@ -40,10 +40,14 @@ export function pauseYear(watch: Watch): number | null {
   return watch.service?.state === 'paused' && watch.service.since ? Number(watch.service.since.slice(0, 4)) : null;
 }
 
+export function lastOperatingYear(watch: Watch): number {
+  const end = watch.ended == null ? (watch.successor ? -Infinity : Infinity) : watch.ended - (watch.successor ? 1 : 0);
+  return Math.min(end, (pauseYear(watch) ?? Infinity) - 1);
+}
+
 export function isAlive(watch: Watch, year: number): boolean {
-  const pause = pauseYear(watch);
-  return !watch.meta && watch.launched != null && watch.launched <= year &&
-    (watch.ended == null || year <= watch.ended) && (pause == null || year < pause);
+  return !watch.meta && watch.service?.state !== 'planned' &&
+    watch.launched != null && watch.launched <= year && year <= lastOperatingYear(watch);
 }
 
 export function isBlanket(watch: Watch): boolean {

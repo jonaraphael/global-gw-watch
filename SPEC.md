@@ -171,7 +171,7 @@ The five regions fill the first viewport, and the page scrolls below it.
 
 ### 7.4 Density
 
-The globe always shows one quantity: the count of enabled, alive Watches covering each cell, on a six-step single-hue ramp (1, 2, 3, 4, 5, 6+). The legend reads "Watches per cell".
+The globe always shows one quantity: the count of enabled, alive Watches covering each cell, on a six-step viridis ramp (1, 2, 3, 4, 5, 6+) chosen by the owner for legibility on the dark globe. The legend reads "Watches per cell" and starts with an outlined swatch for 0.
 
 A **blanket Watch** has a planet share of 0.99 or more; Global Atmosphere Watch is the expected case. Blanket Watches are excluded from density and from The Unwatched by default, and the "Include blanket Watches" toggle adds them back.
 
@@ -180,10 +180,12 @@ A **blanket Watch** has a planet share of 0.99 or more; Global Atmosphere Watch 
 Clicking the globe selects the cell under the pointer and fills the drawer:
 
 - **Place line.** Country or sea name from bundled Natural Earth polygons, with the coordinates to one decimal. No geocoding service.
-- **Count.** "N Watches", counting every non-blanket Watch alive at the selected year whose bit is set in the cell. Layer toggles do not change the probe.
-- **Rows.** One per Watch: noun, cadence chip, and "Open here →" when a deep link exists, otherwise "Visit →".
+- **Count.** "N Watches", counting every non-blanket Watch alive at the selected year whose bit is set in the cell, followed by its split: "k data-derived · m approximate" (footprint `fidelity`). Layer toggles do not change the probe.
+- **Rows.** One per Watch: noun, provenance and footprint vintage, cadence chip, and "Open here →" when a deep link exists, otherwise "Visit →".
+- **Not watching here.** A collapsed list of mapped Watches whose footprint misses the cell, each with its `not_here` reason ("no ice", "no sea").
+- **Coverage unknown.** A collapsed list of Watches with no map.
+- **Not active in YEAR.** A collapsed list of Watches that are not operating in the selected year (ended, paused, renamed or planned).
 - **Also watching everything.** Blanket Watches.
-- **Not watching here.** A collapsed list of the remaining Watches, each with its `not_here` reason ("no ice", "no sea").
 - **Copy link.** Copies a URL that restores this probe.
 
 The drawer states the precision once: "Cells are 0.25°, about 28 km at the equator."
@@ -199,10 +201,10 @@ The drawer states the precision once: "Cells are 0.25°, about 28 km at the equa
 ### 7.7 Time slider
 
 - Range: the earliest `launched` year to the current year, in one-year steps. Default: the current year.
-- A Watch is alive from `launched` until `ended`. A rename ends the predecessor and starts the successor in the same year.
+- A Watch is alive from `launched` until `ended`. A rename ends the predecessor and starts the successor in the same year; in that year only the successor counts (a Watch with a `successor` is alive while `year < ended`). A Watch paused by its operator stops counting from the pause year. A Watch whose products are planned, not delivered, stays in the registry and does not count as operating. The map, probe, time-bar count, growth chart and precomputed coverage figures use this one rule (owner-approved clarification, 2026-12-07).
 - Ticks mark each launch, rename and end. Labels show for the earliest event, the latest event and the event nearest the handle.
 - Play advances one year every 600 ms.
-- A counter at the right reads "N Watches under observation" for the selected year.
+- A counter at the right reads "N Watches / operating in YEAR / M mapped". N is the operating count under the rule above; M is the subset with a footprint. The growth table's count for the same year equals N.
 - The globe, the probe and The Unwatched all follow the selected year.
 
 ### 7.8 Watchers
@@ -211,11 +213,11 @@ A pin at each operator's headquarters, sized by the number of Watches run from t
 
 ### 7.9 The Unwatched
 
-Highlights every cell covered by zero alive, non-blanket Watches, in a warm color that the density ramp does not use. The legend gives three figures computed in the browser from the grid with cos-latitude weights: share of Earth's surface, share of land, share of ocean.
+Highlights every cell covered by zero alive, non-blanket Watches, in a warm color that the density ramp does not use. A two-way switch picks the mask: **All footprints** (approximate footprints count as coverage) or **Data-derived only** (approximate footprints do not). The legend gives three figures for the selected mask, computed in the browser from the grid with cos-latitude weights: share of Earth's surface, share of land, share of ocean.
 
 ### 7.10 URL state
 
-The hash carries the view so any state can be shared: rotation, zoom, year, enabled layers, mode and probe point. `#/watch/<id>` scrolls to a registry card and solos its layer.
+The hash carries the view so any state can be shared: rotation, zoom, year, enabled layers, mode and probe point. Mode `m=unwatched` selects All footprints and `m=unwatched-data` selects Data-derived only. `#/watch/<id>` scrolls to a registry card and solos its layer.
 
 ### 7.11 Small screens
 
@@ -278,7 +280,7 @@ Each card also shows **domain share** where a source supports it: the fraction o
 | Extinct | Site no longer resolves. The card links an archived copy. |
 | Data deficient | Existence confirmed, other facts unverified. |
 
-Every status shows the date it was last checked. Status changes are made by a person, never by a script.
+Every status shows the date it was last checked. Status changes are made by a person, never by a script. The validator checks time-based statuses, such as Newly described, against each record's `status_checked` date, never the build date, so a rebuild cannot fail because the calendar moved.
 
 ## 9. Watches to watch for
 
@@ -298,8 +300,8 @@ Four charts, drawn from `registry.json`. Each has a `<details>` data table benea
 
 1. **How global**: one bar per Watch, sorted by planet share, each with its value label and domain share.
 2. **Sensor diet**: a dot matrix of Watches against sensor types.
-3. **How watchful**: Watches placed along a cadence axis from near-real-time to one-off.
-4. **Who watches**: operators ranked by number of Watches.
+3. **How watchful**: Watches placed along a cadence axis from near-real-time to one-off. A Watch with several `series` gets one mark per series, labeled.
+4. **Who watches**: lead and partner operators ranked by number of Watches. Founders and funders are excluded. Independent developers are left out of the ranking, and a note gives the number of Watches they are credited on.
 
 Charts follow the `dataviz` skill when it is available.
 
@@ -309,8 +311,8 @@ Charts follow the `dataviz` skill when it is available.
 
 `scripts/scan_domains.py`, run by `.github/workflows/scan.yml` once a day:
 
-1. **Query certificate-transparency logs** for certificates on domains matching `global*watch.*`. Starting point: `https://crt.sh/?q=global%25watch.%25&output=json`. Confirm the pattern syntax and response time before relying on it.
-2. **Fallback** when the query fails or times out: resolve `global<noun>watch.<tld>` for every noun in `data/nouns.txt` across `org, earth, io, com, net, global, world, eco, info, app`, through a DNS-over-HTTPS JSON endpoint at 5 requests per second.
+1. **Query certificate-transparency logs** for names matching `global*watch` under `org, earth, io, com, net, global, world, eco, info, app`, through the public crt.sh Postgres replica (`host=crt.sh dbname=certwatch user=guest`, with `sslmode=disable` and `gssencmode=disable`; the replica rejects TLS and GSS connections). One query per suffix; a suffix whose query fails is recorded in `ct_incomplete`.
+2. **Fallback** when any certificate query fails: resolve `global<noun>watch.<tld>` for every noun in `data/nouns.txt` across the same ten suffixes, through a DNS-over-HTTPS JSON endpoint, retrying a failed lookup once. The run succeeds when at most 1% of lookups fail. The header shows "Certificate search incomplete (suffixes)" while `ct_incomplete` is non-empty.
 3. **Filter** to registrable domains matching `^global[a-z0-9-]*watch\.` and drop any already in `data/scan/seen.json`.
 4. **Open one GitHub issue per new domain**, titled `Sighting: <domain>` and labeled `sighting`, with the first-seen date, HTTP status and page title.
 5. **Commit** `data/scan/seen.json` and `data/scan/status.json` (last run time, counts).
@@ -376,23 +378,28 @@ One entry per strict Watch. The values below show the shape only.
   status: extant               # extant | newly-described | renamed | dormant | extinct | data-deficient
   status_checked: 2026-12-07
   launched: 2000               # year
+  launched_on: null            # optional ISO date when a source gives it
+  preview_on: null             # optional YYYY-MM of a public preview before launch
   ended: null
+  service: { state: operating, since: null, note: null, source: null }   # operating | paused | planned
   predecessor: null
   successor: null
   operators:
     - name: Example Institute
       url: https://example.org
-      role: lead               # lead | partner | funder
+      role: lead               # lead | partner | funder | founder (founders show as "Founded by", not "Run by")
+      independent: false       # true for an individual's project, credited as "Independent developer"
       hq: { city: Example City, country: XX, lat: 0.0, lon: 0.0 }
   links: { site: https://…, map: https://…, data: https://…, api: null, wayback: null }
   problem: One sentence, 30 words at most.
   summary: At most three sentences and 60 words.
   tagline: { text: "…", source: https://… }
   sensors: [sar, optical]      # ais | sar | optical | thermal | lidar | in-situ | reports | models
-  cadence: annual              # near-real-time | weekly | monthly | annual | irregular | one-off
+  cadence: annual              # near-real-time | weekly | monthly | semiannual | annual | irregular | one-off
+  series: []                   # optional [{label, cadence, latest_data, source}] when a Watch publishes several data series
   audit:
-    planet_share: { value: 0.00029, method: published, source: https://… }
-    domain_share: { value: 1.0, of: "the world's mangroves", source: https://… }
+    planet_share: { value: 0.00029, method: published, source: https://…, basis: "denominator, unit, cutoff, source date" }
+    domain_share: { value: 1.0, of: "the world's mangroves", source: https://…, basis: "…" }
     resolution: 25 m
     latest_data: 2025-12
     checked: 2026-12-07
@@ -400,7 +407,8 @@ One entry per strict Watch. The values below show the shape only.
   footprint:
     kind: polygons             # global | realm | polygons | raster | points | countries | none
     bit: 3                     # 0–31, unique, never reassigned
-    fidelity: data             # data | proxy
+    fidelity: data             # data | proxy | planned (planned: no bit, no mask)
+    vintage: "2024"            # the period the footprint data describes
     source: https://…
     license: CC BY 4.0
     retrieved: 2026-12-10
@@ -421,7 +429,7 @@ One entry per strict Watch. The values below show the shape only.
 | `data/changelog.yaml` | `date, type (added, renamed, status, removed, candidate-added), id, text` |
 | `data/nouns.txt` | One noun per line |
 | `data/scan/seen.json` | `{domain: first_seen_date}` |
-| `data/scan/status.json` | `{last_run, ok, new_count, open_sightings}` |
+| `data/scan/status.json` | `{last_run, last_success, ok, method, new_count, open_sightings, dns_names, dns_errors, ct_domains, ct_incomplete, error}`; `ct_incomplete` lists suffixes whose certificate query failed, and a run with a working DNS fallback stays `ok` |
 | `data/census-log.md` | Queries run during the census sweep, with dates and result counts |
 
 ## 15. Coverage pipeline
@@ -503,7 +511,7 @@ Dark only. Starting values, to be tuned against contrast checks:
 | Accent | `#5b8cff` |
 | Ocean | `#0c1424` |
 | Land | `#1a2740` |
-| Density ramp | `#1d2f5c #27468f #3563c4 #4f86f0 #86b0ff #d6e4ff` |
+| Density ramp | `#2f6c8e #23898e #24aa83 #58c765 #a8db34 #fde725` (viridis steps; keep `grid.ts` and `shader.frag` in step) |
 | Unwatched | `#ffb454` |
 
 ### 16.4 Budgets

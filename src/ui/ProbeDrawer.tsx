@@ -29,6 +29,7 @@ export function ProbeDrawer({ state, grid }: { state: State; grid: Grid | null }
     else present.push(watch);
   }
   const place = lookup?.point === probe ? lookup?.name : null;
+  const approximate = present.filter(({ footprint }) => footprint.fidelity === 'proxy').length;
   const rows = (watches: Watch[], group: 'present' | 'absent' | 'unknown' | 'inactive') => probe && <ul class="probe-list">
     {watches.map((watch) => <ProbeRow key={watch.id} watch={watch} label={state.labelFor(watch)}
       point={probe} group={group} />)}
@@ -42,9 +43,12 @@ export function ProbeDrawer({ state, grid }: { state: State; grid: Grid | null }
           <p>{coordinateLine(probe)}</p>
         </div><button class="plain probe-close" aria-label="Clear probe" onClick={() => state.update({ probe: null })}>×</button></div>
         {grid ? <>
-          <section class="probe-group" aria-labelledby="probe-watching">
+          <section class="probe-group" aria-labelledby="probe-watching" aria-describedby="probe-count">
             <h4 id="probe-watching">Watching here</h4>
-            <p class="probe-count"><strong>{present.length}</strong> {present.length === 1 ? 'Watch' : 'Watches'}</p>
+            <p id="probe-count" class="probe-count">
+              <span><strong>{present.length}</strong> {present.length === 1 ? 'Watch' : 'Watches'}</span>{' '}
+              <span class="probe-provenance">{present.length - approximate} data-derived · {approximate} approximate</span>
+            </p>
             {rows(present, 'present')}
           </section>
           <details class="probe-group" data-group="absent"><summary>Not watching here <span>{absent.length}</span></summary>

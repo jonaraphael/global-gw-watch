@@ -1,6 +1,6 @@
 import { computed, signal } from '@preact/signals';
-import { watchLabels, type Position, type RegistryData, type Watch } from './data/types';
-import { aliveMask, clamp, isAlive, isBlanket, isWholeRealm, maskOf, pauseYear, watchBit, wrap } from './globe/grid';
+import { cadences, watchLabels, type Position, type RegistryData, type Watch } from './data/types';
+import { aliveMask, clamp, isAlive, isBlanket, isWholeRealm, lastOperatingYear, maskOf, watchBit, wrap } from './globe/grid';
 
 export const CURRENT_YEAR = new Date().getUTCFullYear();
 export const DEFAULT_CENTER: Position = [106.7, 10.2];
@@ -9,7 +9,7 @@ export interface View {
   zoom: number;
   year: number;
   enabled: number;
-  unwatched: boolean;
+  unwatched: 'all' | 'data' | null;
   blankets: boolean;
   watchers: boolean;
   probe: Position | null;
@@ -24,7 +24,7 @@ export function viewHash(view: View): string {
     y: String(view.year),
     l: view.enabled.toString(16),
   });
-  if (view.unwatched) query.set('m', 'unwatched');
+  if (view.unwatched) query.set('m', view.unwatched === 'data' ? 'unwatched-data' : 'unwatched');
   if (view.blankets) query.set('b', '1');
   if (view.watchers) query.set('w', '1');
   if (view.probe) query.set('p', view.probe.join(','));
@@ -41,18 +41,41 @@ export function parseView(hash: string, defaults: View, earliest: number, all: n
   };
   const point = query.get('p')?.split(',').map(Number);
   const layers = query.get('l');
+  const mode = query.get('m');
   return {
     center: [wrap(number('lon', defaults.center[0])), clamp(number('lat', defaults.center[1]), -90, 90)],
     zoom: clamp(number('z', defaults.zoom), 1, 8),
     year: clamp(Math.round(number('y', defaults.year)), earliest, CURRENT_YEAR),
     enabled: layers && /^[0-9a-f]{1,8}$/i.test(layers) ? (Number.parseInt(layers, 16) & all) >>> 0 : defaults.enabled,
-    unwatched: query.get('m') === 'unwatched',
+    unwatched: mode === 'unwatched' ? 'all' : mode === 'unwatched-data' ? 'data' : null,
     blankets: query.get('b') === '1',
     watchers: query.get('w') === '1',
     probe: point?.length === 2 && point.every(Number.isFinite)
       ? [clamp(point[0], -180, 180), clamp(point[1], -90, 90)] : null,
     selected: query.get('s'),
   };
+}
+
+export const registrySorts = {
+  name: (a: Watch, b: Watch) => a.name.localeCompare(b.name),
+  launch: (a: Watch, b: Watch) => (a.launched ?? Infinity) - (b.launched ?? Infinity),
+  share: (a: Watch, b: Watch) => (b.audit.planet_share?.value ?? -1) - (a.audit.planet_share?.value ?? -1),
+  cadence: (a: Watch, b: Watch) => (a.cadence ? cadences.indexOf(a.cadence) : 99) - (b.cadence ? cadences.indexOf(b.cadence) : 99),
+};
+const noFilters = { realm: '', status: '', form: '', sensor: '' };
+const filterKeys = Object.keys(noFilters) as (keyof typeof noFilters)[];
+
+function matchesFilter(watch: Watch, key: keyof typeof noFilters, value: string) {
+  if (!value) return true;
+  if (watch.meta) return false;
+  if (key === 'realm' && value === 'none') return !watchBit(watch);
+  if (key === 'sensor') return watch.sensors.some((sensor) => sensor === value);
+  return watch[key] === value;
+}
+
+function matchesSearch(watch: Watch, term: string) {
+  const text = [watch.name, watch.noun, ...watch.operators.flatMap(({ name, short }) => [name, short])].join(' ').toLowerCase();
+  return term.trim().toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }
 
 export function createState(registry: RegistryData) {
@@ -62,7 +85,7 @@ export function createState(registry: RegistryData) {
   const earliest = Math.min(CURRENT_YEAR, ...watches.map((watch) => watch.launched ?? CURRENT_YEAR));
   const defaults: View = {
     center: DEFAULT_CENTER, zoom: 1, year: CURRENT_YEAR, enabled: available,
-    unwatched: false, blankets: false, watchers: false, probe: null, selected: null,
+    unwatched: null, blankets: false, watchers: false, probe: null, selected: null,
   };
   const fromURL = parseView(location.hash, defaults, earliest, available);
   const view = signal(fromURL ?? defaults);
@@ -70,12 +93,22 @@ export function createState(registry: RegistryData) {
   const preview = signal<Watch | null>(null);
   const sheet = signal<'layers' | 'probe'>(fromURL?.probe ? 'probe' : 'layers');
   const sheetExpanded = signal(Boolean(fromURL?.probe));
-  const requestedCard = signal<string | null>(null);
+  const hasProbed = signal(Boolean(fromURL?.probe));
+  const search = signal('');
+  const filters = signal(noFilters);
+  const sort = signal<keyof typeof registrySorts>('name');
+  const searchResults = computed(() => registry.watches.filter((watch) => matchesSearch(watch, search.value))
+    .sort(registrySorts[sort.value]));
+  const registryResults = computed(() => {
+    const applied = filters.value;
+    return searchResults.value.filter((watch) => filterKeys.every((key) => matchesFilter(watch, key, applied[key])));
+  });
   const locateSolo = signal<{ watch: Watch; save: boolean } | null>(null);
   const alive = computed(() => watches.filter((watch) => isAlive(watch, view.value.year)));
   const blankets = watches.filter(isBlanket);
   const unwatchedWatches = computed(() => alive.value.filter((watch) =>
-    watchBit(watch) && !isWholeRealm(watch) && (view.value.blankets || !isBlanket(watch))));
+    watchBit(watch) && !isWholeRealm(watch) && (view.value.blankets || !isBlanket(watch)) &&
+    (view.value.unwatched !== 'data' || (watch.footprint.fidelity ?? 'data') === 'data')));
   const unwatchedMask = computed(() => maskOf(unwatchedWatches.value));
   const soloLayer = computed(() => watches.find((watch) => watch.id === view.value.selected &&
     watchBit(watch) !== 0 && watchBit(watch) === view.value.enabled));
@@ -110,25 +143,33 @@ export function createState(registry: RegistryData) {
   };
   const goToCard = (id: string, push = true) => {
     cancelSync();
-    interacted.value = true;
     const watch = registry.watches.find((entry) => entry.id === id);
-    if (watch && watchBit(watch)) solo(watch, false);
+    if (!watch) return;
+    interacted.value = true;
+    if (watchBit(watch)) solo(watch, false);
     if (push) history.pushState(null, '', '#/watch/' + id);
-    requestedCard.value = id;
+    if (!matchesSearch(watch, search.peek())) search.value = '';
+    const applied = { ...filters.peek() };
+    for (const key of filterKeys) if (!matchesFilter(watch, key, applied[key])) applied[key] = '';
+    filters.value = applied;
     requestAnimationFrame(() => {
       const card = document.getElementById('watch-' + id);
       card?.scrollIntoView({ block: 'start' });
       card?.focus({ preventScroll: true });
     });
   };
+  const submitSearch = () => {
+    const watch = registryResults.peek().find((entry) => !entry.meta) ?? searchResults.peek().find((entry) => !entry.meta);
+    if (watch) goToCard(watch.id);
+    else document.getElementById('registry')?.scrollIntoView();
+  };
   const solo = (watch: Watch, save = true) => {
     const current = view.peek();
     const start = watch.launched;
-    const pause = pauseYear(watch);
-    const last = Math.min(watch.ended ?? CURRENT_YEAR, pause == null ? CURRENT_YEAR : pause - 1);
+    const last = Math.min(CURRENT_YEAR, lastOperatingYear(watch));
     const year = start == null ? CURRENT_YEAR : clamp(current.year, start, Math.max(start, last));
     const bit = watchBit(watch);
-    update({ enabled: bit || current.enabled, unwatched: bit ? false : current.unwatched, selected: watch.id, year }, save);
+    update({ enabled: bit || current.enabled, unwatched: bit ? null : current.unwatched, selected: watch.id, year }, save);
     if (bit) locateSolo.value = { watch, save };
   };
   const showOnMap = (watch: Watch) => {
@@ -138,6 +179,7 @@ export function createState(registry: RegistryData) {
     document.querySelector<HTMLElement>('.map-surface')?.focus({ preventScroll: true });
   };
   const selectProbe = (probe: Position) => {
+    hasProbed.value = true;
     sheet.value = 'probe';
     sheetExpanded.value = true;
     update({ probe });
@@ -150,6 +192,7 @@ export function createState(registry: RegistryData) {
     if (restored) {
       interacted.value = true;
       view.value = restored;
+      if (restored.probe) hasProbed.value = true;
       sheet.value = restored.probe ? 'probe' : 'layers';
       sheetExpanded.value = Boolean(restored.probe);
       document.getElementById('map')?.scrollIntoView({ behavior: 'instant' });
@@ -159,7 +202,8 @@ export function createState(registry: RegistryData) {
     }
   };
   return { watches, labelFor, available, earliest, view, alive, blankets, unwatchedWatches, unwatchedMask, densityMask, single, referenceWatch, preview,
-    sheet, sheetExpanded, requestedCard, locateSolo, interacted, update, sync, restore, goToCard, showOnMap, selectProbe, solo, shared };
+    sheet, sheetExpanded, hasProbed, locateSolo, interacted, update, sync, restore, goToCard, showOnMap, selectProbe, solo, shared,
+    search, filters, sort, registryResults, submitSearch };
 }
 
 export type State = ReturnType<typeof createState>;

@@ -6,6 +6,7 @@
   status: extant
   status_checked: '2026-12-07'
   launched: 2016
+  launched_on: '2016-09-15'
   ended: null
   predecessor: null
   successor: null
@@ -21,15 +22,15 @@
     short: GFW
   - name: Oceana
     url: https://oceana.org/
-    role: partner
+    role: founder
     hq: null
   - name: SkyTruth
     url: https://skytruth.org/
-    role: partner
+    role: founder
     hq: null
   - name: Google
     url: https://about.google/
-    role: partner
+    role: founder
     hq: null
   links:
     site: https://globalfishingwatch.org/
@@ -38,8 +39,8 @@
     api: https://globalfishingwatch.org/our-apis/
     wayback: null
   problem: Commercial fishing activity at sea is difficult to observe from shore.
-  summary: Global Fishing Watch uses vessel position reports and machine learning to infer apparent fishing effort.
-    Its map shows activity by time and location.
+  summary: Global Fishing Watch has operated as an independent nonprofit since June 2017. It uses vessel position
+    reports and machine learning to map apparent fishing effort by time and location.
   tagline:
     text: Transparency for a Sustainable Ocean
     source: https://globalfishingwatch.org/
@@ -82,9 +83,9 @@
   - url: https://globalfishingwatch.org/dataset-and-code-fishing-activity/
     supports: name, realm, form, problem, summary, sensors, status, cadence, audit.resolution, access
   - url: https://usa.oceana.org/victories/oceana-skytruth-and-google-launch-global-fishing/
-    supports: launched, operators
+    supports: launched, launched_on, operators
   - url: https://globalfishingwatch.org/a-vision-for-our-global-ocean/
-    supports: operators
+    supports: operators, summary
   - url: https://globalfishingwatch.org/user-guide/
     supports: audit.latest_data
   - url: https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
@@ -189,7 +190,9 @@
   form: platform
   status: extant
   status_checked: '2026-12-07'
-  launched: 2025
+  launched: 2026
+  launched_on: '2026-09-21'
+  preview_on: '2025-09'
   ended: null
   predecessor: forest
   successor: null
@@ -198,6 +201,14 @@
   - name: Land & Carbon Lab
     url: https://www.wri.org/initiatives/land-carbon-lab
     role: partner
+    hq: null
+  - name: Norway’s International Climate and Forest Initiative
+    url: https://www.nicfi.no/
+    role: funder
+    hq: null
+  - name: Bezos Earth Fund
+    url: https://www.bezosearthfund.org/
+    role: funder
     hq: null
   links:
     site: https://globalnaturewatch.org/
@@ -250,7 +261,7 @@
   not_here: Outside the land cover classes selected for the proxy at this location.
   sources:
   - url: https://www.wri.org/news/release-global-forest-watch-becomes-global-nature-watch-expanding-cover-more-land-ecosystems
-    supports: name, realm, form, status, launched, lineage, operators, problem, summary, sensors, access, cadence
+    supports: name, realm, form, status, launched, launched_on, lineage, operators, problem, summary, sensors, access, cadence
   - url: https://www.wri.org/initiatives/land-carbon-lab
     supports: operators
   - url: https://www.wri.org/about/contact
@@ -262,7 +273,7 @@
   - url: https://developers.google.com/earth-engine/datasets/catalog/UMD_hansen_global_forest_change_2025_v1_13
     supports: audit.resolution, audit.latest_data, sensors, cadence, access
   - url: https://hub.wri.org/events/2026/3/global-nature-watch-ai-powered-insights-nature-africa-and-beyond
-    supports: launched, summary
+    supports: preview_on, summary
   - url: https://www.wri.org/news/release-tropical-rainforest-loss-drops-36-2025-fires-threaten-global-progress
     supports: audit.latest_data
   - url: https://globalnaturewatch.org/
@@ -311,26 +322,34 @@
     api: null
     wayback: null
   problem: Tracking changes in mangrove extent requires maps that can be compared across places and years.
-  summary: The first public extent dataset appeared in 2018. Its annual version 4.1 series reaches 2025. This globe
-    uses the 2020 extent baseline.
+  summary: The first public extent dataset appeared in 2018. Version 4.1 provides annual extent through 2025 and
+    monthly loss alerts through June 2026. This globe uses the version 4.0.19 extent baseline.
   tagline: null
   sensors:
   - optical
   - sar
   cadence: annual
+  series:
+  - label: Annual extent
+    cadence: annual
+    latest_data: 2025
+    source: https://www.mangrovealliance.org/news/global-mangrove-watch-4-launch
+  - label: Loss alerts
+    cadence: monthly
+    latest_data: '2026-06'
+    source: https://www.mangrovealliance.org/news/global-mangrove-watch-4-launch
   audit:
     planet_share:
       value: 0.0002967999788517316
       method: computed
       source: https://zenodo.org/records/12756047
-      basis: Area of pixels classified as mangrove in the 10 m baseline, of Earth’s 510,072,000 km² (GMW v4.0.19,
-        2020).
+      basis: 151,389 km² from native 10 m mangrove pixels in the GMW v4.0.19 map for 2020, of Earth’s 510,072,000 km².
     domain_share:
       value: 1.0
-      of: the world’s mangrove extent in the 2020 baseline
-      source: https://wwfeu.awsassets.panda.org/downloads/sowm-2024-hr.pdf#page=4
-      basis: 147,256 of 147,256 km² of worldwide mangrove extent in the 2020 reference baseline (State of the World’s
-        Mangroves, 2024).
+      of: the world’s mangrove extent in the 2020 report baseline
+      source: https://wwfeu.awsassets.panda.org/downloads/sowm-2024-hr.pdf#page=10
+      basis: 147,256 of 147,256 km² in the 2020 GMW v4.0 report baseline, as tabulated in State of the World’s Mangroves
+        2024, figure 4.
     resolution: 10 m for the version 4 baseline
     latest_data: 2025
     checked: '2026-12-07'
@@ -364,8 +383,8 @@
     supports: form, operators, status
   - url: https://www.mangrovealliance.org/news/global-mangrove-watch-4-launch
     supports: status, cadence, audit.latest_data, launched, summary
-  - url: https://wwfeu.awsassets.panda.org/downloads/sowm-2024-hr.pdf#page=4
-    supports: audit.planet_share, audit.domain_share
+  - url: https://wwfeu.awsassets.panda.org/downloads/sowm-2024-hr.pdf#page=10
+    supports: audit.domain_share
 - id: water
   name: Global Water Watch
   noun: Water
@@ -514,11 +533,11 @@
   cadence: annual
   audit:
     planet_share:
-      value: 0.03409020266268878
-      method: computed
-      source: https://www.hydrosheds.org/products/glwd
-      basis: Area weighted by wetland fraction in native pixels at least 10% wetland, of Earth’s 510,072,000 km²
-        (GLWD v2, 2025).
+      value: 0.0254865979704826
+      method: published
+      source: https://www.unep.org/en/news-and-stories/press-release/un-partners-launch-high-res-portal-track-changing-wetlands-worldwide
+      basis: About 13 million km² mapped by Global Wetland Watch, of Earth’s 510,072,000 km². The globe uses HydroSHEDS
+        GLWD v2 as a spatial proxy.
     domain_share: null
     resolution: 10 m
     latest_data: 2025
@@ -535,17 +554,15 @@
     source: https://www.hydrosheds.org/products/glwd
     license: CC BY 4.0
     retrieved: '2026-12-07'
-    note: HydroSHEDS GLWD v2 area-percent pixels are averaged within each cell. The registry uses a 10% wetland
-      area cutoff to retain substantial wetland mosaics. GLWD documentation defines the underlying area-percent
-      raster and a separate 50% dominant-class product. The Watch’s global 10 m Earth Engine layer requires credentials
-      for bulk aggregation.
+    note: The globe uses HydroSHEDS GLWD v2 as a spatial proxy. It marks cells with at least 10% wetland area
+      after averaging the GLWD area-percent pixels. The planet share uses UNEP’s published Watch extent.
     vintage: 1984–2020 reference period
   sites: null
   deeplink: null
   not_here: Mapped wetlands occupy less than 10% of this GLWD proxy cell.
   sources:
   - url: https://www.unep.org/en/news-and-stories/press-release/un-partners-launch-high-res-portal-track-changing-wetlands-worldwide
-    supports: name, realm, form, status, launched, operators, problem, summary, audit.resolution, access
+    supports: name, realm, form, status, launched, operators, problem, summary, audit.resolution, audit.planet_share, access
   - url: https://unepdhi.org/global-wetland-watch-a-new-global-platform-for-mapping-and-monitoring-wetlands/
     supports: sensors, cadence, audit.latest_data
   - url: https://www.hydrosheds.org/products/glwd
@@ -561,7 +578,7 @@
   - url: https://www.globalwetlandwatch.org/partners-and-funding/
     supports: operators
   - url: https://doi.org/10.5194/essd-17-2277-2025
-    supports: footprint.vintage, audit.planet_share
+    supports: footprint.vintage
   launched_on: '2026-02-02'
 - id: plastic
   name: Global Plastic Watch
@@ -655,9 +672,10 @@
   noun: Renewables
   realm: land
   form: platform
-  status: data-deficient
+  status: dormant
   status_checked: '2026-12-07'
   launched: 2025
+  launched_on: '2025-03-20'
   ended: null
   predecessor: null
   successor: null
@@ -685,13 +703,13 @@
     api: null
     wayback: https://web.archive.org/web/20250208021434/https://www.globalrenewableswatch.org/
   problem: Energy infrastructure inventories need consistent locations and installation dates across countries.
-  summary: The initiative was announced in 2022 and the public atlas opened in March 2025. The released inventory
-    covers imagery through June 2024. The operators originally planned two updates a year.
+  summary: The public atlas opened in March 2025. The released inventory covers imagery through June 2024. The
+    November 2025 release contains wind and solar models.
   tagline: null
   sensors:
   - optical
   - models
-  cadence: null
+  cadence: semiannual
   audit:
     planet_share:
       value: 2.8456666693022803e-05
@@ -726,13 +744,15 @@
   not_here: No mapped solar polygon or wind turbine point in this cell.
   sources:
   - url: https://news.microsoft.com/source/2022/09/22/microsoft-planet-and-the-nature-conservancy-launch-the-global-renewables-watch/
-    supports: name, realm, form, launched, operators, problem, summary
+    supports: name, realm, form, launched, operators, problem, summary, cadence
   - url: https://github.com/microsoft/global-renewables-watch/tree/v1.0
     supports: status, cadence, sensors, audit.resolution, audit.latest_data, access, footprint, not_here
   - url: https://github.com/microsoft/global-renewables-watch
     supports: name, form, operators, summary, sensors, access, audit.resolution, audit.latest_data
   - url: https://www.planet.com/pulse/global-renewables-watch/
-    supports: form, status, summary, operators, launched
+    supports: form, status, summary, operators, launched, launched_on
+  - url: https://github.com/microsoft/global-renewables-watch/releases/tag/v1.1
+    supports: status, summary
   - url: https://arxiv.org/html/2503.14860
     supports: audit.resolution, audit.latest_data, sensors, summary
   - url: https://github.com/microsoft/global-renewables-watch/blob/main/LICENSE
@@ -855,7 +875,7 @@
       lon: -73.577
   - name: King’s College London
     url: https://www.kcl.ac.uk/
-    role: partner
+    role: lead
     hq: null
   - name: WWF
     url: https://wwf.panda.org/
@@ -927,6 +947,8 @@
     supports: tagline
   - url: https://www.globaldamwatch.org/contact
     supports: operators.hq
+  - url: https://www.mcgill.ca/newsroom/channels/news/new-global-database-dams-and-reservoirs-could-transform-water-management-360232
+    supports: operators
   - url: https://doi.org/10.6084/m9.figshare.25988293
     supports: status, audit.latest_data
 - id: seagrass
@@ -1157,6 +1179,7 @@
   status: extant
   status_checked: '2026-12-07'
   launched: 2023
+  launched_on: '2023-12-05'
   ended: null
   predecessor: null
   successor: null
@@ -1201,6 +1224,8 @@
   deeplink: null
   not_here: The reports have no coverage map.
   sources:
+  - url: https://www.unep.org/en/events/press-conference/launch-global-cooling-watch-report
+    supports: launched_on
   - url: https://www.unep.org/en/publications/report/global-cooling-watch-2025
     supports: name, realm, form, status, operators, problem, summary, cadence, sensors, access, audit.latest_data,
       not_here
@@ -1220,18 +1245,16 @@
   status: extant
   status_checked: '2026-12-07'
   launched: 2012
+  launched_on: '2012-04-26'
   ended: null
   predecessor: null
   successor: null
   operators:
-  - name: iNaturalist project · Global Bat Watch
+  - name: Independent developer
     url: https://www.inaturalist.org/projects/global-bat-watch
     role: lead
-    hq:
-      city: San Rafael, CA
-      country: US
-      lat: 37.973
-      lon: -122.531
+    hq: null
+    independent: true
   links:
     site: https://www.inaturalist.org/projects/global-bat-watch
     map: https://www.inaturalist.org/projects/global-bat-watch
@@ -1279,13 +1302,11 @@
   not_here: No public CC0 observation in this footprint cell.
   sources:
   - url: https://www.inaturalist.org/projects/global-bat-watch
-    supports: name, realm, form, status, operators, problem, summary, sensors
+    supports: name, realm, form, status, operators, problem, summary, sensors, launched_on
   - url: https://api.inaturalist.org/v1/projects/global-bat-watch
     supports: launched, operators, status
   - url: https://api.inaturalist.org/v2/observations?project_id=global-bat-watch&license=cc0
     supports: access, footprint, not_here, cadence, audit.latest_data, audit.site_count
-  - url: https://www.inaturalist.org/pages/giving
-    supports: operators.hq
 - id: pollinator
   name: Global Pollinator Watch
   noun: Pollinator
@@ -1762,10 +1783,10 @@
   noun: Lake
   realm: freshwater
   form: platform
-  status: data-deficient
+  status: extinct
   status_checked: '2026-12-07'
   launched: 2017
-  ended: null
+  ended: 2020
   predecessor: null
   successor: null
   operators:
@@ -1780,8 +1801,8 @@
     api: null
     wayback: https://sentinel-hub.github.io/custom-scripts/sentinel-2/ulyssys_water_quality_viewer/doc/Ulyssys_Water_Quality_Viewer_supplementary_preprint.pdf#page=3
   problem: Satellite observations can track changes in lake colour.
-  summary: The 2017 Global Lake Watch platform published lake water quality time series. Its documented web address
-    was globallakewatch.org.
+  summary: The 2017 platform published lake water quality time series. A 2020 preprint documents prolonged outages.
+    The former domain no longer resolves.
   tagline: null
   sensors:
   - optical
@@ -1811,7 +1832,7 @@
   not_here: null
   sources:
   - url: https://sentinel-hub.github.io/custom-scripts/sentinel-2/ulyssys_water_quality_viewer/doc/Ulyssys_Water_Quality_Viewer_supplementary_preprint.pdf#page=3
-    supports: name, status, realm, form, launched, operators, problem, summary, sensors
+    supports: name, status, ended, realm, form, launched, operators, problem, summary, sensors
   - url: https://meetingorganizer.copernicus.org/EGU2017/EGU2017-18950.pdf
     supports: launched, operators, cadence, sensors, summary
 - id: ocean
@@ -2017,6 +2038,7 @@
   status: extant
   status_checked: '2026-12-07'
   launched: 2022
+  launched_on: '2022-08-03'
   ended: null
   predecessor: null
   successor: null
@@ -2025,6 +2047,7 @@
     url: https://www.inaturalist.org/projects/global-barn-swallow-nest-watch
     role: lead
     hq: null
+    independent: true
   links:
     site: https://www.inaturalist.org/projects/global-barn-swallow-nest-watch
     map: null
@@ -2071,7 +2094,7 @@
   not_here: No public CC0 nest record in the selected project intersects this cell.
   sources:
   - url: https://api.inaturalist.org/v1/projects/global-barn-swallow-nest-watch
-    supports: name, status, realm, form, launched, operators, problem, summary, sensors
+    supports: name, status, realm, form, launched, launched_on, operators, problem, summary, sensors
   - url: https://api.inaturalist.org/v2/observations?project_id=global-barn-swallow-nest-watch&license=cc0
     supports: audit.latest_data, access, audit.site_count, footprint, not_here
   - url: https://www.inaturalist.org/pages/giving
@@ -2088,6 +2111,7 @@
   status: newly-described
   status_checked: '2026-12-07'
   launched: 2026
+  launched_on: '2026-11-19'
   ended: null
   predecessor: null
   successor: null
@@ -2096,6 +2120,7 @@
     url: https://sadiulchyon.github.io/global-sand-watch/
     role: lead
     hq: null
+    independent: true
   links:
     site: https://sadiulchyon.github.io/global-sand-watch/
     map: null
@@ -2137,20 +2162,74 @@
   - url: https://sadiulchyon.github.io/global-sand-watch/
     supports: name, status, realm, form, operators, problem, summary, sensors, audit.resolution, access, tagline
   - url: https://api.github.com/repos/sadiulchyon/global-sand-watch
-    supports: launched, operators, access
+    supports: launched, launched_on, operators, access
   - url: https://sadiulchyon.github.io/global-sand-watch/data/archive.json
     supports: summary, access, audit.latest_data
   - url: https://github.com/sadiulchyon/global-sand-watch#readme
     supports: cadence, access, summary, status
+- id: bioenergy
+  name: Global Bioenergy Watch
+  noun: Bioenergy
+  realm: air
+  form: platform
+  status: data-deficient
+  status_checked: '2026-12-07'
+  launched: 2026
+  ended: null
+  predecessor: null
+  successor: null
+  operators: []
+  links:
+    site: https://www.globalbioenergywatch.org/
+    map: null
+    data: https://www.globalbioenergywatch.org/supply/biochar
+    api: null
+    wayback: null
+  problem: Bioenergy producers report durable carbon removal and fossil fuel displacement using different methods.
+  summary: The platform publishes producer-level biochar capacity and durable CO₂ removal figures. It also estimates
+    fossil CO₂ displacement from renewable methanol projects using reported output and emissions factors.
+  tagline: null
+  sensors:
+  - reports
+  - models
+  cadence: null
+  audit:
+    planet_share: null
+    domain_share: null
+    resolution: Individual producers or projects
+    latest_data: 2026
+    checked: '2026-12-07'
+  access:
+    open: false
+    license: Site terms permit limited use and restrict bulk redistribution.
+    api: null
+    account_required: null
+  footprint:
+    kind: none
+    bit: null
+    source: null
+    license: null
+    retrieved: null
+    note: The environmental datasets report figures by producer or project.
+  sites: null
+  deeplink: null
+  not_here: null
+  sources:
+  - url: https://www.globalbioenergywatch.org/data-sources
+    supports: name, realm, form, status, problem, summary, sensors, audit.resolution, audit.latest_data, footprint.note
+  - url: https://www.globalbioenergywatch.org/supply/biochar
+    supports: status, summary, audit.latest_data, links.data
+  - url: https://www.globalbioenergywatch.org/terms
+    supports: launched, access
 - id: reef
   name: Global Reef Watch
   noun: Reef
   realm: coast
   form: platform
-  status: data-deficient
+  status: extinct
   status_checked: '2026-12-07'
   launched: 2021
-  ended: null
+  ended: 2022
   predecessor: null
   successor: null
   operators:
@@ -2165,8 +2244,7 @@
     api: null
     wayback: https://web.archive.org/web/20220110035846/https://www.globalreefwatch.org/
   problem: Reef condition and threats are described in separate datasets.
-  summary: Global Reef Watch built a geospatial platform for coral reefs. The former domain shows an expired site
-    notice. The archive preserves the platform description.
+  summary: The last verified description of the geospatial coral reef platform is preserved in a January 2022 archive.
   tagline:
     text: Revolutionizing Data to Empower Reef Preservation
     source: https://web.archive.org/web/20220110035846/https://www.globalreefwatch.org/
@@ -2198,7 +2276,7 @@
   not_here: null
   sources:
   - url: https://web.archive.org/web/20220110035846/https://www.globalreefwatch.org/
-    supports: name, status, realm, form, operators, problem, summary, sensors, tagline
+    supports: name, status, ended, realm, form, operators, problem, summary, sensors, tagline
   - url: https://web.archive.org/web/20210608185719/https://www.globalreefwatch.org/
     supports: launched
 - id: flood
@@ -2278,10 +2356,11 @@
   predecessor: null
   successor: null
   operators:
-  - name: Glaciers.com
-    url: https://www.glaciers.com/
+  - name: Independent developer
+    url: https://www.glaciers.com/about
     role: lead
     hq: null
+    independent: true
   links:
     site: https://www.glaciers.com/
     map: https://www.glaciers.com/#global-watch
@@ -2340,6 +2419,7 @@
     url: https://globalquakewatch.netlify.app/
     role: lead
     hq: null
+    independent: true
   links:
     site: https://globalquakewatch.netlify.app/
     map: https://globalquakewatch.netlify.app/

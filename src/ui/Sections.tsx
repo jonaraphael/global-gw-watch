@@ -13,9 +13,11 @@ export function ReportLink() {
 export function ScanLine({ scan }: { scan: RegistryData['scan'] }) {
   const count = scan.open_sightings;
   const lastSuccess = scan.last_success ?? (scan.ok ? scan.last_run : null);
+  const incomplete = scan.ct_incomplete?.join(', ');
   return <span class="scan-line">Last successful scan {lastSuccess
     ? <time dateTime={lastSuccess}>{lastSuccess.slice(0, 10)}</time> : 'pending'}
-    {' · '}{count} {count === 1 ? 'sighting' : 'sightings'} under review</span>;
+    {' · '}{count} {count === 1 ? 'sighting' : 'sightings'} under review
+    {incomplete && <span class="scan-incomplete"> · Certificate search incomplete ({incomplete})</span>}</span>;
 }
 
 const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -61,6 +63,7 @@ const statusRules: Record<keyof typeof statusNames, string> = {
 export function Method({ registry, watches }: { registry: RegistryData; watches: Watch[] }) {
   const proxies = watches.filter(({ footprint }) => footprint.fidelity === 'proxy');
   const sources = watches.filter(({ footprint }) => footprint.source != null);
+  const incomplete = registry.scan.ct_incomplete?.join(', ');
   return <section id="method" class="content-section">
     <SectionHeading title="Method" />
     <div class="reading">
@@ -85,16 +88,20 @@ export function Method({ registry, watches }: { registry: RegistryData; watches:
       <dl class="method-status">{Object.entries(statusNames).map(([key, label]) =>
         <div key={key}><dt>{label}</dt><dd>{statusRules[key as keyof typeof statusRules]}</dd></div>)}</dl>
       <h3>Daily scan</h3>
-      <p>The scan searches certificate-transparency logs for names of the form global…watch under ten suffixes, then builds
-        domain names from a fixed noun list and checks them for address records using DNS over HTTPS. It retries failed
-        lookups once. A run succeeds when at most 1% of lookups fail. Newly seen domains enter the sighting queue for review.</p>
+      {incomplete && <p>The latest certificate search was incomplete for {incomplete}.</p>}
+      <p>The scan searches certificate-transparency logs for names of the form global…watch under ten suffixes. When
+        certificate queries fail or time out, the DNS fallback checks names from a fixed noun list under all ten suffixes.
+        It uses DNS over HTTPS and retries failed lookups once. A fallback run succeeds when at most 1% of DNS lookups fail.
+        Newly seen domains enter the sighting queue for review.</p>
       <p>Census research and visitor sightings can find efforts outside the noun list or hosted under other domains.</p>
       <h3>Limitations</h3>
       <p>Cells are 0.25°, about 28 km at the equator. A covered cell can include places outside the original footprint.
         Proxy footprints give an approximate range. Registry cards give the date each status was checked.</p>
+      <p>The timeline counts a Watch from its recorded launch through its end year. A rename or pause removes it in
+        the year of the change. Planned services and Watches without a launch year stay out of the count.</p>
       <p>Global Watches covering at least 99% of the planet are blanket Watches. The map excludes them from density and
-        The Unwatched by default. The Unwatched also excludes whole-realm proxy masks. Unwatched area uses cosine latitude
-        weights and the Natural Earth land-mask fraction.</p>
+        The Unwatched by default. The Unwatched excludes whole-realm proxy masks and can show data-derived footprints
+        alone. Unwatched area uses cosine latitude weights and the Natural Earth land-mask fraction.</p>
       <h3>Attribution and licenses</h3>
       <p>Natural Earth supplies the public-domain coastlines, land mask, country polygons and marine polygons.
         Registry data uses <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out>.</p>

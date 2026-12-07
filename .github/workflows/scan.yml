@@ -28,10 +28,11 @@ jobs:
           python-version: '3.12'
       - name: Scan domains
         run: |
+          ct_progress="$(mktemp -d)/ct.json"
           exit_code=0
-          timeout --kill-after=5s 21m python scripts/scan_domains.py || exit_code=$?
+          timeout --kill-after=5s 21m python scripts/scan_domains.py --ct-progress "$ct_progress" || exit_code=$?
           if [ "$exit_code" -eq 124 ] || [ "$exit_code" -eq 137 ]; then
-            python scripts/scan_domains.py --record-timeout
+            python scripts/scan_domains.py --record-timeout --ct-progress "$ct_progress"
           elif [ "$exit_code" -ne 0 ]; then
             exit "$exit_code"
           fi

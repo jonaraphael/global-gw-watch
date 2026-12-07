@@ -19,7 +19,7 @@ export function LayerPanel({ state }: { state: State }) {
   return <section class="layers panel" id="map-layers" role="tabpanel" aria-label="Layers">
     <div class="panel-heading"><h2>Layers</h2><span>{popcount(view.enabled)} enabled</span></div>
     <button type="button" class="layer-master" aria-pressed={density}
-      onClick={() => state.update({ enabled: state.available, unwatched: false, selected: null })}>
+      onClick={() => state.update({ enabled: state.available, unwatched: null, selected: null })}>
       <span class="switch" /><strong>Watch density</strong>
       <span class="layer-all">All</span>
     </button>
@@ -64,7 +64,7 @@ export function LayerPanel({ state }: { state: State }) {
     {more && <p class="layers-more">↓ More layers below</p>}
     <div class="layer-modes">
       <Mode label="Watchers" checked={view.watchers} detail="HQ pins" onChange={() => state.update({ watchers: !view.watchers })} />
-      <Mode label="The Unwatched" checked={view.unwatched} onChange={() => state.update({ unwatched: !view.unwatched })} />
+      <Mode label="The Unwatched" checked={Boolean(view.unwatched)} onChange={() => state.update({ unwatched: view.unwatched ? null : 'all' })} />
       <Mode label={`Include blanket Watches (${state.blankets.length})`} checked={view.blankets}
         onChange={() => state.update({ blankets: !view.blankets })} />
     </div>

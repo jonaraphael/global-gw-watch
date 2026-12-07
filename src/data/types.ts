@@ -2,10 +2,25 @@ export type Realm = 'ocean' | 'coast' | 'land' | 'freshwater' | 'air' | 'ice';
 export type Status = 'extant' | 'newly-described' | 'renamed' | 'dormant' | 'extinct' | 'data-deficient';
 export type Form = 'platform' | 'program' | 'dataset' | 'report' | 'project';
 export type Sensor = 'ais' | 'sar' | 'optical' | 'thermal' | 'lidar' | 'in-situ' | 'reports' | 'models';
-export type Cadence = 'near-real-time' | 'weekly' | 'monthly' | 'annual' | 'irregular' | 'one-off';
+export type Cadence = 'near-real-time' | 'weekly' | 'monthly' | 'semiannual' | 'annual' | 'irregular' | 'one-off';
 export type Position = [lon: number, lat: number];
 export interface Headquarters { city: string; country: string; lat: number; lon: number }
-export interface Operator { name: string; short?: string; url: string; role: 'lead' | 'partner' | 'funder'; hq: Headquarters | null }
+export interface Operator {
+  name: string;
+  short?: string;
+  url: string;
+  role: 'lead' | 'partner' | 'funder' | 'founder';
+  hq: Headquarters | null;
+  independent?: true;
+}
+export const runsWatch = ({ role }: Operator) => role === 'lead' || role === 'partner';
+
+export interface UpdateSeries {
+  label: string;
+  cadence: Cadence;
+  latest_data: string | number;
+  source: string;
+}
 export interface Source { url: string; supports: string }
 export type DeepLink = ({ template: string; encoder?: never } | { encoder: string; template?: never }) & { zoom: number };
 export interface Service {
@@ -24,7 +39,7 @@ export interface Watch {
   status: Status;
   status_checked: string;
   launched: number | null;
-  observed_from?: number;
+  preview_on?: string;
   ended: number | null;
   service?: Service;
   predecessor: string | null;
@@ -36,6 +51,7 @@ export interface Watch {
   tagline: { text: string; source: string } | null;
   sensors: Sensor[];
   cadence: Cadence | null;
+  series?: UpdateSeries[];
   audit: {
     planet_share: { value: number; method: 'computed' | 'published'; source: string; basis?: string | null } | null;
     domain_share: { value: number; of: string; source: string; basis?: string | null } | null;
@@ -85,6 +101,7 @@ export interface RegistryData {
     last_run: string | null;
     last_success?: string | null;
     method?: string;
+    ct_incomplete?: string[];
     ok: boolean;
     new_count: number;
     open_sightings: number;
@@ -96,7 +113,7 @@ export interface RegistryData {
 export interface UnwatchedShares { earth: number; land: number; ocean: number }
 export interface UnwatchedCoverage { all: UnwatchedShares; data_only: UnwatchedShares }
 
-export const cadences: Cadence[] = ['near-real-time', 'weekly', 'monthly', 'annual', 'irregular', 'one-off'];
+export const cadences: Cadence[] = ['near-real-time', 'weekly', 'monthly', 'semiannual', 'annual', 'irregular', 'one-off'];
 export const sensorNames: Record<Sensor, string> = {
   ais: 'AIS', sar: 'SAR', optical: 'Optical', thermal: 'Thermal', lidar: 'Lidar',
   'in-situ': 'In situ', reports: 'Reports', models: 'Models',
@@ -106,7 +123,7 @@ export const statusNames: Record<Status, string> = {
   dormant: 'Dormant', extinct: 'Extinct', 'data-deficient': 'Data deficient',
 };
 export const cadenceNames: Record<Cadence, string> = {
-  'near-real-time': 'Near real time', weekly: 'Weekly', monthly: 'Monthly',
+  'near-real-time': 'Near real time', weekly: 'Weekly', monthly: 'Monthly', semiannual: 'Twice yearly',
   annual: 'Annual', irregular: 'Irregular', 'one-off': 'One-off',
 };
 export const groups = [
@@ -139,11 +156,12 @@ export function serviceLabel(watch: Watch) {
   return watch.service.since ? `Paused since ${serviceMonth.format(new Date(watch.service.since + '-01'))}` : 'Paused';
 }
 
-export function cadenceLabel(watch: Watch) {
-  const cadence = watch.cadence ? cadenceNames[watch.cadence] : 'Unverified';
-  if (watch.service?.state === 'paused' && watch.cadence) return `${cadence} (before pause)`;
-  if (watch.service?.state === 'planned' && watch.cadence) return `${cadence} (planned)`;
-  return cadence;
+export function cadenceLabel(watch: Watch, cadence = watch.cadence) {
+  if (!cadence) return 'Unverified';
+  const label = cadenceNames[cadence];
+  if (watch.service?.state === 'paused') return `${label} (before pause)`;
+  if (watch.service?.state === 'planned') return `${label} (planned)`;
+  return label;
 }
 
 export function watchURL(watch: Watch): string | null {

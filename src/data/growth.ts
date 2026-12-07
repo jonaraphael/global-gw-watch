@@ -11,14 +11,15 @@ export const HUMANS = {
   source: 'https://population.un.org/wpp/',
 };
 
-/** Strict Watches active in each year from `first` to `last`, inclusive. */
+/** Strict Watches operating in each year from `first` to `last`, inclusive. */
 export function activeByYear(watches: Watch[], first: number, last: number): YearCount[] {
   return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => {
     const year = first + i;
+    const operating = watches.filter((watch) => isAlive(watch, year));
     return {
       year,
-      count: watches.filter((watch) => isAlive(watch, year)).length,
-      launched: watches.filter((watch) => !watch.meta && watch.launched === year),
+      count: operating.length,
+      launched: operating.filter((watch) => watch.launched === year),
     };
   });
 }

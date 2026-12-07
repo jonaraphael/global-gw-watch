@@ -37,14 +37,26 @@ describe('coverage grid', () => {
     expect(isAlive(watches[4], 2020)).toBe(false);
   });
 
-  test('removes paused coverage from the pause year and gives planned products no coverage bit', () => {
+  test('counts only the successor in the handoff year', () => {
+    const predecessor: Watch = { ...watches[0], ended: 2026, successor: 'successor' };
+    const successor: Watch = { ...watches[1], launched: 2026, predecessor: 'predecessor' };
+    expect(aliveMask([predecessor, successor], 2025)).toBe(1);
+    expect(aliveMask([predecessor, successor], 2026)).toBe(2);
+    expect(isAlive({ ...predecessor, ended: null }, 2026)).toBe(false);
+  });
+
+  test('removes paused coverage from the pause year', () => {
     const paused: Watch = { ...watches[0], ended: null, service: { state: 'paused', since: '2026-11', note: null, source: null } };
-    const planned: Watch = { ...watches[1], service: { state: 'planned', since: null, note: null, source: null } };
     expect(isAlive(paused, 2025)).toBe(true);
     expect(isAlive(paused, 2026)).toBe(false);
-    expect(isAlive(planned, 2026)).toBe(true);
-    expect(aliveMask([paused, planned], 2025)).toBe(1);
-    expect(aliveMask([paused, planned], 2026)).toBe(0);
+    expect(aliveMask([paused], 2025)).toBe(1);
+    expect(aliveMask([paused], 2026)).toBe(0);
+  });
+
+  test('excludes planned services from operating counts and map masks', () => {
+    const planned: Watch = { ...watches[1], service: { state: 'planned', since: null, note: null, source: null } };
+    expect(isAlive(planned, 2026)).toBe(false);
+    expect(aliveMask([planned], 2026)).toBe(0);
   });
 
   test('counts all 32 bits using unsigned arithmetic', () => {
@@ -76,15 +88,16 @@ describe('coverage grid', () => {
 
 describe('map state', () => {
   const state: View = {
-    center: DEFAULT_CENTER, zoom: 1, year: 2025, enabled: 0x80000003, unwatched: false,
+    center: DEFAULT_CENTER, zoom: 1, year: 2025, enabled: 0x80000003, unwatched: null,
     blankets: false, watchers: false, probe: null, selected: null,
   };
   test('round trips the year, layer flags, modes, coordinates and selection', () => {
     const shared: View = {
-      ...state, center: [-71.1, 26], zoom: 4, enabled: 0x80000000, unwatched: true, watchers: true,
+      ...state, center: [-71.1, 26], zoom: 4, enabled: 0x80000000, unwatched: 'data', watchers: true,
       blankets: true, probe: [180, -90], selected: 'fixture',
     };
     expect(parseView(viewHash(shared), state, 1989, state.enabled)).toEqual(shared);
+    expect(parseView('#/map?m=unwatched', state, 1989, state.enabled)?.unwatched).toBe('all');
   });
 
   test('round trips both sides of a quarter-degree probe cell edge', () => {

@@ -117,12 +117,20 @@ class CensusTests(unittest.TestCase):
             (2026, "2026-12-08", False),
         ]:
             with self.subTest(launched=launched, launched_on=launched_on):
-                row = dict(watch, status="newly-described", launched=launched)
+                row = dict(watch, status="newly-described", status_checked="2026-12-07", launched=launched)
                 if launched_on:
                     row["launched_on"] = launched_on
                 validator = build_data.Validator(date(2026, 12, 7))
                 validator.watch(row, "Watch")
                 self.assertEqual(not validator.errors, recent, validator.errors)
+
+    @unittest.skipUnless(REAL_CENSUS, "real census is absent or fixture mode is active")
+    def test_real_census_builds_after_newly_described_badges_age(self):
+        registry, _, errors = build_data.census(ROOT / "data", build_date=date(2027, 6, 1))
+        self.assertEqual(errors, [])
+        statuses = {watch["id"]: watch["status"] for watch in registry["watches"]}
+        self.assertEqual(statuses["sand"], "newly-described")
+        self.assertEqual(statuses["glacier"], "newly-described")
 
     def test_site_count_requires_a_sourced_positive_integer(self):
         row = self.fixture_watch()
@@ -193,12 +201,16 @@ class CensusTests(unittest.TestCase):
             path = trial / "watches.yaml"
             watches = yaml.safe_load(path.read_text())
             successor = next(row for row in watches if row["id"] == "fixture-grove")
-            successor["launched"] = 2020
+            successor["preview_on"] = "2020-03"
+            successor["sources"][0]["supports"] += ", preview_on"
             path.write_text(yaml.safe_dump(watches))
             registry, _, errors = build_data.census(trial)
             self.assertEqual(errors, [])
             row = next(row for row in registry["watches"] if row["id"] == "fixture-grove")
-            self.assertEqual((row["launched"], row["observed_from"]), (2020, 2021))
+            self.assertEqual((row["preview_on"], row["launched"]), ("2020-03", 2021))
+            successor["launched"] = 2020
+            path.write_text(yaml.safe_dump(watches))
+            self.assertIn("successor must launch in the rename year", "\n".join(build_data.census(trial)[2]))
 
     def test_unclaimed_omits_names_and_seen_domains(self):
         claimed = build_data.claimed_nouns(
@@ -208,6 +220,25 @@ class CensusTests(unittest.TestCase):
             {"globalbarrier-islandwatch.net": "2026-12-07"},
         )
         self.assertEqual(claimed, {"forest", "peatland", "fen", "fuel", "barrierisland"})
+
+    def test_certificate_completeness_is_validated_and_emitted(self):
+        with tempfile.TemporaryDirectory() as output:
+            trial = Path(output)
+            shutil.copytree(FIXTURES, trial, dirs_exist_ok=True)
+            path = trial / "scan/status.json"
+            status = json.loads(path.read_text())
+            for suffixes in ([], [".com"], [".org", ".earth"]):
+                with self.subTest(suffixes=suffixes):
+                    scan_domains.write_json(path, {**status, "ct_incomplete": suffixes})
+                    registry, _, errors = build_data.census(trial)
+                    self.assertEqual(errors, [])
+                    self.assertEqual(registry["scan"]["ct_incomplete"], suffixes)
+            for suffixes in (None, ".com", ["com"], [".COM"], [".com", ".com"], [{}]):
+                with self.subTest(suffixes=suffixes):
+                    scan_domains.write_json(path, {**status, "ct_incomplete": suffixes})
+                    registry, _, errors = build_data.census(trial)
+                    self.assertIsNone(registry)
+                    self.assertIn("scan/status.json.ct_incomplete", "\n".join(errors))
 
     @unittest.skipUnless(REAL_CENSUS, "real census is absent or fixture mode is active")
     def test_real_census(self):
@@ -248,7 +279,10 @@ class CensusTests(unittest.TestCase):
                 share and share["value"] >= 0.99
             ):
                 continue
-            if row["launched"] is None or row["launched"] > year or row["ended"] is not None and row["ended"] < year:
+            launch = row["launched"]
+            if launch is None or launch > year or service["state"] == "planned":
+                continue
+            if row["ended"] is not None and (row["ended"] < year or row["ended"] == year and row["successor"]):
                 continue
             if service["state"] == "paused" and int(service["since"][:4]) <= year:
                 continue
@@ -259,6 +293,10 @@ class CensusTests(unittest.TestCase):
         self.assertEqual(water["service"]["state"], "paused")
         self.assertFalse(any(mask & (1 << water["footprint"]["bit"]) for mask in masks))
         self.assertIsNone(next(w for w in registry["watches"] if w["id"] == "greenhouse-gas")["footprint"]["bit"])
+        forest = next(watch for watch in registry["watches"] if watch["id"] == "forest")
+        nature = next(watch for watch in registry["watches"] if watch["id"] == "nature")
+        self.assertFalse(masks[0] & (1 << forest["footprint"]["bit"]))
+        self.assertTrue(masks[0] & (1 << nature["footprint"]["bit"]))
         for y, weight in enumerate(weights):
             start = y * 1440
             row_land = land[start:start + 1440]
@@ -289,6 +327,21 @@ class SightingTests(unittest.TestCase):
         self.assertIn("'gro.hctaw:*'", sql)
         self.assertIn("DATE '2026-12-07'", sql)
 
+    def test_failed_suffixes_preserve_certificate_matches(self):
+        def lookup(_today, tld):
+            if tld == "com":
+                raise subprocess.TimeoutExpired("psql", 55)
+            if tld == "net":
+                raise OSError("stub query failed")
+            return (scan_domains.CT_CONTROLS if tld == "org" else set()), 0
+
+        with patch.object(scan_domains, "ct_suffix", side_effect=lookup), redirect_stdout(StringIO()):
+            domains, incomplete, error = scan_domains.from_ct(date(2026, 12, 7))
+        self.assertEqual(domains, scan_domains.CT_CONTROLS)
+        self.assertEqual(incomplete, [".com", ".net"])
+        self.assertIn(".com: query reached the 55-second limit", error)
+        self.assertIn(".net: stub query failed", error)
+
     def test_scan_files_sighting_once_with_ct_or_dns(self):
         new_domain = "globalfixturewatch.org"
         seen_domain = "globalexistingwatch.org"
@@ -298,8 +351,8 @@ class SightingTests(unittest.TestCase):
                 seen_path = state / "seen.json"
                 status_path = state / "status.json"
                 scan_domains.write_json(seen_path, {seen_domain: "2026-12-01"})
-                ct_result = (set(), "stub timed out") if dns_fallback else (
-                    {new_domain, seen_domain, *scan_domains.CT_CONTROLS}, None
+                ct_result = (set(), [".com"], "stub timed out") if dns_fallback else (
+                    {new_domain, seen_domain, *scan_domains.CT_CONTROLS}, [], None
                 )
                 with (
                     patch.object(scan_domains, "STATE", state),
@@ -323,6 +376,7 @@ class SightingTests(unittest.TestCase):
                     self.assertIsNotNone(status["last_success"])
                     self.assertEqual(status["method"], "fixed-noun-doh" if dns_fallback else "crtsh-postgres")
                     self.assertEqual(status["ct_error"], "stub timed out" if dns_fallback else None)
+                    self.assertEqual(status["ct_incomplete"], [".com"] if dns_fallback else [])
                     self.assertEqual(dns.called, dns_fallback)
                     updated = scan_domains.read_json(seen_path, {})
                     self.assertEqual(updated[seen_domain], seen[seen_domain])
@@ -351,7 +405,7 @@ class SightingTests(unittest.TestCase):
             scan_domains.write_json(status_path, {"last_success": last_success})
             with (
                 patch.object(scan_domains, "STATE", state),
-                patch.object(scan_domains, "from_ct", return_value=(set(), "stub timed out")),
+                patch.object(scan_domains, "from_ct", return_value=(set(), [".com"], "stub timed out")),
                 patch.object(scan_domains, "from_dns", side_effect=OSError("stub DoH failure")),
                 patch.object(scan_domains, "gh") as github,
                 redirect_stdout(StringIO()),
@@ -362,7 +416,24 @@ class SightingTests(unittest.TestCase):
             self.assertFalse(status["ok"])
             self.assertEqual(status["last_success"], last_success)
             self.assertEqual(status["ct_error"], "stub timed out")
+            self.assertEqual(status["ct_incomplete"], [".com"])
             self.assertEqual(status["error"], "stub DoH failure")
+
+    def test_workflow_timeout_preserves_current_certificate_results(self):
+        with tempfile.TemporaryDirectory() as output:
+            state = Path(output)
+            status_path = state / "status.json"
+            progress_path = state / "ct.json"
+            last_success = "2026-12-01T09:00:00+00:00"
+            scan_domains.write_json(status_path, {"last_success": last_success})
+            scan_domains.write_json(progress_path, {"ct_incomplete": [".com"], "ct_domains": 3, "ct_error": "timeout"})
+            with patch.object(scan_domains, "STATE", state):
+                scan_domains.main(["--record-timeout", "--ct-progress", str(progress_path)])
+            status = scan_domains.read_json(status_path, {})
+            self.assertFalse(status["ok"])
+            self.assertEqual(status["last_success"], last_success)
+            self.assertEqual(status["ct_incomplete"], [".com"])
+            self.assertEqual(status["ct_domains"], 3)
 
 
 if __name__ == "__main__":
