@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Validate the hand-edited census and build the registry and Atom feed."""
 import argparse
+from calendar import monthrange
 import importlib.util
 import json
 import os
 import re
 import shutil
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -15,6 +16,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests/fixtures"
+NOUN_FORMS = ROOT / "data/fixtures/noun-forms.json"
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 NAME = re.compile(r"Global (.+) Watch", re.I)
 STATUS = "extant newly-described renamed dormant extinct data-deficient".split()
@@ -65,8 +67,9 @@ def valid_date(value):
 
 
 class Validator:
-    def __init__(self):
+    def __init__(self, build_date=None):
         self.errors = []
+        self.build_date = build_date or datetime.now(timezone.utc).date()
 
     def require(self, condition, path, message):
         if not condition:
@@ -109,7 +112,7 @@ class Validator:
                      f"expected a number from {low} to {high}")
 
     def year(self, value, path):
-        self.require(type(value) is int and 1 <= value <= date.today().year, path,
+        self.require(type(value) is int and 1 <= value <= self.build_date.year, path,
                      "expected a year through the current year")
 
     def sources(self, value, path):
@@ -125,18 +128,20 @@ class Validator:
 
     def coverage(self, field, supported, path, aliases=()):
         variants = {field, *aliases}
-        self.require(any(variant in supported or any(item.startswith(variant + ".") for item in supported)
-                         for variant in variants), path, "missing source in sources.supports")
+        return self.require(any(variant in supported or any(item.startswith(variant + ".") for item in supported)
+                                for variant in variants), path, "missing source in sources.supports")
 
     def operators(self, value, path, allow_empty):
         rows = self.items(value, path)
         self.require(bool(rows) or allow_empty, path, "expected at least one operator")
         for i, item in enumerate(rows):
             op = f"{path}[{i}]"
-            row = self.obj(item, op, ("name", "url", "role", "hq"))
+            row = self.obj(item, op, ("name", "url", "role", "hq"), ("short",))
             self.text(row.get("name"), op + ".name")
             self.url(row.get("url"), op + ".url")
             self.enum(row.get("role"), ["lead", "partner", "funder"], op + ".role")
+            if "short" in row:
+                self.text(row["short"], op + ".short", words=1)
             if row.get("hq") is not None:
                 hq = self.obj(row["hq"], op + ".hq", ("city", "country", "lat", "lon"))
                 self.text(hq.get("city"), op + ".hq.city")
@@ -149,7 +154,7 @@ class Validator:
         required = ("id name noun realm form status status_checked launched ended predecessor successor "
                     "operators links problem summary tagline sensors cadence audit access footprint sites deeplink "
                     "not_here sources").split()
-        row = self.obj(value, path, required, ("meta",))
+        row = self.obj(value, path, required, ("meta", "launched_on"))
         slug, name, noun = (row.get(key) for key in ("id", "name", "noun"))
         self.require(isinstance(slug, str) and SLUG.fullmatch(slug), path + ".id", "expected a stable slug")
         match = NAME.fullmatch(name) if isinstance(name, str) else None
@@ -165,6 +170,22 @@ class Validator:
         self.date(row.get("status_checked"), path + ".status_checked")
         if row.get("launched") is not None or not deficient:
             self.year(row.get("launched"), path + ".launched")
+        launch_year = row.get("launched")
+        launch_date = None
+        if "launched_on" in row:
+            launch = row["launched_on"]
+            self.date(launch, path + ".launched_on")
+            if valid_date(launch):
+                launch_date = date.fromisoformat(launch)
+                self.require(launch_date.year == launch_year and launch_date <= self.build_date,
+                             path + ".launched_on", "must match the launch year and be on or before the build date")
+        elif type(launch_year) is int and 1 <= launch_year <= self.build_date.year:
+            launch_date = date(launch_year, 1, 1)
+        if row.get("status") == "newly-described":
+            year, month = self.build_date.year - 1, self.build_date.month
+            cutoff = date(year, month, min(self.build_date.day, monthrange(year, month)[1]))
+            self.require(launch_date is not None and cutoff <= launch_date <= self.build_date, path + ".status",
+                         "newly-described requires a launch within 12 months of the build date")
         if row.get("ended") is not None:
             self.year(row["ended"], path + ".ended")
             if type(row.get("launched")) is int and type(row["ended"]) is int:
@@ -199,7 +220,7 @@ class Validator:
             self.enum(row.get("cadence"), CADENCES, path + ".cadence")
 
         audit = self.obj(row.get("audit"), path + ".audit",
-                         ("planet_share", "domain_share", "resolution", "latest_data", "checked"))
+                         ("planet_share", "domain_share", "resolution", "latest_data", "checked"), ("site_count",))
         for key, fields in (("planet_share", ("value", "method", "source")), ("domain_share", ("value", "of", "source"))):
             if audit.get(key) is not None:
                 share_path = f"{path}.audit.{key}"
@@ -210,12 +231,19 @@ class Validator:
                     self.enum(share.get("method"), ["computed", "published"], share_path + ".method")
                 else:
                     self.text(share.get("of"), share_path + ".of")
+        if audit.get("site_count") is not None:
+            count_path = path + ".audit.site_count"
+            count = self.obj(audit["site_count"], count_path, ("value", "unit", "source"))
+            self.require(type(count.get("value")) is int and count["value"] > 0, count_path + ".value",
+                         "expected a positive integer")
+            self.text(count.get("unit"), count_path + ".unit")
+            self.url(count.get("source"), count_path + ".source")
         if audit.get("resolution") is not None:
             self.text(audit["resolution"], path + ".audit.resolution")
         latest = audit.get("latest_data")
         if latest is not None:
             valid_month = isinstance(latest, str) and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", latest)
-            self.require(valid_month or valid_date(latest) or (str(latest).isdigit() and 1 <= int(latest) <= date.today().year),
+            self.require(valid_month or valid_date(latest) or (str(latest).isdigit() and 1 <= int(latest) <= self.build_date.year),
                          path + ".audit.latest_data", "expected a year, YYYY-MM or YYYY-MM-DD")
         self.date(audit.get("checked"), path + ".audit.checked")
 
@@ -236,7 +264,8 @@ class Validator:
             self.url(footprint.get("source"), path + ".footprint.source")
             self.text(footprint.get("license"), path + ".footprint.license")
             self.date(footprint.get("retrieved"), path + ".footprint.retrieved")
-            self.require(audit.get("planet_share") is not None, path + ".audit.planet_share", "required for mapped Watches")
+            self.require(deficient or audit.get("planet_share") is not None or audit.get("site_count") is not None,
+                         path + ".audit.planet_share", "mapped Watches require a planet share or a site count")
         else:
             self.require(footprint.get("bit") is None, path + ".footprint.bit", "no-map entries have null bits")
             for key, validate in (("source", self.url), ("license", self.text), ("retrieved", self.date)):
@@ -267,16 +296,33 @@ class Validator:
                              path + ".deeplink.encoder", "unknown encoder")
 
         supported = self.sources(row.get("sources"), path + ".sources")
-        for field in ("name", "realm", "form", "status", "launched", "ended", "operators", "problem",
-                      "summary", "sensors", "cadence", "not_here", "access", "predecessor", "successor"):
+        unverified = []
+        required_facts = ("name", "realm", "form", "status", "launched", "operators", "problem",
+                          "summary", "sensors", "cadence", "not_here")
+        for field in (*required_facts, "launched_on", "ended", "access", "predecessor", "successor"):
             field_value = row.get(field)
-            if field == "access" and all(value is None for value in access.values()):
-                continue
-            if field_value is not None and field_value != [] and field_value != {}:
-                self.coverage(field, supported, f"{path}.{field}", FACT_ALIASES.get(field, ()))
+            present = field_value is not None and field_value != [] and field_value != {}
+            if field == "access":
+                present = any(value is not None for value in access.values())
+            if present:
+                present = self.coverage(field, supported, f"{path}.{field}", FACT_ALIASES.get(field, ()))
+            if not present and field in (*required_facts, "access"):
+                unverified.append(field)
+        unverified.extend(f"access.{field}" for field, val in access.items() if val is None)
         for field in ("resolution", "latest_data"):
             if audit.get(field) is not None:
-                self.coverage("audit." + field, supported, f"{path}.audit.{field}", ("audit", field))
+                if not self.coverage("audit." + field, supported, f"{path}.audit.{field}", ("audit", field)):
+                    unverified.append(f"audit.{field}")
+            elif field != "resolution" or (footprint.get("kind") != "points" and row.get("form") != "report"):
+                unverified.append(f"audit.{field}")
+        if mapped and audit.get("planet_share") is None and audit.get("site_count") is None:
+            unverified.append("audit.planet_share")
+        if not row.get("meta"):
+            if unverified:
+                self.require(deficient, path + ".status", "unverified displayed fields require data-deficient: "
+                             + ", ".join(unverified))
+            else:
+                self.require(not deficient, path + ".status", "data-deficient requires at least one unverified displayed field")
         return row
 
     def candidate(self, value, path):
@@ -305,6 +351,7 @@ class Validator:
 FACT_ALIASES = {
     "name": ("existence", "identity"),
     "realm": ("subject",),
+    "launched_on": ("launched",),
     "not_here": ("footprint", "realm", "subject"),
     "predecessor": ("lineage", "rename"),
     "successor": ("lineage", "rename"),
@@ -334,8 +381,8 @@ def read_json(data, filename, validator):
         return {}
 
 
-def census(data):
-    validator = Validator()
+def census(data, build_date=None):
+    validator = Validator(build_date)
     kinds = (("watches.yaml", validator.watch), ("candidates.yaml", validator.candidate))
     collections = {
         name: [validate(row, f"{name}[{i}] ({row.get('id', '?') if isinstance(row, dict) else '?'})")
@@ -367,6 +414,15 @@ def census(data):
             validator.require(bit not in bits, f"{slug}.footprint.bit", f"duplicate bit {bit}")
             bits.add(bit)
     validator.require(len(metas) <= 1, "watches.yaml", "expected at most one meta card")
+    strict_names = {name_key(row["name"]) for row in watches if isinstance(row.get("name"), str)}
+    proposed_names = set()
+    for row in candidates:
+        if isinstance(row.get("proposed_name"), str):
+            proposed = name_key(row["proposed_name"])
+            path = f"{row.get('id', '?')}.proposed_name"
+            validator.require(proposed not in strict_names, path, "proposed name belongs to a strict Watch")
+            validator.require(proposed not in proposed_names, path, "duplicate proposed name")
+            proposed_names.add(proposed)
     for slug, row in strict.items():
         for key, other_key in (("successor", "predecessor"), ("predecessor", "successor")):
             ref = row.get(key)
@@ -376,8 +432,11 @@ def census(data):
             if validator.require(target is not None, f"{slug}.{key}", f"unresolved Watch id {ref!r}"):
                 validator.require(target.get(other_key) == slug, f"{slug}.{key}", f"{ref} must link back")
                 if key == "successor":
-                    validator.require(row.get("ended") is not None and row.get("ended") == target.get("launched"),
-                                      f"{slug}.{key}", "rename end year must match the successor launch year")
+                    handoff, launch = row.get("ended"), target.get("launched")
+                    if validator.require(type(handoff) is int and type(launch) is int and launch <= handoff,
+                                         f"{slug}.{key}", "successor must have launched by the rename year"):
+                        if launch < handoff:
+                            target["observed_from"] = handoff
 
     excluded = read_yaml(data, "excluded.yaml", validator)
     for i, item in enumerate(excluded):
@@ -406,34 +465,76 @@ def census(data):
         validator.require(False, "nouns.txt", str(error))
         nouns = []
     scan = validator.obj(read_json(data, "scan/status.json", validator), "scan/status.json",
-                         ("last_run", "ok", "new_count", "open_sightings"))
-    last_run = scan.get("last_run")
-    if last_run is not None:
-        try:
-            datetime.fromisoformat(last_run)
-        except (ValueError, TypeError):
-            validator.require(False, "scan/status.json.last_run", "expected an ISO date or timestamp")
+                         ("last_run", "ok", "new_count", "open_sightings"),
+                         ("last_success", "method", "dns_names", "dns_errors"))
+    for key in ("last_run", "last_success"):
+        if scan.get(key) is not None:
+            try:
+                datetime.fromisoformat(scan[key])
+            except (ValueError, TypeError):
+                validator.require(False, f"scan/status.json.{key}", "expected an ISO date or timestamp")
+    if "method" in scan:
+        validator.text(scan["method"], "scan/status.json.method")
     validator.require(type(scan.get("ok")) is bool, "scan/status.json.ok", "expected a boolean")
-    for key in ("new_count", "open_sightings"):
+    for key in ("new_count", "open_sightings", *(key for key in ("dns_names", "dns_errors") if key in scan)):
         validator.require(type(scan.get(key)) is int and scan[key] >= 0,
                           f"scan/status.json.{key}", "expected a non-negative integer")
     seen = read_json(data, "scan/seen.json", validator)
     if validator.require(isinstance(seen, dict), "scan/seen.json", "expected a mapping"):
         for domain, first_seen in seen.items():
-            validator.require(bool(re.fullmatch(r"global[a-z0-9-]*watch\.[a-z0-9.-]+", domain)),
-                              f"scan/seen.json.{domain}", "expected a Global * Watch domain")
+            validator.require(bool(re.fullmatch(r"(?:[a-z0-9]+(?:-[a-z0-9]+)*\.)+[a-z]{2,63}", domain)),
+                              f"scan/seen.json.{domain}", "expected a domain name")
             validator.date(first_seen, f"scan/seen.json.{domain}")
     if validator.errors:
         return None, None, validator.errors
 
+    used_nouns = claimed_nouns(watches, candidates, excluded, seen)
+    forms = json.loads(NOUN_FORMS.read_text())
+    available = {}
+    for noun in nouns:
+        key = noun_key(noun)
+        if key and key not in used_nouns:
+            if noun not in forms:
+                validator.require(False, "nouns.txt", f"add a plural or mass form for {noun} to {NOUN_FORMS.relative_to(ROOT)}")
+            else:
+                available.setdefault(key, {"name": noun, "subject": forms[noun]})
+    if validator.errors:
+        return None, None, validator.errors
     registry = {
         "watches": [row for row in watches if not row.get("meta")] + metas,
         "candidates": candidates,
         "excluded": excluded,
-        "nouns": nouns,
+        "nouns": list(available.values()),
         "scan": scan,
     }
     return registry, changes, []
+
+
+def name_key(name):
+    return " ".join(name.split()).casefold()
+
+
+def noun_key(noun):
+    return re.sub(r"[^a-z0-9]", "", noun.casefold())
+
+
+def claimed_nouns(watches, candidates, excluded, seen):
+    used = {noun_key(row["noun"]) for row in watches}
+    for row in [*candidates, *excluded]:
+        for name in (row["name"], row.get("proposed_name", "")):
+            match = re.fullmatch(r"(?:Global\s*)?(.+?)\s*Watch\b.*", name.strip(), re.I)
+            if match:
+                used.add(noun_key(match[1]))
+    urls = [row["url"] for row in [*candidates, *excluded]]
+    urls.extend(url for row in watches for url in row["links"].values() if url)
+    for host in [*seen, *(urlsplit(url).hostname for url in urls)]:
+        if not host:
+            continue
+        label = host.lower().removeprefix("www.").split(".", 1)[0]
+        match = re.fullmatch(r"global(.+)watch", label)
+        if match:
+            used.add(noun_key(match[1]))
+    return used
 
 
 def write_output(registry, changes, output):
@@ -461,7 +562,6 @@ def stage_assets(source, output):
     shutil.copyfile(atlas / "countries-110m.json", target / "countries.topo.json")
     if not (target / "land.topo.json").exists():
         shutil.copyfile(atlas / "land-110m.json", target / "land.topo.json")
-        shutil.copyfile(atlas / "land-50m.json", target / "land-50m.topo.json")
     shutil.copyfile(ROOT / "src/data/marine.geojson", target / "marine.geojson")
 
 

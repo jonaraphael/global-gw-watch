@@ -17,6 +17,9 @@ describe('Atom feed', () => {
       input: JSON.stringify([changes, names]), encoding: 'utf-8',
     });
     expect(xml).toContain('<feed xmlns="http://www.w3.org/2005/Atom">');
+    const nativeFeed = 'https://jonaraphael.com/global-gw-watch/feed.xml';
+    expect(xml).toContain(`<id>${nativeFeed}</id>`);
+    expect(xml).toContain(`<link href="${nativeFeed}" rel="self" />`);
     expect(xml).toContain('<updated>2026-12-07T00:00:00Z</updated>');
     expect(xml).toContain('globalwatch/#candidate-seed');
     expect(xml).toContain('globalwatch/#/watch/tidal');

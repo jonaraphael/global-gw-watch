@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run && python3 -m unittest discover -s tests -p 'test_*.py'",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test --grep-invert 'captures the five round 1 views'",
+    "e2e": "playwright test --grep-invert 'captures the round 2 views'",
     "screenshots": "GLOBALWATCH_SCREENSHOTS=1 playwright test screenshots.spec.ts"
   },
   "dependencies": {

@@ -150,3 +150,68 @@
   type: candidate-added
   id: globalriverwatch
   text: Added GlobalRiverWatch to Watches to watch for.
+- date: '2026-12-07'
+  type: added
+  id: lake
+  text: Added Global Lake Watch (UN Environment Programme) to the registry.
+- date: '2026-12-07'
+  type: added
+  id: lake-2017
+  text: Added Global Lake Watch (Global Lake Watch project) to the registry.
+- date: '2026-12-07'
+  type: added
+  id: ocean
+  text: Added Global Ocean Watch (OceanSITES) to the registry.
+- date: '2026-12-07'
+  type: added
+  id: water-auburn
+  text: Added Global Water Watch (Auburn University Water Resources Center) to the registry.
+- date: '2026-12-07'
+  type: added
+  id: overberg-renosterveld
+  text: Added Global Overberg Renosterveld Watch (South African Environmental Observation Network · Fynbos Node)
+    to the registry.
+- date: '2026-12-07'
+  type: added
+  id: barn-swallow
+  text: Added Global Barn Swallow Nest Watch (iNaturalist project · Global Barn Swallow Nest Watch) to the registry.
+- date: '2026-12-07'
+  type: added
+  id: sand
+  text: Added Global Sand Watch (Global Sand Watch archive) to the registry.
+- date: '2026-12-07'
+  type: added
+  id: reef
+  text: Added Global Reef Watch (Global Reef Watch) to the registry.
+- date: '2026-12-07'
+  type: added
+  id: flood
+  text: Added Global Flood Watch (Sentinel Asia) to the registry.
+- date: '2026-12-07'
+  type: removed
+  id: mining
+  text: Removed the Monash grant record from the registry.
+- date: '2026-12-07'
+  type: candidate-added
+  id: locust-watch
+  text: Added Locust Watch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: cropwatch
+  text: Added CropWatch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: ozone-watch
+  text: Added NASA Ozone Watch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: tap-water
+  text: Added GlobalWaterWatch to Watches to watch for.
+- date: '2026-12-07'
+  type: candidate-added
+  id: glacier-watch
+  text: Added Glacier Watch to Watches to watch for.
+- date: '2026-12-07'
+  type: status
+  id: plastic
+  text: Recorded Global Plastic Watch as dormant.

@@ -1,9 +1,20 @@
 fishing:
-  realm: ocean
+  ocean_only: true
+  inputs:
+    - path: fishing-effort-2024.zip
+      fishing_effort: true
 forest:
-  realm: land
+  inputs:
+    - path: c3s-land-cover-2020.tif
+      row_range: [40, 600]
+      values: [50, 60, 61, 62, 70, 71, 72, 80, 81, 82, 90, 100, 160, 170]
+      min_cell_fraction: 0.25
 nature:
-  realm: land
+  inputs:
+    - path: c3s-land-cover-2020.tif
+      row_range: [40, 600]
+      values: [50, 60, 61, 62, 70, 71, 72, 80, 81, 82, 90, 100, 110, 120, 121, 122, 130, 140, 160, 170, 180]
+      min_cell_fraction: 0.25
 mangrove:
   inputs:
     - path: mangrove-v4-2020.zip
@@ -16,12 +27,11 @@ wetland:
   inputs:
     - path: wetland-glwd.zip
       member_contains: GLWD_v2_0_area_pct.tif
-      above: 0
+      min_cell_fraction: 0.10
       fraction_divisor: 100
 plastic:
   inputs:
-    - path: ne_50m_admin_0_countries.geojson
-      iso3: [BRN, KHM, IDN, LAO, MYS, MMR, PHL, SGP, THA, TLS, VNM]
+    - path: plastic-sites-2022.geojson
 renewables:
   inputs:
     - path: solar.gpkg
@@ -30,9 +40,9 @@ renewables:
 pasture:
   inputs:
     - path: pasture-potential-2022.tif
-      above: 0
+      min_cell_fraction: 0.50
       fraction_divisor: 100
-      equal_area: true
+      probability: true
 dam:
   inputs:
     - path: dam-reservoirs.geojson
@@ -42,22 +52,24 @@ atmosphere: {}
 cryosphere:
   inputs:
     - path: cryosphere-ice.geojson
-mining:
-  inputs:
-    - path: mining.gpkg
 bat:
   inputs:
     - path: bat-points.geojson
+barn-swallow:
+  inputs:
+    - path: barn-swallow-points.geojson
 pollinator:
   inputs:
     - path: pollinator-points.geojson
 eutrophication:
+  ocean_only: true
   inputs:
-    - path: ne_50m_land.geojson
-      coastal_buffer_degrees: 0.25
+    - path: etopo-2022-60s.tif
+      range: [-200, 0]
 stratospheric-aerosol: {}
 greenhouse-gas: {}
 pollution:
+  ocean_only: true
   inputs:
     - path: ne_50m_land.geojson
       coastal_buffer_degrees: 0.25

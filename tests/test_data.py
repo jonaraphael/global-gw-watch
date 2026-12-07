@@ -1,6 +1,7 @@
 from array import array
 from functools import reduce
 import gzip
+from datetime import date
 import importlib.machinery
 import importlib.util
 import operator
@@ -26,6 +27,9 @@ loader.exec_module(build_data)
 
 
 class CensusTests(unittest.TestCase):
+    def fixture_watch(self):
+        return yaml.safe_load((FIXTURES / "watches.yaml").read_text())[0]
+
     def test_fixture_schema_and_feed(self):
         registry, changes, errors = build_data.census(FIXTURES)
         self.assertEqual(errors, [])
@@ -62,6 +66,93 @@ class CensusTests(unittest.TestCase):
     def test_duplicate_yaml_fields(self):
         with self.assertRaises(yaml.YAMLError):
             yaml.load("name: Current\nname: Current", Loader=build_data.CensusLoader)
+
+    def test_proposed_names_are_unique_across_candidates_and_strict_watches(self):
+        with tempfile.TemporaryDirectory() as output:
+            trial = Path(output)
+            shutil.copytree(FIXTURES, trial, dirs_exist_ok=True)
+            path = trial / "candidates.yaml"
+            candidate = yaml.safe_load(path.read_text())[0]
+            path.write_text(yaml.safe_dump([
+                dict(candidate, proposed_name="Global Current Watch"),
+                dict(candidate, id="second", proposed_name="global current watch"),
+            ]))
+            registry, _, errors = build_data.census(trial)
+            self.assertIsNone(registry)
+            self.assertIn("proposed name belongs to a strict Watch", "\n".join(errors))
+            self.assertIn("duplicate proposed name", "\n".join(errors))
+
+    def test_data_deficiency_matches_missing_or_unsourced_displayed_facts(self):
+        watch = self.fixture_watch()
+        for status, unknown_cadence, missing_source, expected in [
+            ("extant", True, False, "unverified displayed fields require data-deficient: cadence"),
+            ("extant", False, True, "unverified displayed fields require data-deficient: problem"),
+            ("data-deficient", False, False, "data-deficient requires at least one"),
+            ("data-deficient", True, False, None),
+        ]:
+            with self.subTest(status=status, unknown_cadence=unknown_cadence, missing_source=missing_source):
+                row = dict(watch, status=status, cadence=None if unknown_cadence else watch["cadence"])
+                if missing_source:
+                    row["sources"] = [dict(source, supports=source["supports"].replace("problem, ", ""))
+                                      for source in row["sources"]]
+                validator = build_data.Validator()
+                validator.watch(row, "Watch")
+                if expected:
+                    self.assertIn(expected, "\n".join(validator.errors))
+                else:
+                    self.assertEqual(validator.errors, [])
+
+    def test_newly_described_uses_a_12_month_window(self):
+        watch = self.fixture_watch()
+        for launched, launched_on, recent in [
+            (2026, None, True),
+            (2025, None, False),
+            (2025, "2025-12-07", True),
+            (2025, "2025-12-06", False),
+            (2026, "2026-12-08", False),
+        ]:
+            with self.subTest(launched=launched, launched_on=launched_on):
+                row = dict(watch, status="newly-described", launched=launched)
+                if launched_on:
+                    row["launched_on"] = launched_on
+                validator = build_data.Validator(date(2026, 12, 7))
+                validator.watch(row, "Watch")
+                self.assertEqual(not validator.errors, recent, validator.errors)
+
+    def test_site_count_requires_a_sourced_positive_integer(self):
+        row = self.fixture_watch()
+        row["audit"]["site_count"] = {"value": 41_145, "unit": "barriers", "source": "https://fixture.test/count"}
+        row["operators"][0]["short"] = "FI"
+        validator = build_data.Validator()
+        validator.watch(row, "Watch")
+        self.assertEqual(validator.errors, [])
+        row["audit"]["site_count"].update(value=0, source=None)
+        validator.watch(row, "Watch")
+        self.assertIn("audit.site_count.value", "\n".join(validator.errors))
+        self.assertIn("audit.site_count.source", "\n".join(validator.errors))
+
+    def test_a_public_preview_can_precede_a_rename_handoff(self):
+        with tempfile.TemporaryDirectory() as output:
+            trial = Path(output)
+            shutil.copytree(FIXTURES, trial, dirs_exist_ok=True)
+            path = trial / "watches.yaml"
+            watches = yaml.safe_load(path.read_text())
+            successor = next(row for row in watches if row["id"] == "fixture-grove")
+            successor["launched"] = 2020
+            path.write_text(yaml.safe_dump(watches))
+            registry, _, errors = build_data.census(trial)
+            self.assertEqual(errors, [])
+            row = next(row for row in registry["watches"] if row["id"] == "fixture-grove")
+            self.assertEqual((row["launched"], row["observed_from"]), (2020, 2021))
+
+    def test_unclaimed_omits_names_and_seen_domains(self):
+        claimed = build_data.claimed_nouns(
+            [{"noun": "Forest", "links": {"site": "https://fixture.test"}}],
+            [{"name": "PeatlandWatch", "proposed_name": "Global Fen Watch", "url": "https://fixture.test"}],
+            [{"name": "Global Fuel Watch (tracker)", "url": "https://globalfuelwatch.org"}],
+            {"globalbarrier-islandwatch.net": "2026-12-07"},
+        )
+        self.assertEqual(claimed, {"forest", "peatland", "fen", "fuel", "barrierisland"})
 
     @unittest.skipUnless(REAL_CENSUS, "real census is absent or fixture mode is active")
     def test_real_census(self):

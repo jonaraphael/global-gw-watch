@@ -1,9 +1,11 @@
 import { effect } from '@preact/signals';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { geoDistance } from 'd3-geo';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { loadSites, type Coasts } from '../data/load';
+import { globalMeasure, planetMeasure } from '../data/gauge';
 import type { Position } from '../data/types';
 import type { State } from '../state';
-import { clamp, footprintPoint, isAlive, RAMP, unwatchedShares, watchBit, wrap, type Grid } from '../globe/grid';
+import { clamp, footprintPoint, isAlive, isolatedCells, nearestCoveredCell, PREVIEW, RAMP, SINGLE, unwatchedShares, watchBit, wrap, type Grid } from '../globe/grid';
 import { interact } from '../globe/interaction';
 import { overlay, pick, pinsFor, type HitPin } from '../globe/overlay';
 import { flatRenderer, globeRenderer, type Frame } from '../globe/renderer';
@@ -27,8 +29,19 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
   const [sight, setSight] = useState<HitPin | null>(null);
   const [cursor, setCursor] = useState<Position | null>(null);
   const [restoring, setRestoring] = useState(0);
-  const { unwatched, zoom } = state.view.value;
-  const mask = state.currentMask.value;
+  const { unwatched, watchers, year, zoom } = state.view.value;
+  const mask = state.unwatchedMask.value;
+  const realmCount = state.wholeRealm.value.length;
+  const single = !unwatched && state.single.value;
+  const reference = single && state.referenceWatch.value;
+  const measure = single && globalMeasure(single);
+  const soloArea = single && planetMeasure(single);
+  const preview = state.preview.value;
+  const showPreview = preview && preview !== single && isAlive(preview, year) &&
+    (!unwatched || Boolean(mask & watchBit(preview)));
+  const activeWatches = state.alive.value;
+  const headquarters = useMemo(() => watchers ? pinsFor(activeWatches).sort((a, b) => a.city.localeCompare(b.city)) : [],
+    [watchers, activeWatches]);
   const cachedShares = useRef<{ grid: Grid; mask: number; shares: ReturnType<typeof unwatchedShares> }>();
   if (grid && unwatched && (cachedShares.current?.grid !== grid || cachedShares.current.mask !== mask)) {
     cachedShares.current = { grid, mask, shares: unwatchedShares(grid, mask) };
@@ -39,6 +52,21 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
     coastsRef.current = coasts;
     renderRef.current();
   }, [coasts]);
+
+  useEffect(() => {
+    if (!grid) return;
+    return effect(() => {
+      const request = state.locateSolo.value;
+      if (!request) return;
+      state.locateSolo.value = null;
+      if (state.single.peek() !== request.watch) return;
+      const { center, zoom } = state.view.peek();
+      const nearest = nearestCoveredCell(grid, watchBit(request.watch), center);
+      if (nearest && geoDistance(center, nearest) > Math.asin(0.95 / zoom)) {
+        state.update({ center: nearest }, request.save);
+      }
+    });
+  }, [state, grid]);
 
   useEffect(() => {
     const element = area.current!;
@@ -65,6 +93,7 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
     const siteCache = new Map<string, Position[]>();
     const pending = new Set<string>();
     const footprints = new Map<number, Position | null>();
+    const cellCache = new Map<number, Position[]>();
     let pinYear = -1;
     let pinLocations: ReturnType<typeof pinsFor> = [];
 
@@ -97,17 +126,25 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
       const preview = state.preview.peek();
-      const paint = { mask: grid ? (view.unwatched ? state.currentMask.peek() : state.densityMask.peek()) : 0,
-        preview: grid && preview && isAlive(preview, view.year) && (!view.unwatched || !state.blankets.includes(preview) || view.blankets)
+      const single = view.unwatched ? undefined : state.single.peek();
+      const mask = !grid ? 0 : view.unwatched ? state.unwatchedMask.peek() : state.densityMask.peek();
+      const paint = { mask, single: Boolean(single),
+        preview: grid && preview && preview !== single && isAlive(preview, view.year) &&
+          (!view.unwatched || Boolean(mask & watchBit(preview)))
           ? watchBit(preview) : 0,
         unwatched: Boolean(grid && view.unwatched) };
       if (graphic) graphic.draw(frame, activeView, paint);
       else flatDraw?.(frame, activeView, paint);
-      const selected = state.watches.find(({ id }) => id === view.selected);
+      const selected = single ?? state.watches.find(({ id }) => id === view.selected);
+      let soloCells: Position[] = [];
+      if (grid && single && view.zoom < 2) {
+        if (!cellCache.has(mask)) cellCache.set(mask, isolatedCells(grid, mask));
+        soloCells = cellCache.get(mask)!;
+      }
       const sites: Position[] = [];
       if (grid) {
-        for (const watch of state.alive.peek()) {
-          if (!watch.sites || !(view.enabled & watchBit(watch)) || (watch !== selected && view.zoom < 2.5)) continue;
+        for (const watch of single ? [single] : state.alive.peek()) {
+          if (!watch.sites || !(view.enabled & watchBit(watch)) || view.unwatched || (watch !== selected && view.zoom < 2.5)) continue;
           const path = watch.sites;
           if (siteCache.has(path)) sites.push(...siteCache.get(path)!);
           else if (!pending.has(path)) {
@@ -118,7 +155,7 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
         }
       }
       let arc: [Position, Position] | null = null;
-      if (view.watchers && grid && selected && isAlive(selected, view.year)) {
+      if (view.watchers && grid && selected && (selected === single || isAlive(selected, view.year))) {
         const lead = selected.operators.find(({ role, hq }) => role === 'lead' && hq)?.hq;
         const bit = watchBit(selected);
         if (bit && lead) {
@@ -132,7 +169,7 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
         pinYear = view.year;
       }
       pins = overlay(context, frame, activeView, fallback, moving || spinning, coastsRef.current,
-        view.watchers ? pinLocations : [], sites, arc);
+        view.watchers ? pinLocations : [], sites, soloCells, arc);
       if (spinning) requestDraw();
     }
 
@@ -207,7 +244,7 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
       <span class="eyebrow"><span class="map-indicator" /> Mission Control</span>
       <span class="map-projection">{flat ? 'Equirectangular' : 'Orthographic'} / 0.25° grid</span>
     </div>
-    <div class="map-surface" ref={area} tabIndex={0} role="region" aria-label="Coverage map. The registry provides the full list of Watches."
+    <div id="map-surface" class="map-surface" ref={area} tabIndex={0} role="region" aria-label="Coverage map. The registry provides the full list of Watches."
       aria-describedby="map-keys" data-renderer={flat ? 'flat' : 'webgl2'}>
       <canvas ref={gpu} aria-hidden="true" hidden={flat} />
       <canvas ref={lines} aria-hidden="true" />
@@ -218,17 +255,33 @@ export function Globe({ state, grid, coasts, loadError }: Props) {
       <button type="button" aria-label="Zoom in" disabled={zoom >= 8} onClick={() => changeZoom(1.4)}>+</button>
       <button type="button" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => changeZoom(1 / 1.4)}>−</button>
     </div>
+    {watchers && <details class="map-headquarters">
+      <summary class="button">Headquarters</summary>
+      <ul>{headquarters.map((pin) => <li key={pin.point.join(',')}>
+        <strong>{pin.city}</strong><span>{pin.watches.map(({ name }) => name).join(', ')}</span>
+      </li>)}</ul>
+      {!headquarters.length && <p>No headquarters listed for this year.</p>}
+    </details>}
     <div class="map-bottom">
       {loadError ? <span role="status">{loadError}</span> :
         unwatched ? <div class="unwatched-legend">
           <span><i /> The Unwatched</span>
           {shares && <span>Earth {percent(shares.surface)} · Land {percent(shares.land)} · Ocean {percent(shares.ocean)}</span>}
+          {realmCount > 0 && <span>Excluding {realmCount} whole-realm {realmCount === 1 ? 'Watch' : 'Watches'}</span>}
+        </div>
+        : single && measure ? <div class="single-legend">
+          <span><i style={{ background: SINGLE }} /><strong>{single.name}</strong></span>
+          {soloArea && <span>{soloArea.text} of Earth’s surface</span>}
+          {measure.kind !== 'area' && <span>{measure.text}</span>}
+          {reference && <span>Undated reference</span>}
         </div>
         : <div class="density-legend">
           <span>Watches per cell</span>
           <div class="ramp">{RAMP.map((color, i) => <span key={color}><i style={{ background: color }} />{i === 5 ? '6+' : i + 1}</span>)}</div>
         </div>}
-      <span class="map-coordinate">{cursor ? coordinateLine(cursor) : `${Number(zoom.toFixed(1))}×`}</span>
+      {showPreview
+        ? <span class="preview-key"><i style={{ background: PREVIEW }} /> Preview</span>
+        : <span class="map-coordinate">{cursor ? coordinateLine(cursor) : `${Number(zoom.toFixed(1))}×`}</span>}
     </div>
     <span id="map-keys" class="sr-only">Arrow keys rotate. Plus and minus zoom. Enter probes the center.</span>
   </div>;

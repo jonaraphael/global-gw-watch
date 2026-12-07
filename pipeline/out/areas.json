@@ -1,43 +1,43 @@
 {
   "fishing": {
-    "cells": 711643,
-    "area_km2": 363334655.761506
+    "cells": 258677,
+    "area_km2": 123598319.292964
   },
   "forest": {
-    "cells": 360070,
-    "area_km2": 146737344.238494
+    "cells": 106635,
+    "area_km2": 40744717.529234
   },
   "nature": {
-    "cells": 360070,
-    "area_km2": 146737344.238494
+    "cells": 170474,
+    "area_km2": 71613763.05132
   },
   "mangrove": {
     "cells": 7803,
-    "area_km2": 151389.358813
+    "area_km2": 147256.0
   },
   "water": {
     "cells": 27687,
     "area_km2": 0.0
   },
   "wetland": {
-    "cells": 255547,
+    "cells": 92631,
     "area_km2": 13000000.0
   },
   "plastic": {
-    "cells": 7436,
-    "area_km2": 4412016.33806
+    "cells": 1200,
+    "area_km2": 0.0
   },
   "renewables": {
     "cells": 23850,
     "area_km2": 14514.948893
   },
   "pasture": {
-    "cells": 194719,
-    "area_km2": 32761013.99
+    "cells": 42043,
+    "area_km2": 26439194.660043
   },
   "dam": {
     "cells": 24800,
-    "area_km2": 522938.157214
+    "area_km2": 302450.0
   },
   "seagrass": {
     "cells": 0,
@@ -55,10 +55,6 @@
     "cells": 0,
     "area_km2": null
   },
-  "mining": {
-    "cells": 12398,
-    "area_km2": 101583.0
-  },
   "bat": {
     "cells": 841,
     "area_km2": 0.0
@@ -68,8 +64,8 @@
     "area_km2": 0.0
   },
   "eutrophication": {
-    "cells": 58579,
-    "area_km2": 12335043.762775
+    "cells": 90027,
+    "area_km2": 26244641.981287
   },
   "stratospheric-aerosol": {
     "cells": 1036800,
@@ -80,8 +76,44 @@
     "area_km2": 510072000
   },
   "pollution": {
-    "cells": 18561,
+    "cells": 18072,
     "area_km2": 6465371.292785
+  },
+  "lake": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "lake-2017": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "ocean": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "water-auburn": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "overberg-renosterveld": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "barn-swallow": {
+    "cells": 230,
+    "area_km2": 0.0
+  },
+  "sand": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "reef": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "flood": {
+    "cells": 0,
+    "area_km2": null
   },
   "global-watch": {
     "cells": 0,

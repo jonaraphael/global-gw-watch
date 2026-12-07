@@ -1,7 +1,8 @@
 ne_50m_land.geojson:
   url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_land.geojson
-ne_50m_admin_0_countries.geojson:
-  url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson
+plastic-sites-2022.geojson:
+  url: https://raw.githubusercontent.com/earthrise-media/plastics/912196bfa8e0559a815c3502c286d70f648b433c/data/site_metadata/sites_without_contours.geojson
+  md5: a8593100467556aba499b4794b1a3855
 ne_110m_geography_marine_polys.geojson:
   url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_geography_marine_polys.geojson
 land-110m.json:
@@ -10,6 +11,15 @@ land-50m.json:
   url: https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-50m.json
 countries-110m.json:
   url: https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json
+fishing-effort-2024.zip:
+  url: https://zenodo.org/api/records/14982712/files/fleet-monthly-csvs-10-v3-2024.zip/content
+  md5: 872b8b44e8833b9dff637bc659f85584
+c3s-land-cover-2020.tif:
+  url: https://data.naturalcapitalalliance.stanford.edu/download/global/esa_CCI/ESA-CCI-LULC-300m-P1Y-2020-v2.1.1.tif
+  md5: d2ac7a03ab599dfeb667a7347742ca2a
+etopo-2022-60s.tif:
+  url: https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/ETOPO_2022_v1_60s_N90W180_surface.tif
+  md5: 17cbfd4172f96c68d13b0d4d62b60370
 water.nc:
   url: https://zenodo.org/records/22658942/files/gww_reservoir_timeseries.nc?download=1
   md5: 70c30420d5142d04835af7de9ed95b8e
@@ -28,5 +38,3 @@ pasture-potential-2022.tif:
   md5: 3d577332b060bd07ea67bf1df9da29fa
 cryosphere-ice.geojson:
   url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_glaciated_areas.geojson
-mining.gpkg:
-  url: https://download.pangaea.de/dataset/942325/files/global_mining_polygons_v2.gpkg

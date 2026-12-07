@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { aliveMask, CELLS, cellAt, HEIGHT, isAlive, popcount, positionAt, unwatchedShares, WIDTH } from '../src/globe/grid';
+import { aliveMask, CELLS, cellAt, HEIGHT, isAlive, isolatedCells, nearestCoveredCell, popcount, positionAt, unwatchedShares, WIDTH } from '../src/globe/grid';
 import { DEFAULT_CENTER, type View, parseView, viewHash } from '../src/state';
 import type { Watch } from '../src/data/types';
 
@@ -38,6 +38,17 @@ describe('coverage grid', () => {
 
   test('counts all 32 bits using unsigned arithmetic', () => {
     expect([0, 2, 0x80000000, 0xff00f001, 0xffffffff].map(popcount)).toEqual([0, 1, 1, 13, 32]);
+  });
+
+  test('finds isolated cells and the nearest point across the date line', () => {
+    const coverage = new Uint32Array(CELLS);
+    const grid = { coverage, land: new Uint8Array(CELLS) };
+    const isolated = cellAt(-179.8, 1.2);
+    coverage[isolated] = 1;
+    coverage[cellAt(20, 0)] = 1;
+    coverage[cellAt(20.25, 0)] = 1;
+    expect(isolatedCells(grid, 1)).toEqual([positionAt(isolated)]);
+    expect(nearestCoveredCell(grid, 1, [179.9, 1.2])).toEqual(positionAt(isolated));
   });
 
   test('weights land and ocean by latitude and cell fraction', () => {

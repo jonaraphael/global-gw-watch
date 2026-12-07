@@ -3,6 +3,7 @@
 
 import argparse
 from copy import deepcopy
+import csv
 import gzip
 import io
 import json
@@ -20,6 +21,7 @@ import rasterio
 from rasterio.features import rasterize
 from rasterio.transform import Affine, from_origin
 from rasterio.warp import Resampling, reproject
+from rasterio.windows import Window
 import shapely
 from shapely.geometry import mapping, shape
 import tifffile
@@ -75,6 +77,97 @@ def pixel_indices(lon, lat):
     col = np.floor((lon + 180) / STEP).astype(np.int32).clip(0, WIDTH - 1)
     row = np.floor((90 - lat) / STEP).astype(np.int32).clip(0, HEIGHT - 1)
     return row, col
+
+
+def grid_cell_areas(step=STEP):
+    lat = np.arange(90, -90 - step / 2, -step)
+    _, y = EQUAL_AREA.transform(np.zeros_like(lat), lat)
+    x, _ = EQUAL_AREA.transform(np.array([0, step]), np.zeros(2))
+    return (-np.diff(y) * (x[1] - x[0]) / 1_000_000)[:, None]
+
+
+def fishing_effort(source):
+    # Zenodo v3 monthly fleet coordinates are the lower-left corners of 0.1° bins.
+    step = 0.1
+    occupied = np.zeros((1800, 3600), dtype=bool)
+    with zipfile.ZipFile(CACHE / source["path"]) as archive:
+        members = [name for name in archive.namelist() if Path(name).name.startswith("fleet-monthly-csvs-10")
+                   and name.endswith(".csv")]
+        if len(members) != 12:
+            raise ValueError("Expected twelve monthly fishing-effort files")
+        for name in sorted(members):
+            with io.TextIOWrapper(archive.open(name), encoding="utf-8-sig", newline="") as raw:
+                records = csv.reader(raw)
+                columns = next(records)
+                lat, lon, hours = (columns.index(field) for field in ("cell_ll_lat", "cell_ll_lon", "fishing_hours"))
+                for record in records:
+                    if not record[hours] or float(record[hours]) <= 0:
+                        continue
+                    row = round((90 - float(record[lat])) / step) - 1
+                    col = round((180 + float(record[lon])) / step)
+                    if not (0 <= row < 1800 and 0 <= col < 3600):
+                        raise ValueError(f"Fishing-effort coordinate outside grid in {name}")
+                    occupied[row, col] = True
+    rows, cols = np.nonzero(occupied)
+    west = cols * step - 180
+    north = 90 - rows * step
+    top, left = pixel_indices(west + 1e-9, north - 1e-9)
+    bottom, right = pixel_indices(west + step - 1e-9, north - step + 1e-9)
+    footprint = np.zeros((HEIGHT, WIDTH), dtype=bool)
+    for y in (top, bottom):
+        for x in (left, right):
+            footprint[y, x] = True
+    return footprint, float(np.sum(occupied * grid_cell_areas(step)))
+
+
+def cell_fraction(data, source):
+    if not CRS.from_user_input(data.crs).equals(WGS84, ignore_axis_order=True):
+        averaged = np.zeros((HEIGHT, WIDTH), dtype=np.float32)
+        # Zero scores are part of the coarse-cell denominator.
+        reproject(data.read(1), averaged, src_transform=data.transform, src_crs=data.crs,
+                  dst_transform=GRID, dst_crs=WGS84, dst_nodata=0, resampling=Resampling.average, num_threads=4)
+        return averaged / source["fraction_divisor"]
+
+    transform = data.transform
+    size = round(STEP / transform.a)
+    top = round((90 - transform.f) / STEP)
+    left = round((180 + transform.c) / STEP)
+    if (transform.b or transform.d or not np.isclose(transform.e, -transform.a)
+            or not np.isclose(STEP, size * transform.a) or data.height % size or data.width % size
+            or not np.isclose(transform.c, -180 + left * STEP)
+            or not np.isclose(transform.f, 90 - top * STEP)):
+        raise ValueError(f"Expected raster pixels aligned to the coverage grid in {data.name}")
+    rows, cols = data.height // size, data.width // size
+    fractions = np.zeros((HEIGHT, WIDTH), dtype=np.float32)
+    row_start, row_end = source.get("row_range", [0, HEIGHT])
+    row_start = max(row_start, top)
+    row_end = min(row_end, top + rows)
+    for row in range(row_start, row_end, 6):
+        height = min(6, row_end - row)
+        window = Window(0, (row - top) * size, data.width, height * size)
+        pixels = data.read(1, window=window)
+        if "values" in source:
+            classes = np.zeros(256, dtype=bool)
+            classes[source["values"]] = True
+            selected = classes[pixels]
+        else:
+            if data.nodata is not None:
+                pixels[pixels == data.nodata] = 0
+            selected = pixels
+        means = selected.reshape(height, size, cols, size).mean(axis=(1, 3))
+        fractions[row:row + height, left:left + cols] = means / source.get("fraction_divisor", 1)
+    return fractions
+
+
+def burn_fractional_raster(source, result):
+    area = 0.0
+    for member, _ in raster_inputs(source):
+        with rasterio.open(member) as data:
+            fraction = cell_fraction(data, source)
+        selected = fraction >= source["min_cell_fraction"]
+        result |= selected
+        area += float(np.sum(grid_cell_areas() * selected * (1 if source.get("probability") else fraction)))
+    return area
 
 
 def point_mask(points, buffer_km=0):
@@ -186,7 +279,13 @@ def raster_windows(data, member, band):
 
 
 def raster_presence(pixels, source):
-    selected = np.isin(pixels.data, source["values"]) if "values" in source else pixels.data > source["above"]
+    if "values" in source:
+        selected = np.isin(pixels.data, source["values"])
+    elif "range" in source:
+        lower, upper = source["range"]
+        selected = (pixels.data >= lower) & (pixels.data < upper)
+    else:
+        selected = pixels.data > source["above"]
     return selected & ~np.ma.getmaskarray(pixels)
 
 
@@ -207,6 +306,8 @@ def projected_raster(data, source, result):
 
 
 def burn_raster(source, result):
+    if "min_cell_fraction" in source:
+        return burn_fractional_raster(source, result)
     total_m2 = 0.0
     for member, raw in raster_inputs(source):
         with rasterio.open(member) as data:
@@ -215,7 +316,7 @@ def burn_raster(source, result):
                 raise ValueError(f"Expected north-up raster pixels in {member}")
             if not data.crs:
                 raise ValueError(f"Missing raster CRS in {member}")
-            if not CRS.from_user_input(data.crs).equals(WGS84, ignore_axis_order=True):
+            if not CRS.from_user_input(data.crs).to_2d().equals(WGS84, ignore_axis_order=True):
                 total_m2 += projected_raster(data, source, result)
                 continue
             x_edges = transform.c + np.arange(data.width + 1) * transform.a
@@ -271,13 +372,19 @@ def source_coverage(recipe, kind, land_cells, ocean_cells, land_area):
             area += input_area
             all_points.append(points)
         elif input_kind == "raster":
-            area += burn_raster(source, footprint)
+            if source.get("fishing_effort"):
+                effort, effort_area = fishing_effort(source)
+                footprint |= effort
+                area += effort_area
+            else:
+                area += burn_raster(source, footprint)
         elif input_kind in {"polygons", "countries"}:
             geometries = load_features(source)
             if "coastal_buffer_degrees" in source:
                 land = shapely.union_all(shapely.make_valid(geometries))
                 coast = shapely.difference(shapely.buffer(land, source["coastal_buffer_degrees"]), land)
-                latitude = source.get("max_latitude", 90)
+                # all_touched burns the outside edge of a polygon at exactly −90°.
+                latitude = source.get("max_latitude", 89.75)
                 geometries = [shapely.clip_by_rect(coast, -180, -latitude, 180, latitude)]
             footprint |= rasterize_geometries(list(geometries)).astype(bool)
             area += area_km2(geometries, dissolve=source.get("dissolve", False))
@@ -361,8 +468,7 @@ def build_outputs(watches, recipes, output, update_shares):
     land_geometries = load_features({"path": NATURAL_EARTH.name})
     land = land_mask(land_geometries)
     land_cells = rasterize_geometries(land_geometries).astype(bool)
-    ocean_geometry = shapely.box(-180, -90, 180, 90).difference(shapely.union_all(shapely.make_valid(land_geometries)))
-    ocean_cells = rasterize_geometries([ocean_geometry]).astype(bool)
+    ocean_cells = land < 255
     land_area = area_km2(land_geometries)
     coverage = np.zeros((HEIGHT, WIDTH), dtype="<u4")
     areas = {}
@@ -383,6 +489,12 @@ def build_outputs(watches, recipes, output, update_shares):
         mapped.add(slug)
         recipe = recipes[slug]
         mask, area, points = source_coverage(recipe, kind, land_cells, ocean_cells, land_area)
+        if recipe.get("ocean_only"):
+            mask &= ocean_cells
+            mask[-1] = False
+            polar_cells = np.count_nonzero(mask[-1])
+            inland_cells = np.count_nonzero(mask & ~ocean_cells)
+            print(f"{slug} ocean mask: {polar_cells} south-pole cells, {inland_cells} fully land cells", flush=True)
         cells = int(np.count_nonzero(mask))
         if not cells:
             raise ValueError(f"Mapped Watch {slug} has no coverage cells")
@@ -407,10 +519,52 @@ def build_outputs(watches, recipes, output, update_shares):
             write_json(output / "sites" / f"{slug}.json", sampled.tolist())
     if set(recipes) != mapped:
         raise ValueError(f"Pipeline recipes without a mapped Watch: {sorted(set(recipes) - mapped)}")
+    check_coverage(watches, coverage, land)
     dump_gzip(output / "coverage.u32.gz", coverage)
     dump_gzip(output / "land.u8.gz", land)
     write_json(output / "land.topo.json", topology())
     return areas
+
+
+def check_coverage(watches, coverage, land):
+    year = 2026
+    counts = np.zeros(coverage.shape, dtype=np.uint8)
+    for watch in watches:
+        footprint = watch["footprint"]
+        if footprint["kind"] in {"none", "global", "realm"} or watch.get("meta"):
+            continue
+        share = watch["audit"]["planet_share"]
+        if share and share["value"] >= 0.99:
+            continue
+        launched, ended = watch.get("observed_from", watch["launched"]), watch["ended"]
+        if launched is not None and launched <= year and (ended is None or year < ended):
+            counts += (coverage & (1 << footprint["bit"])) != 0
+    unwatched = counts == 0
+    # Match the spherical cell weights used by the browser's Unwatched legend.
+    weights = np.cos(np.deg2rad(90 - (np.arange(HEIGHT) + 0.5) * STEP))[:, None]
+    land_fraction = land / 255
+    total = np.broadcast_to(weights, land.shape)
+    shares = [float(np.sum(w * unwatched) / np.sum(w))
+              for w in (total, weights * land_fraction, weights * (1 - land_fraction))]
+    covered = int(np.count_nonzero(counts))
+    once = int(np.count_nonzero(counts == 1))
+    print(f"2026 Unwatched (excluding blankets and realm masks): Earth {shares[0]:.2%}, "
+          f"land {shares[1]:.2%}, ocean {shares[2]:.2%}", flush=True)
+    target = "passes" if 2 * once < covered else "exceeds"
+    print(f"2026 covered cells at count 1: {once / covered:.2%} ({once:,}/{covered:,}); "
+          f"{target} the under-50% target", flush=True)
+    wetland_bit = next(w["footprint"]["bit"] for w in watches if w["id"] == "wetland")
+    for label, lat, lon, expected in (
+        ("Rub al Khali", 20, 50, False), ("central Sahara", 23, 10, False), ("Gobi", 43, 105, False),
+        ("Okavango Delta", -19.3, 22.9, True), ("Pantanal", -17, -57, True),
+    ):
+        row, col = pixel_indices(np.array([lon]), np.array([lat]))
+        present = bool(coverage[row[0], col[0]] & (1 << wetland_bit))
+        print(f"Wetland {label} ({lat}, {lon}): {'yes' if present else 'no'}", flush=True)
+        if present != expected:
+            raise ValueError(f"Wetland regression at {label}")
+    if not all(shares):
+        raise ValueError("Unwatched coverage must be nonzero on land and ocean")
 
 
 def main():

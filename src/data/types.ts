@@ -5,7 +5,7 @@ export type Sensor = 'ais' | 'sar' | 'optical' | 'thermal' | 'lidar' | 'in-situ'
 export type Cadence = 'near-real-time' | 'weekly' | 'monthly' | 'annual' | 'irregular' | 'one-off';
 export type Position = [lon: number, lat: number];
 export interface Headquarters { city: string; country: string; lat: number; lon: number }
-export interface Operator { name: string; url: string; role: 'lead' | 'partner' | 'funder'; hq: Headquarters | null }
+export interface Operator { name: string; short?: string; url: string; role: 'lead' | 'partner' | 'funder'; hq: Headquarters | null }
 export interface Source { url: string; supports: string }
 export type DeepLink = ({ template: string; encoder?: never } | { encoder: string; template?: never }) & { zoom: number };
 
@@ -18,6 +18,7 @@ export interface Watch {
   status: Status;
   status_checked: string;
   launched: number | null;
+  observed_from?: number;
   ended: number | null;
   predecessor: string | null;
   successor: string | null;
@@ -31,6 +32,7 @@ export interface Watch {
   audit: {
     planet_share: { value: number; method: 'computed' | 'published'; source: string } | null;
     domain_share: { value: number; of: string; source: string } | null;
+    site_count?: { value: number; unit: string; source: string } | null;
     resolution: string | null;
     latest_data: string | number | null;
     checked: string;
@@ -70,8 +72,15 @@ export interface RegistryData {
   watches: Watch[];
   candidates: Candidate[];
   excluded: { name: string; operator: string; url: string; reason: string }[];
-  nouns: string[];
-  scan: { last_run: string | null; ok: boolean; new_count: number; open_sightings: number };
+  nouns: { name: string; subject: string }[];
+  scan: {
+    last_run: string | null;
+    last_success?: string | null;
+    method?: string;
+    ok: boolean;
+    new_count: number;
+    open_sightings: number;
+  };
   fixture?: true;
   coverage?: boolean;
 }

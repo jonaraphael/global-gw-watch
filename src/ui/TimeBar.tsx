@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { clamp } from '../globe/grid';
 import { CURRENT_YEAR, type State } from '../state';
 
 export function TimeBar({ state }: { state: State }) {
   const [play, setPlay] = useState(false);
+  const gesture = useRef<{ id: number; x: number; y: number; intent?: 'horizontal' | 'vertical' }>();
   const year = state.view.value.year;
   const count = state.alive.value.length;
   const events = useMemo(() => {
@@ -53,6 +55,27 @@ export function TimeBar({ state }: { state: State }) {
           aria-valuetext={nearest?.year === year ? `${year}, ${nearest.names.join(', ')}` : String(year)}
           style={{ '--progress': `${position(year)}%` }}
           onInput={(event) => { setPlay(false); state.update({ year: Number(event.currentTarget.value) }); }} />
+        <div class="slider-touch" aria-hidden="true"
+          onPointerDown={(event) => {
+            if (event.pointerType !== 'touch' || !event.isPrimary) return;
+            gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+          }}
+          onPointerMove={(event) => {
+            const start = gesture.current;
+            if (!start || start.id !== event.pointerId || start.intent === 'vertical') return;
+            if (!start.intent) {
+              const dx = Math.abs(event.clientX - start.x), dy = Math.abs(event.clientY - start.y);
+              if (Math.max(dx, dy) < 8) return;
+              start.intent = dx > dy ? 'horizontal' : 'vertical';
+              if (start.intent === 'vertical') return;
+            }
+            const { left, width } = event.currentTarget.getBoundingClientRect();
+            const next = state.earliest + Math.round(clamp((event.clientX - left - 7) / (width - 14), 0, 1) * span);
+            setPlay(false);
+            if (next !== state.view.peek().year) state.update({ year: next });
+          }}
+          onPointerUp={() => { gesture.current = undefined; }}
+          onPointerCancel={() => { gesture.current = undefined; }} />
       </div>
       <div class="time-labels">
         <span title={first?.names.join(', ')}>{eventLabel(first) || state.earliest}</span>
@@ -60,7 +83,7 @@ export function TimeBar({ state }: { state: State }) {
       </div>
     </div>
     <p class="watch-count" aria-live={play ? 'off' : 'polite'}>
-      <strong>{count} {count === 1 ? 'Watch' : 'Watches'}</strong><span>under observation</span>
+      <strong>{count} {count === 1 ? 'Watch' : 'Watches'}</strong><span>under observation in {year}</span>
     </p>
   </section>;
 }

@@ -1,12 +1,10 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
-const output = '.artifacts/round-1';
+const output = '.artifacts/round-2';
 
 async function ready(page: Page) {
-  const fresh = page.url() === 'about:blank';
   await page.goto('/');
-  if (!fresh) await page.reload();
   await expect(page.getByRole('region', { name: 'Coverage map.', exact: false })).toHaveAttribute('data-renderer', 'webgl2');
   await page.waitForLoadState('networkidle');
 }
@@ -57,9 +55,9 @@ async function fullScreenshot(page: Page, path: string) {
   }
 }
 
-test('captures the five round 1 views', async ({ page, context }) => {
+test('captures the round 2 views', async ({ page, browser, baseURL }) => {
   test.skip(process.env.GLOBALWATCH_SCREENSHOTS !== '1', 'review screenshot mode');
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await mkdir(output, { recursive: true });
   await page.setViewportSize({ width: 1440, height: 900 });
   await ready(page);
@@ -77,12 +75,38 @@ test('captures the five round 1 views', async ({ page, context }) => {
   await expect(page.locator('#map-probe')).toContainText('Vietnam');
   await page.screenshot({ path: `${output}/desktop-probe.png` });
   await ready(page);
+  const solo = await page.locator('#watch-mangrove').count() ? 'Mangrove' : 'Tidal';
+  await page.getByRole('button', { name: `Show only ${solo}`, exact: true }).click();
+  await page.mouse.move(800, 25);
+  await expect(page.locator('.single-legend')).toContainText(solo);
+  await page.screenshot({ path: `${output}/desktop-solo.png` });
+  await ready(page);
+  await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
+  await expect(page.locator('.unwatched-legend')).toContainText('Ocean');
+  await page.mouse.move(800, 25);
+  await page.screenshot({ path: `${output}/desktop-unwatched.png` });
+  await ready(page);
   await loadThumbnails(page);
   await fullScreenshot(page, `${output}/desktop-full.png`);
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 390, height: 844 });
-  await ready(phone);
-  await phone.screenshot({ path: `${output}/phone-first-viewport.png` });
-  await loadThumbnails(phone);
-  await fullScreenshot(phone, `${output}/phone-full.png`);
+
+  const touch = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
+    viewport: { width: 820, height: 1180 } });
+  try {
+    const mobile = await touch.newPage();
+    await ready(mobile);
+    const tabletColumns = await mobile.locator('.registry-grid').evaluate((grid) => getComputedStyle(grid).gridTemplateColumns);
+    expect(tabletColumns.trim().split(/\s+/)).toHaveLength(1);
+    await mobile.screenshot({ path: `${output}/tablet-first-viewport.png` });
+    await mobile.setViewportSize({ width: 390, height: 844 });
+    await ready(mobile);
+    await mobile.screenshot({ path: `${output}/phone-first-viewport.png` });
+    await mobile.getByRole('region', { name: 'Coverage map.', exact: false }).tap();
+    await expect(mobile.locator('#map-probe .probe-list a').first()).toBeInViewport({ ratio: 1 });
+    await mobile.screenshot({ path: `${output}/phone-probe.png` });
+    await ready(mobile);
+    await loadThumbnails(mobile);
+    await fullScreenshot(mobile, `${output}/phone-full.png`);
+  } finally {
+    await touch.close();
+  }
 });

@@ -25,3 +25,5 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /global-gw-watch/
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e

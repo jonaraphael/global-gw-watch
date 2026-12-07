@@ -37,7 +37,7 @@ Each row is one OR query, with every listed noun inserted into the quoted form `
 | 2026-12-07 | Waste, Water, Watershed, Wave, Wetland, Whale, Wildfire, Wildlife | 21 |
 | 2026-12-07 | Wind, Wolf, Woodland | 18 |
 
-The sweep also returned exact phrases in related results. Global Stratospheric Aerosol Watch, Global Eutrophication Watch, Global Bat Watch, Global Pollinator Watch and Global Mining Watch had qualifying artifacts. Follow-up on WMO’s atmospheric programmes found Global Greenhouse Gas Watch. The glaciers.com site uses the page title “Global Glacier Watch & Intelligence” and identifies its monitoring section as “Glacier Watch”. The peatland framework uses “Global Peatland Watch” as a proposed platform name. The NOAA paper title is “Global Drought Watch from Space”. Exact searches for Global Methane Watch led to Kayrros’s Methane Watch.
+The first sweep also returned exact phrases in related results. Global Stratospheric Aerosol Watch, Global Eutrophication Watch, Global Bat Watch, Global Pollinator Watch and Global Mining Watch had qualifying artifacts. Follow-up on WMO’s atmospheric programmes found Global Greenhouse Gas Watch. The glaciers.com site uses the page title “Global Glacier Watch & Intelligence” and identifies its monitoring section as “Glacier Watch”. The peatland framework uses “Global Peatland Watch” as a proposed platform name. The NOAA paper title is “Global Drought Watch from Space”. Exact searches for Global Methane Watch led to Kayrros’s Methane Watch.
 
 | Date | Discovery query batch | Result records |
 | --- | --- | ---: |
@@ -79,8 +79,8 @@ Indexed domain-restricted batches on 2026-12-07 returned 18 result records each.
 ### Artifact dispositions
 
 - Monash lists a research project with the exact short title “Global Mining Watch” and dates from September 2022 to December 2023. A separate Earth Engine app uses the same slug. The sources reviewed did not establish a relationship between them. [Monash research record](https://research.monash.edu/en/projects/global-mining-watch-a-large-scale-geo-spatial-analysis-from-globa/).
-- WRI dates the Forest-to-Nature rename to 2026. The registry uses 2026 for the successor and preserves 2014 as the launch of the Forest platform. [WRI release](https://www.wri.org/news/release-global-forest-watch-becomes-global-nature-watch-expanding-cover-more-land-ecosystems).
-- Global Water Watch’s landing page says the map became unavailable in November 2026. The archive remains downloadable. The registry marks the live platform’s end in 2026 and uses the data-deficient status during the suspension. [Global Water Watch](https://www.globalwaterwatch.earth/).
+- WRI dates the Forest-to-Nature rename to 2026. Round 1 used 2026 for the successor and 2014 for the interactive Forest platform. [WRI release](https://www.wri.org/news/release-global-forest-watch-becomes-global-nature-watch-expanding-cover-more-land-ecosystems).
+- Global Water Watch’s landing page says the map became unavailable in November 2026. The archive remains downloadable. The Round 1 registry recorded 2026 as an end year. [Global Water Watch](https://www.globalwaterwatch.earth/).
 - DLR’s 2022 presentation corroborates the 2021 Global Seagrass Watch lead. The card retains data-deficient status because launch timing, service currency and a distributable footprint remain unclear. [DLR research publication](https://elib.dlr.de/194635/).
 - Kelpwatch meets rule (b) through its name. The project is expanding across regions. [The Nature Conservancy](https://www.nature.org/en-us/newsroom/kelpwatch-expansion/).
 - Earthwatch brands its freshwater project “FreshWater Watch”. The reviewed “Global Freshwater Watch” results supplied no exact-name artifact. [Earthwatch Europe](https://earthwatch.org.uk/toolsresources/freshwater/).
@@ -139,3 +139,79 @@ The remaining cards have no verified live map URL. Global Water Watch’s map su
 ## Link health check
 
 The registry link checker ran twice in dry-run mode on 2026-12-07. The final run received HTTP 200 for 20 of 22 site URLs. iNaturalist returned HTTP 403 for the Bat project, and the Global * Watch public address returned HTTP 404. The final run printed prospective status-check issues for those two repeated responses. The Seagrass card uses DLR’s publication because the FOSS4G record’s TLS certificate was expired during the first pass.
+
+## Round 2 census and audits
+
+Checked 2026-12-07. The launch year is the earliest dated public artifact under the Watch’s name. A public preview or dataset qualifies. A grant record or announcement of future plans does not qualify. Reports and data releases can establish a date before a full web platform opens.
+
+### Launch and status checks
+
+| Watch | Evidence |
+| --- | --- |
+| Fishing | The 2014 prototype was demonstrated at the IUCN World Parks Congress. The public beta opened in 2016. Its footprint uses the latest full year in Zenodo v3.0, 2024, from the monthly fleet 0.1° archive. The daily fleet archive uses 0.01°. [SkyTruth](https://skytruth.org/blog/global-fishing-watch-goes-live), [archive](https://zenodo.org/records/14982712) |
+| Forest and Nature | WRI started the original Forest network in 1997 and published dated reports under its name by 2000. The interactive Forest platform opened in 2014. Nature opened in public preview in September 2025. Forest became Nature in September 2026. [First Forest report](https://www.wri.org/research/overview-logging-cameroon), [WRI chronology](https://www.wri.org/stories-changed-world/global-forest-watch), [Nature preview](https://hub.wri.org/events/2026/3/global-nature-watch-ai-powered-insights-nature-africa-and-beyond), [rename](https://www.wri.org/news/release-global-forest-watch-becomes-global-nature-watch-expanding-cover-more-land-ecosystems) |
+| Mangrove | The project began in 2011 and its first publicly available data version was published in 2018. The 2022 release updated an existing series. Version 4.1 reaches 2025. The audit uses the Alliance’s 147,256 km² for the mapped 2020 v4.0 baseline. [Alliance release](https://www.mangrovealliance.org/news/global-mangrove-watch-4-launch), [Alliance report](https://wwfeu.awsassets.panda.org/downloads/sowm-2024-hr.pdf#page=4) |
+| Pasture | The consortium presented its work publicly on 2023-04-12. The 30 m annual series reaches 2024. The footprint uses the 2022 1 km potential livestock land layer and the registry’s 50% mean score cutoff. [WRI](https://www.wri.org/events/2023/4/global-pasture-watch-mapping-monitoring-global-grasslands-livestock), [grassland series](https://research.wur.nl/en/datasets/global-pasture-watch-annual-grassland-class-and-extent-maps-at-30/), [potential-land product](https://zenodo.org/records/14933679) |
+| Dam | The May 2019 capture includes a public map. The consortium portal gives 302,450 km² for v1. The peer-reviewed paper gives 304,600 km² and 7,420 km³. Its storage comparison with the deduplicated ICOLD estimate of 7,334 km³ supports approximately full storage-volume coverage. The datasets use different inventories and the raw quotient exceeds 1. [2019 archive](https://web.archive.org/web/20190508172503/http://globaldamwatch.org/), [consortium](https://www.globaldamwatch.org/database), [paper](https://doi.org/10.1038/s41597-024-03752-9) |
+| Plastic | The FAQ specifies a planned monthly cadence and 25 countries at launch. Its May 2021 observation cutoff and the December 2022 public location snapshot both predate the December 2024 dormant cutoff. The API schema is public and the site operation responds with an authorization error. The point subset uses the project repository’s CC BY-NC terms. [FAQ](https://www.globalplasticwatch.org/faqs), [point release](https://github.com/earthrise-media/plastics/blob/912196bfa8e0559a815c3502c286d70f648b433c/data/site_metadata/sites_without_contours.geojson), [API schema](https://api.globalplasticwatch.org/openapi.json) |
+| Renewables | The September 2022 site capture introduces the planned atlas. March 2025 supplied the public atlas and dataset. Both pipelines use 4.7 m/pixel PlanetScope imagery and the repository publishes an MIT license. The planned twice-yearly update schedule does not establish a second public release. [Planet](https://www.planet.com/pulse/global-renewables-watch/), [paper](https://arxiv.org/html/2503.14860), [license](https://github.com/microsoft/global-renewables-watch/blob/main/LICENSE) |
+| Deltares Water | The map became unavailable in November 2026. The operators describe a pause to establish maintenance, and the September 2026 archive remains public. That archive date is within the 24-month minimum for Dormant. [Home page](https://www.globalwaterwatch.earth/), [archive](https://zenodo.org/records/22658942) |
+| Cooling | UNEP published editions in 2023 and 2025. The card’s latest date refers to the edition. [2023](https://wedocs.unep.org/items/7abd0943-4a4b-4df3-bf97-e07d701ac8c6), [2025](https://www.unep.org/en/publications/report/global-cooling-watch-2025) |
+| Greenhouse Gas | The WMO describes planned monthly net-flux products at 1° × 1°. The page describes the publication plan and lacks dates for a live flux series. [WMO](https://g3w.wmo.int/site/global-greenhouse-gas-watch-g3w?page=1) |
+| Seagrass | DLR’s presentations and papers establish a public method, Sentinel-2 and Google Earth Engine, and case studies in 28 countries. The Bahamas example covers March 2017 to March 2021. An update interval and a redistributable service footprint remain unverified. [DLR](https://elib.dlr.de/190711/), [EGU](https://meetingorganizer.copernicus.org/EGU23/EGU23-12753.html) |
+| Stratospheric Aerosol | The December 2025 EarthCARE workshop presented the named web portal. The current site publishes product dates and describes a typical 1–3-hour latency. [JAXA workshop](https://www.eorc.jaxa.jp/EARTHCARE/event/ws2025/poster-list-demos.html), [LATMOS](https://aerosolstrato.projet.latmos.ipsl.fr/) |
+| Pollution | CORDAP documents 2025 beta development. The public 2026 beta identifies WCS, Fluvio, Sparkgeo and the University of Queensland as leads. CORDAP lists Coral Vita among the project partners. The current public tool and data reuse terms are tracked separately. [CORDAP](https://cordap.org/projects/clean-reefs-a-pollution-mapping-and-assessment-tool/), [project](https://globalpollutionwatch.org/about) |
+
+### Reviewed names
+
+| Lead | Disposition |
+| --- | --- |
+| Global Lake Watch, UNEP | Strict. The UNEP and UNEP-DHI data hub links the `.com` artifact. [Data hubs](https://www.unep.org/en/who-we-are/data-hubs), [platform](https://www.globallakewatch.com/) |
+| Global Lake Watch, 2017 | Strict historical record. The earlier authors document the `.org` platform. The reviewed sources establish no transfer or shared operator with the UNEP platform. [2020 preprint](https://sentinel-hub.github.io/custom-scripts/sentinel-2/ulyssys_water_quality_viewer/doc/Ulyssys_Water_Quality_Viewer_supplementary_preprint.pdf#page=3) |
+| Global Ocean Watch | Strict. OceanSITES describes its multidisciplinary fixed mooring initiative. A 2019 OceanSITES report documents the name. WRI’s Ocean Watch is a separate candidate. [OceanSITES](https://ocean-sites.org/index.php/resarch-framework/), [2019 report](https://atlantos-h2020.eu/download/deliverables/D3.8_OceanSITES%20Networking%20Report_final.pdf#page=13) |
+| Global Water Watch, Auburn | Strict, id `water-auburn`. Auburn’s community monitoring project ran public workshops by 2004. [Operator](https://aaes.auburn.edu/globalwaterwatch/), [workshop history](https://gww.auburn.edu/2025/02/14/thank-you-again-gww-friends/) |
+| globalwaterwatch.com | Candidate. GlobalWaterWatch is a joined name and its EPA PFAS tap-water data cover the United States. [Project](https://www.globalwaterwatch.com/) |
+| Global Overberg Renosterveld Watch | Strict. SAEON Fynbos Node published a regional application in 2021 to monitor vegetation loss. [Launch](https://overbergrenosterveld.org.za/saeon-fynbos-node-launches-the-global-overberg-renosterveld-watch-application/) |
+| Global Barn Swallow Nest Watch | Strict. The English title is followed by translations. iNaturalist records confirm a public collection created in 2022. The footprint uses the project’s publicly available CC0 subset. [Project metadata](https://api.inaturalist.org/v1/projects/global-barn-swallow-nest-watch) |
+| Global Sand Watch | Strict. The repository dates to 2026-11-19 and the site publishes a structured archive of extraction evidence. [Public artifact](https://sadiulchyon.github.io/global-sand-watch/), [repository metadata](https://api.github.com/repos/sadiulchyon/global-sand-watch) |
+| Global ReefWatch | Strict under the archived spaced name Global Reef Watch, which appears next to Partners. The live site displays an expired-site page. The 2022 capture preserves the coral-reef platform description. Update timing, resolution and access terms remain unverified. [Archive](https://web.archive.org/web/20220110035846/https://www.globalreefwatch.org/) |
+| Global Biodiversity Watch by German Alumni Experts | Excluded. The full name adds words after Watch and describes an expert network. [Network](https://international-calice.org/reseaugbw.html) |
+| Global Flood Watch | Strict historical program. The 2010 Sentinel Asia paper documents flood monitoring with Dartmouth Flood Observatory. [Proceedings](https://www.isprs.org/proceedings/xxxviii/part8/pdf/jts35_20100301164014.pdf#page=3) |
+| Global Glacier Watch | Candidate under the monitoring section’s published name Glacier Watch. Glaciers.com uses an expanded document title. [Project](https://www.glaciers.com/) |
+| Global Mining Watch | Excluded for Monash. The grant page supplies no public artifact. The separately published Earth Engine tool is titled Global Mining Activities, and its paper gives no Monash connection. [Monash record](https://research.monash.edu/en/projects/global-mining-watch-a-large-scale-geo-spatial-analysis-from-globa/), [paper](https://doi.org/10.1038/s41467-025-67501-1) |
+| Locust Watch, CropWatch, NASA Ozone Watch | Candidates. The FAO tracks desert locusts across their range. CropWatch reports on crop production worldwide. NASA publishes ozone maps for both hemispheres. [FAO](https://www.fao.org/locust-watch/en), [CropWatch](https://cloud.cropwatch.com.cn/web/about), [NASA](https://ozonewatch.gsfc.nasa.gov/) |
+
+### Additional exact phrases
+
+Sixteen separate exact-phrase queries used the form “Global <noun> Watch” on 2026-12-07. The searches returned 66 records across four batches. None supplied a new strict artifact under those exact names.
+
+| Nouns |
+| --- |
+| Estuary Health, Ocean Heat, River Temperature, Glacier Lake |
+| Volcanic Ash, Soil Moisture, Reservoir Storage, Mine Tailings |
+| Snowpack, Beach Erosion, Dust Storm, Ocean Oxygen |
+| Saltwater Intrusion, Harmful Algal Bloom, River Ice, Urban Flood |
+
+The related results include NASA snow products and WMO’s Snow Watch, which is documented under Global Cryosphere Watch. [NASA](https://snow.nasa.gov/data), [WMO](https://wmo.int/themes/snow)
+
+### Certificate and DNS checks
+
+| Query | Result |
+| --- | --- |
+| [crt.sh with `global%watch.%`](https://crt.sh/?q=global%25watch.%25&output=json) | Response body reported unsupported use of `%`. |
+| [crt.sh with `%global%watch%`](https://crt.sh/?q=%25global%25watch%25&output=json) | The broad search returned 12 certificate records. None included `globalwetlandwatch.org`. |
+| [crt.sh for `globalwetlandwatch.org`](https://crt.sh/?q=globalwetlandwatch.org&output=json) | The exact-name control returned 57 certificate records for the known domain. |
+| [Cert Spotter issuance search with `global*watch.*`](https://api.certspotter.com/v1/issuances?domain=global%2Awatch.%2A&expand=dns_names) | Empty array. |
+| [Google DoH](https://dns.google/resolve) | 2,190 names, 56 resolved, 4 failed after retry. The reviewed public domains are in `data/scan/seen.json`. |
+
+```text
+Dry run: ok=True, new_count=0, open_sightings=0, dns_errors=4/2190
+```
+
+### Grid and link verification
+
+The 2026 grid has 38.63% unwatched Earth surface, 13.83% unwatched land and 48.64% unwatched ocean after the blanket and realm exclusions. The five Wetland probes agreed with the expected presence. Fishing and Eutrophication each set zero fully land cells and zero cells in row 719. The Eutrophication proxy uses the study’s water-depth limit with NOAA ETOPO 2022. [Study](https://doi.org/10.1038/s41467-021-26391-9), [NOAA](https://www.ncei.noaa.gov/products/etopo-global-relief-model)
+
+Single-Watch cells account for 71.49% (438,326/613,127) of covered cells, above the 50% target. Fishing is the sole included layer in 219,418 cells. The permanent-ice proxy is the sole included layer in 108,376 cells. Expanding a footprint into the open ocean or over polar ice would change the monitored subject or the evidence represented.
+
+The read-only link check fetched 176 distinct registry and candidate URLs. It returned 171 HTTP 200 responses, 5 known bot blocks and 0 failures. A concurrent curl pass encountered 14 known bot blocks and a TLS handshake failure for NASA Ozone Watch. The Python checker and web reader both opened the NASA homepage. [NASA](https://ozonewatch.gsfc.nasa.gov/)

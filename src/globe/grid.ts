@@ -4,11 +4,12 @@ export const WIDTH = 1440;
 export const HEIGHT = 720;
 export const CELLS = WIDTH * HEIGHT;
 export const STEP = 0.25;
-export const RAMP = ['#1d2f5c', '#27468f', '#3563c4', '#4f86f0', '#86b0ff', '#d6e4ff'];
+export const RAMP = ['#6891e1', '#7da6ee', '#92b8f8', '#a9c9ff', '#c0daff', '#e4edff'];
 export const UNWATCHED = '#ffb454';
 export const OCEAN = '#0c1424';
 export const LAND = '#1a2740';
-export const PREVIEW = '#78d6ff';
+export const SINGLE = '#64edff';
+export const PREVIEW = '#fa8fd4';
 
 export interface Grid {
   coverage: Uint32Array;
@@ -33,12 +34,21 @@ export function watchBit(watch: Watch): number {
   return watch.footprint.bit == null || watch.meta ? 0 : (1 << watch.footprint.bit) >>> 0;
 }
 
+export function observationStart(watch: Watch): number | null {
+  return watch.observed_from ?? watch.launched;
+}
+
 export function isAlive(watch: Watch, year: number): boolean {
-  return !watch.meta && watch.launched != null && watch.launched <= year && (watch.ended == null || year < watch.ended);
+  const start = observationStart(watch);
+  return !watch.meta && start != null && start <= year && (watch.ended == null || year < watch.ended);
 }
 
 export function isBlanket(watch: Watch): boolean {
   return watchBit(watch) !== 0 && (watch.audit.planet_share?.value ?? 0) >= 0.99;
+}
+
+export function isWholeRealm(watch: Watch): boolean {
+  return watch.footprint.kind === 'realm' && watch.footprint.fidelity === 'proxy';
 }
 
 export function maskOf(watches: readonly Watch[]): number {
@@ -47,6 +57,48 @@ export function maskOf(watches: readonly Watch[]): number {
 
 export function aliveMask(watches: readonly Watch[], year: number, blankets = false): number {
   return maskOf(watches.filter((watch) => isAlive(watch, year) && (blankets || !isBlanket(watch))));
+}
+
+export function isolatedCells({ coverage }: Grid, bit: number): Position[] {
+  const points: Position[] = [];
+  for (let cell = 0; cell < coverage.length; cell++) {
+    if (!(coverage[cell] & bit)) continue;
+    const col = cell % WIDTH;
+    const left = col === 0 ? cell + WIDTH - 1 : cell - 1;
+    const right = col === WIDTH - 1 ? cell - WIDTH + 1 : cell + 1;
+    if (!((coverage[left] | coverage[right] | coverage[cell - WIDTH] | coverage[cell + WIDTH]) & bit)) {
+      points.push(positionAt(cell));
+    }
+  }
+  return points;
+}
+
+export function nearestCoveredCell({ coverage }: Grid, bit: number, [lon, lat]: Position): Position | null {
+  if (coverage[cellAt(lon, lat)] & bit) return [lon, lat];
+  const latitude = lat * radians;
+  const north = Math.sin(latitude);
+  const across = Math.cos(latitude);
+  const longitudes = Array.from({ length: WIDTH }, (_, col) => (
+    Math.cos(((col + 0.5) * STEP - 180 - lon) * radians)
+  ));
+  let nearest = -1;
+  let best = -Infinity;
+  for (let row = 0; row < HEIGHT; row++) {
+    const phi = (90 - (row + 0.5) * STEP) * radians;
+    const meridional = Math.sin(phi) * north;
+    const zonal = Math.cos(phi) * across;
+    const start = row * WIDTH;
+    for (let col = 0; col < WIDTH; col++) {
+      const cell = start + col;
+      if (!(coverage[cell] & bit)) continue;
+      const alignment = meridional + zonal * longitudes[col];
+      if (alignment > best) {
+        best = alignment;
+        nearest = cell;
+      }
+    }
+  }
+  return nearest < 0 ? null : positionAt(nearest);
 }
 
 export function popcount(value: number): number {

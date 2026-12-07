@@ -1,12 +1,13 @@
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { dataAsset } from '../data/load';
+import { domainMeasure, globalMeasure, planetMeasure, spatialResolution } from '../data/gauge';
 import { cadenceNames, cadences, sensorNames, statusNames, watchURL, type Watch } from '../data/types';
 import type { State } from '../state';
-import { CopyLink, Out, percent, SectionHeading, Wordmark } from './common';
+import { CopyLink, Out, SectionHeading, Wordmark } from './common';
 
 export function matchesSearch(watch: Watch, term: string) {
-  const text = [watch.name, watch.noun, ...watch.operators.map((operator) => operator.name)].join(' ').toLowerCase();
+  const text = [watch.name, watch.noun, ...watch.operators.flatMap(({ name, short }) => [name, short])].join(' ').toLowerCase();
   return term.trim().toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }
 
@@ -76,6 +77,9 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
   const { audit } = watch;
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const mapped = watch.footprint.bit != null;
+  const global = globalMeasure(watch);
+  const area = planetMeasure(watch);
+  const domain = domainMeasure(watch);
   const href = watchURL(watch);
   const access = [watch.access.open == null ? null : watch.access.open ? 'Open' : 'Restricted',
     watch.access.license, watch.access.api ? 'API available' : null, watch.access.account_required ? 'Account required' : null].filter(Boolean).join(' · ');
@@ -89,7 +93,9 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
     </header>
     <p class="watch-problem">{watch.problem ?? 'Unverified'}</p>
     <p class="watch-summary">{watch.summary ?? 'Unverified'}</p>
-    {mapped && coverage && !thumbnailFailed ?
+    {watch.footprint.kind === 'global' ? <div class="range-image everywhere">
+      <span class="everywhere-grid" aria-hidden="true" /><strong>Everywhere</strong>
+    </div> : mapped && coverage && !thumbnailFailed ?
       <img class="range-image" width="360" height="180" loading="lazy" decoding="async"
         src={dataAsset(`thumbs/${watch.id}.png`)} alt={`${watch.noun} coverage on an equirectangular map`}
         onError={() => setThumbnailFailed(true)} /> :
@@ -100,7 +106,7 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
       <div><dt>Since</dt><dd>{watch.launched ?? 'Unverified'}{watch.ended && `–${watch.ended}`}</dd></div>
       <div><dt>Form</dt><dd>{watch.form}</dd></div>
       <div><dt>Sensors</dt><dd>{watch.sensors.map((name) => sensorNames[name]).join(', ') || 'Unverified'}</dd></div>
-      <div><dt>Resolution</dt><dd>{audit.resolution ?? 'Unverified'}</dd></div>
+      <div><dt>Resolution</dt><dd>{spatialResolution(watch)}</dd></div>
       <div><dt>Updates</dt><dd>{watch.cadence ? cadenceNames[watch.cadence] : 'Unverified'}</dd></div>
       <div><dt>Data access</dt><dd>{watch.links.data ? <Out href={watch.links.data}>{access || 'Unverified'}</Out> : access || 'Unverified'}</dd></div>
     </dl>
@@ -109,14 +115,17 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
       <h4>Name audit</h4>
       <div class="audit-gauges">
         <div>
-          <span>Global</span><strong>{audit.planet_share ? <Out href={audit.planet_share.source}>{percent(audit.planet_share.value)}</Out> : 'Unverified'}</strong>
-          <small>of Earth’s surface</small>
-          {audit.planet_share && <meter min="0" max="1" value={audit.planet_share.value} aria-label="Planet share" />}
-          {audit.domain_share && <small><Out href={audit.domain_share.source}>{percent(audit.domain_share.value)} of {audit.domain_share.of}</Out></small>}
+          <span>Global</span>
+          <strong>{global.kind === 'none' ? global.text : <Out href={global.source}>{global.text}</Out>}</strong>
+          {area && <>
+            <small>{global.kind === 'sites' && <><Out href={area.source}>{area.text}</Out> </>}of Earth’s surface</small>
+            <meter min="0" max="1" value={area.value} aria-label="Planet share" />
+          </>}
+          {domain && <small><Out href={domain.source}>{domain.text}</Out></small>}
         </div>
         <div><span>*</span><strong>{watch.noun}</strong>
           <small>{watch.sensors.map((sensor) => sensorNames[sensor]).join(' · ') || 'Unverified'}</small>
-          <small>{audit.resolution ?? 'Unverified'}</small></div>
+          <small>{spatialResolution(watch)}</small></div>
         <div><span>Watch</span><strong>{watch.cadence ? cadenceNames[watch.cadence] : 'Unverified'}</strong>
           <small>Latest data <span>{audit.latest_data ?? 'Unverified'}</span></small>
           <small>Checked {audit.checked}</small></div>

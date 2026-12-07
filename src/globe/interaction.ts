@@ -15,8 +15,10 @@ export function interact(element: HTMLElement, state: State, controls: Controls)
   const pointers = new Map<number, Point>();
   let down: Point | null = null;
   let dragged = false;
-  let lastTouchTap = -Infinity;
+  let ignoredTouch = false;
+  let clickTimer: number | undefined;
   let settleTimer: number | undefined;
+  const touchLayout = matchMedia('(max-width: 1023px)');
   const location = (event: { clientX: number; clientY: number }): Point => {
     const rect = element.getBoundingClientRect();
     return [event.clientX - rect.left, event.clientY - rect.top];
@@ -29,15 +31,17 @@ export function interact(element: HTMLElement, state: State, controls: Controls)
 
   const onDown = (event: PointerEvent) => {
     if (event.button !== 0) return;
-    controls.rememberCenter();
+    if (event.pointerType !== 'touch') controls.rememberCenter();
     element.setPointerCapture(event.pointerId);
     const point = location(event);
     if (pointers.size === 0) {
       down = point;
       dragged = false;
+      ignoredTouch = false;
     } else {
+      controls.rememberCenter();
       dragged = true;
-      lastTouchTap = -Infinity;
+      ignoredTouch = false;
     }
     pointers.set(event.pointerId, point);
   };
@@ -45,12 +49,22 @@ export function interact(element: HTMLElement, state: State, controls: Controls)
     const point = location(event);
     const previous = pointers.get(event.pointerId);
     if (!previous) {
-      controls.hover(...point);
+      if (event.pointerType !== 'touch') controls.hover(...point);
       return;
     }
     const other = [...pointers].find(([id]) => id !== event.pointerId)?.[1];
     pointers.set(event.pointerId, point);
-    if (!dragged && down && Math.hypot(point[0] - down[0], point[1] - down[1]) < 4) return;
+    if (!dragged && down) {
+      const dx = Math.abs(point[0] - down[0]), dy = Math.abs(point[1] - down[1]);
+      if (event.pointerType === 'touch' && touchLayout.matches) {
+        if (ignoredTouch || (dx < 8 && dy < 8)) return;
+        if (dy > dx) {
+          ignoredTouch = true;
+          return;
+        }
+      } else if (Math.hypot(dx, dy) < 4) return;
+      controls.rememberCenter();
+    }
     dragged = true;
     controls.moving(true);
     controls.leave();
@@ -73,29 +87,36 @@ export function interact(element: HTMLElement, state: State, controls: Controls)
       state.sync();
       return;
     }
+    if (ignoredTouch) return;
     const point = location(event);
-    const now = performance.now();
-    if (event.pointerType === 'touch' && now - lastTouchTap < 280) {
-      zoom(1.5);
-      lastTouchTap = -Infinity;
+    if (event.pointerType === 'touch') {
+      controls.rememberCenter();
+      controls.probe(...point);
       return;
     }
-    if (event.pointerType === 'touch') lastTouchTap = now;
-    controls.probe(...point);
+    if (clickTimer !== undefined) return;
+    clickTimer = window.setTimeout(() => {
+      clickTimer = undefined;
+      controls.rememberCenter();
+      controls.probe(...point);
+    }, 500);
   };
   const onCancel = (event: PointerEvent) => {
     pointers.delete(event.pointerId);
     if (!pointers.size) {
       controls.moving(false);
-      state.sync();
+      if (dragged) state.sync();
     }
   };
   const onDouble = (event: MouseEvent) => {
     event.preventDefault();
+    window.clearTimeout(clickTimer);
+    clickTimer = undefined;
     controls.rememberCenter();
     zoom(1.5);
   };
   const onWheel = (event: WheelEvent) => {
+    if (touchLayout.matches && !event.ctrlKey) return;
     event.preventDefault();
     controls.rememberCenter();
     controls.moving(true);
@@ -129,6 +150,7 @@ export function interact(element: HTMLElement, state: State, controls: Controls)
   element.addEventListener('keydown', onKey);
   return () => {
     window.clearTimeout(settleTimer);
+    window.clearTimeout(clickTimer);
     element.removeEventListener('pointerdown', onDown);
     element.removeEventListener('pointermove', onMove);
     element.removeEventListener('pointerup', onUp);

@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { loadCoasts, loadFineCoast, loadGrid, type Coasts } from './data/load';
+import { loadCoasts, loadGrid, type Coasts } from './data/load';
 import type { RegistryData } from './data/types';
 import type { Grid } from './globe/grid';
 import { createState } from './state';
@@ -25,7 +25,6 @@ export function App({ registry }: { registry: RegistryData }) {
   const [coasts, setCoasts] = useState<Coasts | null>(null);
   const [error, setError] = useState<string | null>(registry.coverage ? null : 'Coverage data is unavailable.');
   const [heroNoun, setHeroNoun] = useState('*');
-  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     const hashChange = () => {
@@ -51,13 +50,7 @@ export function App({ registry }: { registry: RegistryData }) {
     let current = true;
     if (registry.coverage) loadGrid().then((value) => { if (current) setGrid(value); })
       .catch(() => { if (current) setError('Coverage data could not be loaded.'); });
-    loadCoasts().then((value) => {
-      if (!current) return;
-      setCoasts(value);
-      if (value.coarse === value.fine) {
-        loadFineCoast().then((fine) => { if (current) setCoasts({ ...value, fine }); }).catch(() => {});
-      }
-    }).catch(() => {});
+    loadCoasts().then((value) => { if (current) setCoasts(value); }).catch(() => {});
     return () => { current = false; };
   }, [registry]);
 
@@ -76,11 +69,17 @@ export function App({ registry }: { registry: RegistryData }) {
   }, [state]);
 
   const tab = state.sheet.value;
+  const expanded = state.sheetExpanded.value;
   const setTab = (sheet: 'layers' | 'probe') => { state.sheet.value = sheet; };
   return <>
+    <a class="skip-link" href="#map-surface" onClick={(event) => {
+      event.preventDefault();
+      document.getElementById('map')?.scrollIntoView();
+      document.getElementById('map-surface')?.focus({ preventScroll: true });
+    }}>Skip to the map</a>
     <a class="skip-link" href="#registry">Skip to the registry</a>
     <header class="site-header">
-      <a class="brand" href="#map" aria-label="Global * Watch map"><Wordmark noun={active === 'map' ? heroNoun : '*'} /></a>
+      <h1 class="brand"><a href="#map" aria-label="Global * Watch"><Wordmark noun={active === 'map' ? heroNoun : '*'} /></a></h1>
       <nav aria-label="Main navigation">{nav.map(([id, text]) => <a key={id} href={`#${id}`}
         aria-current={active === id ? 'location' : undefined}>{text}</a>)}</nav>
       <div class="nav-scan">{registry.fixture ? <span class="scan-line">Fixture data</span> : <ScanLine scan={registry.scan} />}</div>
@@ -101,22 +100,28 @@ export function App({ registry }: { registry: RegistryData }) {
     <main>
       <section id="map" aria-label="Mission Control" class={`mission sheet-${tab} ${expanded ? 'sheet-expanded' : ''}`}>
         <Globe state={state} grid={grid} coasts={coasts} loadError={error} />
-        <LayerPanel state={state} />
-        <ProbeDrawer state={state} grid={grid} />
         <TimeBar state={state} />
-        <div class="sheet-tabs" role="tablist" aria-label="Map panels">
-          <button id="layers-tab" role="tab" aria-selected={tab === 'layers'} aria-controls="map-layers"
-            onKeyDown={(event) => { if (event.key === 'ArrowRight') { event.preventDefault(); setTab('probe'); document.getElementById('probe-tab')?.focus(); } }}
-            onClick={() => setTab('layers')}>Layers</button>
-          <button id="probe-tab" role="tab" aria-selected={tab === 'probe'} aria-controls="map-probe"
-            onKeyDown={(event) => { if (event.key === 'ArrowLeft') { event.preventDefault(); setTab('layers'); document.getElementById('layers-tab')?.focus(); } }}
-            onClick={() => setTab('probe')}>Probe</button>
+        <div class="sheet-tabs">
+          <div role="tablist" aria-label="Map panels">
+            {(['layers', 'probe'] as const).map((id) => <button key={id} id={`${id}-tab`} role="tab"
+              aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} aria-controls={`map-${id}`}
+              onKeyDown={(event) => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const next = event.key === 'Home' ? 'layers' : event.key === 'End' || id === 'layers' ? 'probe' : 'layers';
+                setTab(next);
+                document.getElementById(`${next}-tab`)?.focus();
+              }}
+              onClick={() => setTab(id)}>{id === 'layers' ? 'Layers' : 'Probe'}</button>)}
+          </div>
           <button class="sheet-expand plain" type="button" aria-label={expanded ? 'Collapse map panels' : 'Expand map panels'}
-            aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? '⌄' : '⌃'}</button>
+            aria-expanded={expanded} onClick={() => { state.sheetExpanded.value = !expanded; }}>{expanded ? '⌄' : '⌃'}</button>
         </div>
+        <ProbeDrawer state={state} grid={grid} />
+        <LayerPanel state={state} />
       </section>
       <Registry watches={registry.watches} state={state} search={search} coverage={Boolean(registry.coverage)} />
-      <Candidates candidates={registry.candidates} />
+      <Candidates candidates={registry.candidates} watches={registry.watches} />
       <Charts watches={state.watches} earliest={state.earliest} />
       <Method registry={registry} watches={state.watches} />
       <About />

@@ -18,7 +18,7 @@ specs = [
     ("fixture-tidal", "Tidal", "coast", "dataset", "extant", 2015, None, None, None, 1, "polygons", "data", "sar", "annual", "outside the tidal footprint"),
     ("fixture-canopy", "Canopy", "land", "platform", "renamed", 1997, 2021, None, "fixture-grove", 2, "raster", "data", "optical", "annual", "outside the forest footprint"),
     ("fixture-grove", "Grove", "land", "platform", "extant", 2021, None, "fixture-canopy", None, 3, "raster", "data", "optical", "annual", "outside the grove footprint"),
-    ("fixture-basin", "Basin", "freshwater", "dataset", "newly-described", 2026, None, None, None, 4, "points", "data", "in-situ", "monthly", "no station in this cell"),
+    ("fixture-basin", "Basin", "freshwater", "dataset", "extant", 2026, None, None, None, 4, "points", "data", "in-situ", "monthly", "no station in this cell"),
     ("fixture-sky", "Sky", "air", "program", "extant", 1989, None, None, None, 31, "global", "data", "in-situ", "near-real-time", "outside the operating period"),
     ("fixture-frost", "Frost", "ice", "program", "dormant", 2013, None, None, None, 5, "polygons", "proxy", "thermal", "irregular", "no ice in this cell"),
     ("fixture-briefing", "Briefing", "land", "report", "extant", 2022, None, None, None, None, "none", None, "reports", "one-off", "no mapped footprint"),
@@ -46,7 +46,7 @@ grid_data = {
     2: land & (abs(lats) < 57),
     3: land & (abs(lats) < 77),
     4: ellipse(105, 13, 3, 3) | ellipse(121, 28, 2, 3) | ellipse(20, 55, 3, 2),
-    5: abs(lats) > 65,
+    5: lats > 65,
     31: np.ones_like(land),
 }
 pub = ROOT / "public/data"
@@ -107,5 +107,7 @@ data = ROOT / "data"
 for filename, content in files.items():
     (data / filename).write_text(yaml.safe_dump(content, sort_keys=False, allow_unicode=True))
 (data / "nouns.txt").write_text("Bog\nCurrent\nEstuary\nPollen\nSeed\nTidepool\n")
-(data / "scan/status.json").write_text(json.dumps(dict(last_run=STAMP, ok=True, new_count=0, open_sightings=0)) + "\n")
+(data / "scan/status.json").write_text(json.dumps(dict(
+    last_run=STAMP, last_success=STAMP, method="fixed-noun-doh", ok=True, new_count=0, open_sightings=0,
+)) + "\n")
 (data / "scan/seen.json").write_text("{}\n")

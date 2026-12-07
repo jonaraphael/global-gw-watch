@@ -4,10 +4,11 @@ import type { Position, Watch } from '../data/types';
 import type { Coasts } from '../data/load';
 import type { View } from '../state';
 import type { Frame } from './renderer';
-import { radians } from './grid';
+import { radians, SINGLE } from './grid';
 
 export interface Pin { city: string; point: Position; watches: Watch[] }
 export interface HitPin extends Pin { x: number; y: number; radius: number }
+export const HQ_COLOR = '#7fe6bc';
 const graticule = geoGraticule().step([30, 30]).stepMajor([30, 30])();
 const earth: GeoPermissibleObjects = { type: 'Sphere' };
 
@@ -42,7 +43,7 @@ export function pinsFor(watches: Watch[]): Pin[] {
 
 export function overlay(
   context: CanvasRenderingContext2D, frame: Frame, view: View, flat: boolean, moving: boolean,
-  coasts: Coasts | null, pins: Pin[], sites: Position[], arc: [Position, Position] | null,
+  coasts: Coasts | null, pins: Pin[], sites: Position[], soloCells: Position[], arc: [Position, Position] | null,
 ): HitPin[] {
   const projection = projectionFor(frame, view, flat);
   const path = geoPath(projection, context);
@@ -59,21 +60,25 @@ export function overlay(
   if (coasts) stroke(moving ? coasts.coarse : coasts.fine, '#91b5e092', 0.75);
   if (!flat) stroke(earth, '#7faaf6a6', 1.15);
 
-  context.fillStyle = '#9cc9ffa0';
-  context.beginPath();
-  for (const site of sites) {
-    const point = project(site);
-    if (!point) continue;
-    const [x, y] = point;
-    if (x >= 0 && y >= 0 && x <= frame.width && y <= frame.height) {
-      context.moveTo(x + 1.15, y);
-      context.arc(x, y, 1.15, 0, Math.PI * 2);
+  const dots = (positions: Position[], color: string, radius: number) => {
+    context.fillStyle = color;
+    context.beginPath();
+    for (const position of positions) {
+      const point = project(position);
+      if (!point) continue;
+      const [x, y] = point;
+      if (x >= 0 && y >= 0 && x <= frame.width && y <= frame.height) {
+        context.moveTo(x + radius, y);
+        context.arc(x, y, radius, 0, Math.PI * 2);
+      }
     }
-  }
-  context.fill();
+    context.fill();
+  };
+  dots(soloCells, SINGLE, 1.4);
+  dots(sites, '#9cc9ffa0', 1.15);
   if (arc) {
     context.setLineDash([5, 4]);
-    stroke({ type: 'LineString', coordinates: arc }, '#ffc878', 1.6);
+    stroke({ type: 'LineString', coordinates: arc }, HQ_COLOR, 1.6);
     context.setLineDash([]);
   }
 
@@ -82,10 +87,11 @@ export function overlay(
     const point = project(pin.point);
     if (!point) continue;
     const [x, y] = point;
+    if (x < 0 || y < 0 || x > frame.width || y > frame.height) continue;
     const radius = 4 + Math.min(7, Math.sqrt(pin.watches.length) * 1.6);
     context.beginPath();
     context.arc(x, y, radius, 0, Math.PI * 2);
-    context.fillStyle = '#ffbf73';
+    context.fillStyle = HQ_COLOR;
     context.fill();
     context.strokeStyle = '#272031';
     context.lineWidth = 1.4;

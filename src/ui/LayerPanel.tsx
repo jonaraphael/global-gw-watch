@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { groupOf, groups, statusNames } from '../data/types';
 import { isAlive, popcount, watchBit } from '../globe/grid';
 import type { State } from '../state';
@@ -5,6 +6,16 @@ import type { State } from '../state';
 export function LayerPanel({ state }: { state: State }) {
   const view = state.view.value;
   const density = !view.unwatched && view.enabled === state.available;
+  const list = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const element = list.current!;
+    const measure = () => setMore(element.scrollTop + element.clientHeight + 2 < element.scrollHeight);
+    const resize = new ResizeObserver(measure);
+    resize.observe(element);
+    element.addEventListener('scroll', measure, { passive: true });
+    return () => { resize.disconnect(); element.removeEventListener('scroll', measure); };
+  }, []);
   return <section class="layers panel" id="map-layers" role="tabpanel" aria-label="Layers">
     <div class="panel-heading"><h2>Layers</h2><span>{popcount(view.enabled)} enabled</span></div>
     <button type="button" class="layer-master" aria-pressed={density}
@@ -12,7 +23,7 @@ export function LayerPanel({ state }: { state: State }) {
       <span class="switch" /><strong>Watch density</strong>
       <span class="layer-all">All</span>
     </button>
-    <div class="layer-groups">
+    <div class="layer-groups" ref={list}>
       {groups.map(({ name }) => {
         const watches = state.watches.filter((watch) => groupOf(watch) === name);
         if (!watches.length) return null;
@@ -34,7 +45,10 @@ export function LayerPanel({ state }: { state: State }) {
                 <span class="switch" /><span class={isAlive(watch, view.year) ? '' : 'out-of-year'}>{watch.noun}</span>
               </label> : <a class="no-map-link" href={`#/watch/${watch.id}`}>{watch.noun}</a>}
               <span class={`status-dot ${watch.status}`} title={displayStatus}><span class="sr-only">{displayStatus}</span></span>
-              {watch.footprint.fidelity === 'proxy' && <span class="approx" title={watch.footprint.note ?? 'Proxy footprint'}>approx.</span>}
+              <span class="layer-notes">
+                {watch.launched == null && <span class="approx" title="Launch year unverified">undated</span>}
+                {watch.footprint.fidelity === 'proxy' && <span class="approx" title={watch.footprint.note ?? 'Proxy footprint'}>approx.</span>}
+              </span>
               {Boolean(bit) && <button class="plain solo" type="button" aria-label={`Show only ${watch.noun}`}
                 onClick={() => { state.preview.value = null; state.solo(watch); }}>only</button>}
               {Boolean(bit) && <button class="info plain" type="button" title={`Registry card for ${watch.name}`}
@@ -44,6 +58,7 @@ export function LayerPanel({ state }: { state: State }) {
         </section>;
       })}
     </div>
+    {more && <p class="layers-more">↓ More layers below</p>}
     <div class="layer-modes">
       <Mode label="Watchers" checked={view.watchers} detail="HQ pins" onChange={() => state.update({ watchers: !view.watchers })} />
       <Mode label="The Unwatched" checked={view.unwatched} onChange={() => state.update({ unwatched: !view.unwatched })} />

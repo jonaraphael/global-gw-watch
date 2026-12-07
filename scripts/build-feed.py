@@ -16,7 +16,7 @@ def atom(changes, names):
         return element
 
     changes = sorted(changes, key=lambda item: item["date"], reverse=True)
-    add(feed, "id", PUBLIC)
+    add(feed, "id", FEED)
     add(feed, "title", "Global * Watch")
     add(feed, "subtitle", "Confirmed changes to the registry and candidate list.")
     add(feed, "link", href=PUBLIC)

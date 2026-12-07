@@ -1,5 +1,5 @@
 import type { View } from '../state';
-import { HEIGHT, LAND, OCEAN, popcount, PREVIEW, radians, RAMP, UNWATCHED, WIDTH, type Grid } from './grid';
+import { HEIGHT, LAND, OCEAN, popcount, PREVIEW, radians, RAMP, SINGLE, UNWATCHED, WIDTH, type Grid } from './grid';
 import fragmentSource from './shader.frag?raw';
 
 export interface Frame {
@@ -8,7 +8,7 @@ export interface Frame {
   radius: number;
   dpr: number;
 }
-export interface Paint { mask: number; preview: number; unwatched: boolean }
+export interface Paint { mask: number; preview: number; single: boolean; unwatched: boolean }
 
 const vertexSource = `#version 300 es
 void main() {
@@ -47,6 +47,7 @@ export function globeRenderer(canvas: HTMLCanvasElement, grid: Grid | null) {
   const center = uniform('uCenter');
   const mask = uniform('uMask');
   const preview = uniform('uPreview');
+  const single = uniform('uSingle');
   const unwatched = uniform('uUnwatched');
 
   const texture = (unit: number, internal: number, format: number, type: number, bytes: ArrayBufferView) => {
@@ -72,6 +73,7 @@ export function globeRenderer(canvas: HTMLCanvasElement, grid: Grid | null) {
       gl.uniform2f(center, view.center[0] * radians, view.center[1] * radians);
       gl.uniform1ui(mask, paint.mask);
       gl.uniform1ui(preview, paint.preview);
+      gl.uniform1i(single, Number(paint.single));
       gl.uniform1i(unwatched, Number(paint.unwatched));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
@@ -85,7 +87,7 @@ export function globeRenderer(canvas: HTMLCanvasElement, grid: Grid | null) {
 
 const rgb = (hex: string) => [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16));
 const palette = RAMP.map(rgb);
-const ocean = rgb(OCEAN), ground = rgb(LAND), warm = rgb(UNWATCHED), highlight = rgb(PREVIEW);
+const ocean = rgb(OCEAN), ground = rgb(LAND), warm = rgb(UNWATCHED), highlight = rgb(PREVIEW), solo = rgb(SINGLE);
 const mix = (from: number, to: number, value: number) => from + (to - from) * value;
 
 export function flatRenderer(context: CanvasRenderingContext2D, grid: Grid | null) {
@@ -96,7 +98,7 @@ export function flatRenderer(context: CanvasRenderingContext2D, grid: Grid | nul
   const image = pixels.createImageData(WIDTH, HEIGHT);
   let previous = '';
   return (frame: Frame, view: View, paint: Paint) => {
-    const style = `${paint.mask}/${paint.preview}/${paint.unwatched}`;
+    const style = `${paint.mask}/${paint.preview}/${paint.single}/${paint.unwatched}`;
     if (style !== previous) {
       previous = style;
       const output = image.data;
@@ -104,11 +106,11 @@ export function flatRenderer(context: CanvasRenderingContext2D, grid: Grid | nul
         const ratio = (grid?.land[cell] ?? 0) / 255;
         const bits = grid?.coverage[cell] ?? 0;
         const count = popcount(bits & paint.mask);
-        const ramp = count && !paint.unwatched ? palette[Math.min(count, 6) - 1] : null;
+        const ramp = count && !paint.unwatched ? (paint.single ? solo : palette[Math.min(count, 6) - 1]) : null;
         for (let channel = 0; channel < 3; channel++) {
           let color = ramp?.[channel] ?? mix(ocean[channel], ground[channel], ratio);
           if (paint.unwatched && count === 0) color = mix(color, warm[channel], 0.66);
-          if (bits & paint.preview) color = mix(color, highlight[channel], 0.75);
+          if (bits & paint.preview) color = highlight[channel];
           output[pixel + channel] = color;
         }
         output[pixel + 3] = 255;

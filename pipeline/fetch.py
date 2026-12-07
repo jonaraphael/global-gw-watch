@@ -18,6 +18,7 @@ DAM_URL = "https://services8.arcgis.com/oTalEaSXAuyNT7xf/ArcGIS/rest/services/GD
 MAX_BYTES = 2_000_000_000
 INAT = {
     "bat": ("global-bat-watch", None),
+    "barn-swallow": ("global-barn-swallow-nest-watch", None),
     "pollinator": ("global-pollinator-watch", "2026-10-01"),
 }
 

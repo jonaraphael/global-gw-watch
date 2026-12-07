@@ -245,7 +245,7 @@
   noun: Basin
   realm: freshwater
   form: dataset
-  status: newly-described
+  status: extant
   status_checked: '2026-12-07'
   launched: 2026
   ended: null
@@ -375,7 +375,7 @@
   cadence: irregular
   audit:
     planet_share:
-      value: 0.09369221296335005
+      value: 0.046846106481675025
       method: computed
       source: https://fixture.test/fixture-frost
     domain_share: null

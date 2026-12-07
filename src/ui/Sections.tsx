@@ -5,8 +5,7 @@ import { CopyLink, Out, SectionHeading, Wordmark } from './common';
 
 const REPO = 'https://github.com/jonaraphael/global-gw-watch';
 const SIGHTINGS = REPO + '/issues?q=is%3Aissue%20state%3Aopen%20label%3Asighting';
-const REPORT = REPO + '/issues/new?title=Sighting%3A%20&labels=sighting&body=Name%3A%20%0AURL%3A%20%0AWhat%20it%20watches%3A%20';
-export const PUBLIC = 'https://jonaraphael.com/globalwatch/';
+const REPORT = REPO + '/issues/new?template=sighting.yml';
 
 export function ReportLink() {
   return <Out href={REPORT}>Report a sighting ↗</Out>;
@@ -14,8 +13,10 @@ export function ReportLink() {
 
 export function ScanLine({ scan }: { scan: RegistryData['scan'] }) {
   const count = scan.open_sightings;
-  return <span class="scan-line">Last scan: {scan.last_run?.slice(0, 10) ?? 'Pending'}
-    {scan.last_run && !scan.ok && ' (failed)'} · {count} {count === 1 ? 'sighting' : 'sightings'} under review</span>;
+  const lastSuccess = scan.last_success ?? (scan.ok ? scan.last_run : null);
+  return <span class="scan-line">Last successful scan {lastSuccess
+    ? <time dateTime={lastSuccess}>{lastSuccess.slice(0, 10)}</time> : 'pending'}
+    {' · '}{count} {count === 1 ? 'sighting' : 'sightings'} under review</span>;
 }
 
 export function AlertsPanel({ scan }: { scan: RegistryData['scan'] }) {
@@ -25,6 +26,9 @@ export function AlertsPanel({ scan }: { scan: RegistryData['scan'] }) {
       <h2>Get alerts</h2>
       <p>The Atom feed lists confirmed changes. Sightings under review appear in the issue queue.</p>
       <ScanLine scan={scan} />
+      {scan.method && <p class="scan-method">{scan.method === 'fixed-noun-doh'
+        ? 'The scan uses DNS over HTTPS with a fixed noun list.' : `Scan method ${scan.method}`}</p>}
+      {scan.last_run && !scan.ok && <p>The latest run on <time dateTime={scan.last_run}>{scan.last_run.slice(0, 10)}</time> failed.</p>}
       <div class="alert-links">
         <a href={asset('feed.xml')}>Atom feed →</a>
         <CopyLink url={() => new URL(asset('feed.xml'), location.href).href} />
@@ -35,12 +39,22 @@ export function AlertsPanel({ scan }: { scan: RegistryData['scan'] }) {
   </details>;
 }
 
-export function Candidates({ candidates }: { candidates: RegistryData['candidates'] }) {
+const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+
+export function Candidates({ candidates, watches }: { candidates: RegistryData['candidates']; watches: Watch[] }) {
+  const names = new Set(watches.map(({ name }) => nameKey(name)));
+  const counts = new Map<string, number>();
+  for (const { proposed_name } of candidates) {
+    const key = nameKey(proposed_name);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
   return <section id="candidates" class="content-section">
     <SectionHeading title="Global Watches to watch for">Environmental monitoring efforts that could take the name.</SectionHeading>
     <div class="candidate-grid">
       {candidates.map((candidate) => <article class="candidate-card" key={candidate.id} id={`candidate-${candidate.id}`}>
-        <p class="eyebrow">Proposed name</p>
+        <p class="eyebrow">Proposed name
+          {(names.has(nameKey(candidate.proposed_name)) || (counts.get(nameKey(candidate.proposed_name)) ?? 0) > 1) &&
+            <span class="name-taken">Name taken</span>}</p>
         <h3><Wordmark noun={candidate.proposed_name.replace(/^Global\s+|\s+Watch$/gi, '')} /></h3>
         <div class="candidate-current">
           <Out href={candidate.url}>{candidate.name} ↗</Out>
@@ -92,13 +106,16 @@ export function Method({ registry, watches }: { registry: RegistryData; watches:
       <dl class="method-status">{Object.entries(statusNames).map(([key, label]) =>
         <div key={key}><dt>{label}</dt><dd>{statusRules[key as keyof typeof statusRules]}</dd></div>)}</dl>
       <h3>Daily scan</h3>
-      <p>The scan searches certificate-transparency logs for new global*watch domains. If the log query fails, the scan resolves
-        domains assembled from the noun list. New domains enter the sighting queue. Confirmed changes appear in the Atom feed.</p>
+      <p>The scan builds domain names from a fixed noun list and ten suffixes, then checks them for address records using
+        DNS over HTTPS. It retries failed lookups once. A run succeeds when at most 1% of lookups fail. Newly seen domains
+        with address records enter the sighting queue for review. Confirmed changes appear in the Atom feed.</p>
+      <p>Census research and visitor sightings can find efforts outside the noun list or hosted under other domains.</p>
       <h3>Limitations</h3>
       <p>Cells are 0.25°, about 28 km at the equator. A covered cell can include places outside the original footprint.
         Proxy footprints give an approximate range. Registry cards give the date each status was checked.</p>
       <p>Global Watches covering at least 99% of the planet are blanket Watches. The map excludes them from density and
-        The Unwatched by default. Unwatched area uses cosine latitude weights and the Natural Earth land-mask fraction.</p>
+        The Unwatched by default. The Unwatched also excludes whole-realm proxy masks. Unwatched area uses cosine latitude
+        weights and the Natural Earth land-mask fraction.</p>
       <h3>Attribution and licenses</h3>
       <p>Natural Earth supplies the public-domain coastlines, land mask, country polygons and marine polygons.
         Registry data uses <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out>.</p>
@@ -121,31 +138,27 @@ export function About() {
 }
 
 const missions = [
-  (noun: string) => `Track changes in the global distribution of ${noun.toLowerCase()} and publish a common record for researchers and public agencies.`,
-  (noun: string) => `Maintain a public inventory of ${noun.toLowerCase()} observations and update it when new records become available.`,
-  (noun: string) => `Map ${noun.toLowerCase()} across borders and document where observations remain sparse.`,
-  (noun: string) => `Collect comparable observations of ${noun.toLowerCase()} and publish the methods used to measure change.`,
+  (subject: string) => `Track changes in the global distribution of ${subject} and publish a common record for researchers and public agencies.`,
+  (subject: string) => `Maintain a public inventory of observations of ${subject} and update it when new records become available.`,
+  (subject: string) => `Map ${subject} across borders and document where observations remain sparse.`,
+  (subject: string) => `Collect comparable observations of ${subject} and publish the methods used to measure change.`,
 ];
 
 export function Unclaimed({ registry }: { registry: RegistryData }) {
-  const used = new Set([
-    ...registry.watches.map(({ noun }) => noun.toLowerCase()),
-    ...registry.candidates.map(({ proposed_name }) => proposed_name.replace(/^Global\s+|\s+Watch$/gi, '').toLowerCase()),
-  ]);
-  const available = [...new Set(registry.nouns)].filter((noun) => !used.has(noun.toLowerCase()));
+  const available = registry.nouns;
   const [index, setIndex] = useState(0);
   const [mission, setMission] = useState(0);
   const noun = available[index];
   return <section class="content-section unclaimed" id="unclaimed">
     <details>
       <summary><h2>Unclaimed</h2><span>{available.length} nouns</span></summary>
-      {noun && <div class="unclaimed-body"><h3><Wordmark noun={noun} /></h3>
-        <p>{missions[mission](noun)}</p>
+      {noun && <div class="unclaimed-body"><h3><Wordmark noun={noun.name} /></h3>
+        <p>{missions[mission](noun.subject)}</p>
         <button type="button" disabled={available.length < 2} onClick={() => {
           setIndex((index + 1 + Math.floor(Math.random() * (available.length - 1))) % available.length);
           setMission((mission + 1) % missions.length);
         }}>Shuffle noun</button>
-        <p class="muted">No such organization exists. Domain availability not checked.</p>
+        <p class="muted">This name is absent from the census and the domains recorded by the scan.</p>
       </div>}
     </details>
   </section>;

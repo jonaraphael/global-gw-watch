@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install link check dependencies
-        run: python -m pip install PyYAML==6.0.2 tldextract==5.3.0
+        run: python -m pip install PyYAML==6.0.3
       - name: Retrieve the last successful check
         run: |
           run_id="$(gh run list --workflow links.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"

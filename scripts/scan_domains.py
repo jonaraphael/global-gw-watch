@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check certificate transparency and DNS for Global Watch domains."""
+"""Check DNS for Global Watch domains generated from the registry's noun list."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -18,16 +18,11 @@ import time
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-import tldextract
-
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "data" / "scan"
-CT_URL = "https://crt.sh/?q=global%25watch.%25&output=json"
 DNS_URL = "https://dns.google/resolve"
 TLDS = "org earth io com net global world eco info app".split()
 USER_AGENT = "Global-Watch-Registry/1.0"
-DOMAIN = re.compile(r"global[a-z0-9-]*watch\.[a-z0-9.-]+")
-PUBLIC_SUFFIX = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None)
 DNS_LOCK = Lock()
 next_dns_request = 0.0
 
@@ -50,26 +45,6 @@ def fetch_json(url, timeout, limit):
     if len(body) > limit:
         raise ValueError("Response exceeds size limit")
     return json.loads(body)
-
-
-def registrable(host):
-    host = host.strip().lower().removeprefix("*.").rstrip(".")
-    result = PUBLIC_SUFFIX(host).top_domain_under_public_suffix
-    return result if DOMAIN.fullmatch(result) else None
-
-
-def from_ct():
-    records = fetch_json(CT_URL, timeout=25, limit=20_000_000)
-    if not isinstance(records, list):
-        raise ValueError("Expected certificate rows")
-    domains = set()
-    for record in records:
-        for field in ("name_value", "common_name"):
-            for host in record.get(field, "").splitlines():
-                if name := registrable(host):
-                    domains.add(name)
-    print(f"CT {CT_URL}: {len(records)} certificate rows, {len(domains)} registrable domains", flush=True)
-    return domains
 
 
 def dns_query(name, record_type):
@@ -122,7 +97,7 @@ def from_dns():
             if errors == len(batch) == offset + len(batch):
                 raise OSError(f"First {errors} DoH lookups failed")
     print(f"DoH: {len(names)} names, {len(domains)} resolved, {errors} failed", flush=True)
-    return domains, errors
+    return domains, errors, len(names)
 
 
 class TitleParser(HTMLParser):
@@ -195,16 +170,13 @@ def main():
     seen_path = STATE / "seen.json"
     status_path = STATE / "status.json"
     seen = read_json(seen_path, {})
-    num_open = read_json(status_path, {}).get("open_sightings", 0)
+    previous = read_json(status_path, {})
+    num_open = previous.get("open_sightings", 0)
     num_new = 0
     ok = False
-    dns_errors = 0
+    dns_errors = dns_names = 0
     try:
-        try:
-            domains = from_ct()
-        except (OSError, ValueError, AttributeError, TypeError) as error:
-            print(f"CT failed: {error}", flush=True)
-            domains, dns_errors = from_dns()
+        domains, dns_errors, dns_names = from_dns()
         pending = sorted(domains.difference(seen))
         issues = [] if args.dry_run else github_issues("sighting", state="all")
         existing = {issue["title"] for issue in issues}
@@ -230,18 +202,24 @@ def main():
                     num_open += 1
                 seen[domain] = now.date().isoformat()
                 num_new += 1
-        ok = dns_errors == 0
+        ok = dns_names > 0 and dns_errors * 100 <= dns_names
     except (OSError, ValueError, RuntimeError, KeyError, TypeError) as error:
         print(f"Scan failed: {error}", flush=True)
     if args.dry_run:
-        print(f"Dry run: ok={ok}, new_count={num_new}, open_sightings={num_open}", flush=True)
+        print(f"Dry run: ok={ok}, new_count={num_new}, open_sightings={num_open}, "
+              f"dns_errors={dns_errors}/{dns_names}", flush=True)
     else:
+        completed_at = now.isoformat(timespec="seconds")
         write_json(seen_path, seen)
         write_json(status_path, {
-            "last_run": now.isoformat(timespec="seconds"),
+            "last_run": completed_at,
+            "last_success": completed_at if ok else previous.get("last_success"),
+            "method": "fixed-noun-doh",
             "ok": ok,
             "new_count": num_new,
             "open_sightings": num_open,
+            "dns_names": dns_names,
+            "dns_errors": dns_errors,
         })
 
 

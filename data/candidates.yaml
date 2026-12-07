@@ -11,10 +11,11 @@
     hq: null
   url: https://kelpwatch.org/
   realm: coast
-  scope: global
+  scope: regional
   rule: b
   proposed_name: Global Kelp Watch
-  summary: Kelpwatch uses satellite observations to map surface kelp canopy and compare its extent over time.
+  summary: Kelpwatch maps surface kelp canopy along the west coast of North America and in waters off Namibia and
+    South Africa.
   why: Its name omits Global.
   sources:
   - url: https://www.nature.org/en-us/newsroom/kelpwatch-expansion/
@@ -26,15 +27,15 @@
     url: https://www.seagrasswatch.org/
     role: lead
     hq: null
-  url: https://www.seagrasswatch.org/seagrasswatch/
+  url: https://www.seagrasswatch.org/
   realm: coast
   scope: global
   rule: b
-  proposed_name: Global Seagrass Watch
+  proposed_name: Global Seagrass Survey Watch
   summary: Seagrass-Watch coordinates field surveys of seagrass beds with standardized sampling and community participation.
   why: Its name omits Global.
   sources:
-  - url: https://www.seagrasswatch.org/seagrasswatch/
+  - url: https://www.seagrasswatch.org/
     supports: name, operators, realm, scope, summary, why
 - id: methane-watch
   name: Methane Watch
@@ -76,7 +77,7 @@
   realm: land
   scope: regional
   rule: b
-  proposed_name: Global Mining Watch
+  proposed_name: Global Mine Disturbance Watch
   summary: Amazon Mining Watch analyzes satellite imagery to map mining-related land disturbance across the Amazon.
   why: Its name identifies a region.
   sources:
@@ -113,12 +114,14 @@
   realm: ocean
   scope: global
   rule: b
-  proposed_name: Global Ocean Watch
+  proposed_name: Global Ocean Indicators Watch
   summary: Ocean Watch brings together data on marine ecosystems and human activities for ocean planning and policy.
-  why: Its name omits Global.
+  why: Its name omits Global. OceanSITES uses the name Global Ocean Watch for a separate mooring initiative.
   sources:
   - url: https://www.wri.org/initiatives/ocean-watch
     supports: name, operators, realm, scope, summary, why
+  - url: https://ocean-sites.org/index.php/resarch-framework/
+    supports: why
 - id: resource-watch
   name: Resource Watch
   operators:
@@ -225,7 +228,7 @@
   realm: coast
   scope: global
   rule: b
-  proposed_name: Global Sand Watch
+  proposed_name: Global Marine Dredging Watch
   summary: Marine Sand Watch uses vessel tracking and machine learning to estimate marine dredging activity.
   why: Its name omits Global.
   sources:
@@ -282,7 +285,7 @@
   realm: air
   scope: global
   rule: a
-  proposed_name: Global Methane Watch
+  proposed_name: Global Methane Plume Watch
   summary: UNEP’s system uses satellite observations to identify large methane emissions and relay detections to
     governments and facility operators.
   why: It tracks large methane emission events worldwide.
@@ -292,8 +295,8 @@
 - id: globalriverwatch
   name: GlobalRiverWatch
   operators:
-  - name: GlobalRiverWatch
-    url: https://globalriverwatch.com/
+  - name: GlobalRiverWatch project
+    url: https://globalriverwatch.com/about.html
     role: lead
     hq: null
   url: https://globalriverwatch.com/about.html
@@ -301,9 +304,95 @@
   scope: global
   rule: a
   proposed_name: Global River Watch
-  summary: GlobalRiverWatch combines river level readings from national gauge networks and its own sensors in a
-    shared map.
+  summary: GlobalRiverWatch aggregates public river gauge readings. Sensor owners can also view their own readings
+    in private dashboards.
   why: It combines river gauge feeds worldwide.
   sources:
   - url: https://globalriverwatch.com/about.html
+    supports: name, operators, realm, scope, summary, why
+- id: locust-watch
+  name: Locust Watch
+  operators:
+  - name: Food and Agriculture Organization of the United Nations
+    url: https://www.fao.org/
+    role: lead
+    hq: null
+  url: https://www.fao.org/locust-watch/en
+  realm: land
+  scope: regional
+  rule: b
+  proposed_name: Global Locust Watch
+  summary: FAO publishes desert locust field assessments, forecasts and outbreak bulletins. Its monitoring covers
+    the desert locust’s range in Africa and Asia.
+  why: Its name omits Global.
+  sources:
+  - url: https://www.fao.org/locust-watch/en
+    supports: name, operators, realm, scope, summary, why
+- id: cropwatch
+  name: CropWatch
+  operators:
+  - name: Aerospace Information Research Institute, Chinese Academy of Sciences
+    url: https://english.aircas.cas.cn/
+    role: lead
+    hq: null
+  url: https://cloud.cropwatch.com.cn/web/about
+  realm: land
+  scope: global
+  rule: a
+  proposed_name: Global Crop Conditions Watch
+  summary: CropWatch combines remote sensing and ground indicators to monitor crop production worldwide.
+  why: Its name uses a single word.
+  sources:
+  - url: https://cloud.cropwatch.com.cn/web/about
+    supports: name, operators, realm, scope, summary, why
+- id: ozone-watch
+  name: NASA Ozone Watch
+  operators:
+  - name: NASA Goddard Space Flight Center
+    url: https://www.nasa.gov/goddard/
+    role: lead
+    hq: null
+  url: https://ozonewatch.gsfc.nasa.gov/
+  realm: air
+  scope: global
+  rule: b
+  proposed_name: Global Ozone Watch
+  summary: NASA publishes satellite-derived ozone maps for both hemispheres and tracks Antarctic ozone depletion.
+  why: Its name omits Global.
+  sources:
+  - url: https://ozonewatch.gsfc.nasa.gov/
+    supports: name, operators, realm, scope, summary, why
+- id: tap-water
+  name: GlobalWaterWatch
+  operators:
+  - name: GlobalWaterWatch project
+    url: https://www.globalwaterwatch.com/
+    role: lead
+    hq: null
+  url: https://www.globalwaterwatch.com/
+  realm: freshwater
+  scope: regional
+  rule: b
+  proposed_name: Global Tap Water Watch
+  summary: The site presents EPA PFAS test results for United States drinking water systems.
+  why: Its joined name accompanies a United States dataset.
+  sources:
+  - url: https://www.globalwaterwatch.com/
+    supports: name, operators, realm, scope, summary, why
+- id: glacier-watch
+  name: Glacier Watch
+  operators:
+  - name: Glaciers.com
+    url: https://www.glaciers.com/
+    role: lead
+    hq: null
+  url: https://www.glaciers.com/
+  realm: ice
+  scope: global
+  rule: b
+  proposed_name: Global Glacier Change Watch
+  summary: The Glacier Watch section of Glaciers.com publishes glacier updates and links to observations worldwide.
+  why: The section is named Glacier Watch.
+  sources:
+  - url: https://www.glaciers.com/
     supports: name, operators, realm, scope, summary, why

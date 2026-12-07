@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { Position } from '../data/types';
+export { percent } from '../data/gauge';
 
 export function Out({ href, children, class: className }: { href: string; children: ComponentChildren; class?: string }) {
   return <a href={href} target="_blank" rel="noopener" class={className}>{children}</a>;
@@ -12,12 +13,6 @@ export function Wordmark({ noun = '*' }: { noun?: string }) {
 
 export function coordinateLine([lon, lat]: Position) {
   return `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'}  ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`;
-}
-
-export function percent(value: number) {
-  if (!Number.isFinite(value)) return 'Unverified';
-  if (value > 0 && value < 0.0001) return '<0.01%';
-  return new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: value < 0.1 ? 2 : 1 }).format(value);
 }
 
 export function CopyLink({ url, class: className }: { url: () => string; class?: string }) {

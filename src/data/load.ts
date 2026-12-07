@@ -64,11 +64,6 @@ export async function loadCoasts(): Promise<Coasts> {
   return { coarse, fine: fine ? shape(coarseWorld, fine) : coarse };
 }
 
-export async function loadFineCoast(): Promise<Shape> {
-  const land = await json<World>('land-50m.topo.json');
-  return shape(land, 'land');
-}
-
 let placeData: Promise<Places> | undefined;
 function loadPlaces(): Promise<Places> {
   return placeData ??= Promise.all([
