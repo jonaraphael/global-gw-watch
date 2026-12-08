@@ -269,9 +269,6 @@ export function Globe({ state, grid, coasts, unwatchedDetails, loadError }: Prop
   }
 
   return <div class="map-stage">
-    <div class="map-header">
-      <span class="eyebrow map-readout"><span class="map-indicator" /> Mission Control</span>
-    </div>
     {!state.hasProbed.value && <p class="tap-probe-hint map-readout">Tap the globe to see who’s watching</p>}
     <div id="map-surface" class="map-surface" ref={area} tabIndex={0} role="region" aria-label="Coverage map. The registry provides the full list of Watches."
       aria-describedby="map-keys" data-renderer={renderer}>

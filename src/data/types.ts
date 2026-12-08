@@ -14,6 +14,11 @@ export interface Operator {
   independent?: true;
 }
 export const runsWatch = ({ role }: Operator) => role === 'lead' || role === 'partner';
+/** True when every operator running the Watch is an individual's project. */
+export const independentWatch = ({ operators }: { operators: Operator[] }) => {
+  const runners = operators.filter(runsWatch);
+  return runners.length > 0 && runners.every(({ independent }) => independent);
+};
 
 export interface UpdateSeries {
   label: string;

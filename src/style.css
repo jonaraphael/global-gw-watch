@@ -179,18 +179,15 @@ img { max-width: 100%; }
 .map-surface:focus-visible { outline-offset: -4px; }
 .map-surface:active { cursor: grabbing; }
 .map-surface canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: inherit; }
-.map-header, .map-bottom {
+.map-bottom {
   position: absolute; pointer-events: none; z-index: 2;
   left: clamp(13px, 2vw, 25px); right: clamp(13px, 2vw, 25px);
   display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted);
 }
-.map-header { top: 19px; }
 .map-readout { min-width: 0; padding: 4px 7px; border: 1px solid var(--line); border-radius: 4px; background: #0c1424; }
-.map-header .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--text); white-space: nowrap; }
-.map-indicator { width: 7px; height: 7px; border-radius: 100%; background: var(--blue); box-shadow: 0 0 0 3px #5b8cff33; }
 .map-coordinate, .ramp, .map-keys { font: 10px var(--mono); text-transform: uppercase; letter-spacing: .045em; }
 .tap-probe-hint { display: none; }
-/* Read by assistive technology at all times; shown under the title while the map has keyboard focus and the Headquarters list is closed. */
+/* Read by assistive technology at all times; shown below the Headquarters button while the map has keyboard focus and the Headquarters list is closed. */
 .map-keys {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
@@ -352,9 +349,15 @@ details.probe-group:last-of-type { border-bottom: 1px solid var(--line); }
 .watch-status { display: inline-flex; align-items: center; gap: 7px; }
 .status-badge { padding: 2px 5px; display: inline-flex; align-items: center; gap: 5px; background: #1b2940; border-radius: 3px; color: #dae5f8; font-size: 10px; }
 .checked { color: var(--dim); font-size: 10px; }
+/* A Watch run by one person gets a greyer card with a dashed edge. */
+.watch-card.independent { background: #16181e; border: 1px dashed #464c5a; }
+.independent-tag { padding: 1px 5px; border: 1px dashed #626a7a; border-radius: 3px; color: #c8cdd7; font-size: 10px; }
 .watch-problem { font-weight: 650; margin-top: 13px; }
 .watch-summary { color: var(--muted); margin-top: 5px; }
 .range-image { display: block; width: 100%; height: auto; aspect-ratio: 2; border: 1px solid var(--line); border-radius: 4px; margin-top: 13px; object-fit: contain; background: #0c1424; }
+a.range-link { display: block; margin-top: 13px; border-radius: 4px; text-decoration: none; }
+.range-link .range-image { margin-top: 0; }
+.range-link:hover .range-image { border-color: #647ca8; }
 .range-image.no-range {
   display: grid; place-items: center; color: var(--dim); font: 12px var(--mono);
   background: repeating-linear-gradient(135deg,#0e1828,#0e1828 4px,#101b2d 4px,#101b2d 5px);
@@ -533,7 +536,6 @@ thead { color: var(--accent); }
   .sheet-tabs button[aria-selected="true"] { color: var(--text); font-weight: 700; }
   .sheet-tabs button[aria-selected="true"]::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: var(--blue); }
   .sheet-tabs .sheet-expand { margin-left: auto; align-self: center; padding: 3px 8px; font-size: 17px; }
-  .map-header { top: 13px; }
   .map-headquarters { top: 8px; }
   .map-bottom { bottom: 13px; }
   .map-coordinate { font-size: 9px; }
@@ -572,7 +574,7 @@ thead { color: var(--accent); }
   .probe > * { flex-shrink: 0; }
   .probe-place { order: -1; }
   .tap-probe-hint {
-    display: block; position: absolute; z-index: 2; top: 42px; left: 13px; pointer-events: none;
+    display: block; position: absolute; z-index: 2; top: 13px; left: 13px; pointer-events: none;
     color: var(--muted); font-size: 11px;
   }
 }
@@ -584,7 +586,6 @@ thead { color: var(--accent); }
   .brand .wordmark { gap: .22em; }
   .nav-search .search-icon { display: none; }
   .nav-search input { padding-inline: 6px; }
-  .map-header { display: none; }
   .tap-probe-hint { top: 7px; font-size: 10px; padding-block: 2px; }
   .map-headquarters { top: 36px; }
   .map-controls.controls-unwatched { top: 7px; }

@@ -19,7 +19,7 @@ Live address: `https://jonaraphael.com/globalwatch/`, served by GitHub Pages.
 | Topic | Decision |
 |---|---|
 | Brand | `Global * Watch`. It replaces "Global GW Watch" everywhere. |
-| Layout | Direction A, "Mission Control": [wireframes/index.html](wireframes/index.html), section A. Where the wireframe and this spec differ, this spec wins. |
+| Layout | Direction A: [wireframes/index.html](wireframes/index.html), section A. Where the wireframe and this spec differ, this spec wins. |
 | Scope | Environmental subjects only. |
 | Ownership | Personal project, byline Jona Raphael. No SkyTruth branding. |
 | Hosting | GitHub Pages, public address `jonaraphael.com/globalwatch`. |
@@ -127,7 +127,7 @@ Each candidate gets a proposed `Global * Watch` name.
 
 One page. Sections in this order, each with an anchor:
 
-1. **Mission Control**: the first viewport (section 7).
+1. **Globe** `#map`: the first viewport (section 7).
 2. **Registry** `#registry`: one card per strict entry (section 8).
 3. **Watches to watch for** `#candidates` (section 9).
 4. **State of the Watches** `#state`: charts (section 10).
@@ -139,7 +139,7 @@ Top nav, left to right: wordmark, Map, Registry, To watch for, State, Method, a 
 
 Wordmark: `GLOBAL * WATCH`, weight 800, with the asterisk in the accent color. In the hero state the asterisk cycles through the registry's nouns ("Global Fishing Watch", "Global Mangrove Watch") and settles back on `*`. `<title>` is `Global * Watch`.
 
-## 7. Mission Control
+## 7. Globe view
 
 ### 7.1 Layout
 
@@ -148,7 +148,7 @@ Desktop, 1024 px and wider, per wireframe A:
 - Nav bar, 56 px.
 - Layer panel on the left, 280 px.
 - Globe in the center.
-- Probe drawer on the right, 300 px. Before the first probe it shows two lines: "The registry lists N environmental monitoring efforts named Global * Watch." and "Pick a point on the globe to see which ones cover it." On phones the map hint reads "Tap the globe to see who's watching". While the map has keyboard focus at 768 px and wider, a hint under the Mission Control label lists the arrow, plus/minus and Enter keys.
+- Probe drawer on the right, 300 px. Before the first probe it shows two lines: "The registry lists N environmental monitoring efforts named Global * Watch." and "Pick a point on the globe to see which ones cover it." On phones the map hint reads "Tap the globe to see who's watching". While the map has keyboard focus at 768 px and wider, a hint at the top left of the map lists the arrow, plus/minus and Enter keys.
 - Time bar along the bottom, 88 px, to the right of the layer panel.
 
 The five regions fill the first viewport, and the page scrolls below it.
@@ -252,18 +252,20 @@ One card per strict entry:
 - **Status badge** (8.3), with the data date beside it. A Watch that publishes several series shows each short series label with its latest observation date ("Extent through 2025 · Loss alerts through Jun 2026").
 - **Problem**: one sentence, 30 words at most, on what the Watch exists to solve.
 - **Summary**: 60 words at most, on what it does and how.
-- **Range thumbnail**: a 360×180 equirectangular image from the pipeline, or "No map".
+- **Range thumbnail**: a 360×180 equirectangular image from the pipeline, or "No map". Clicking it opens the same page as "Visit ↗" in a new tab; it stays out of the tab order because "Visit ↗" already carries the link.
 - **Fields**: run by, since, form, sensors, resolution, updates, data access.
 - **Tagline**, quoted, when the Watch publishes one.
 - **Name audit**: three gauges (8.2).
 - **Lineage**: predecessor and successor links.
 - **Actions**: "Visit ↗", "Show on globe", "Copy link".
 
+A Watch whose every lead and partner operator is an independent developer (`independent: true`) gets a greyer card with a dashed edge and an "Independent project" tag beside the status badge, marking it as one person's project with no institution behind it.
+
 **Watches over time** opens the registry, above the controls (owner decision, 2026-12-07). It is a step line of alive strict entries by year with a `<details>` data table. Hover, tap or the arrow keys move a crosshair that reads the year, the count and the Watches launched that year. An **Extrapolate** button animates an exponential least-squares fit to the yearly counts and pushes both axes out until the fit reaches the human population (8.3 billion, UN World Population Prospects 2024, 2026 medium variant). The crossing point is annotated "Global Watcher Watch" with its year; a note states the doubling time and the source. Reduced motion skips the animation. "Reset" returns to the observed range.
 
 Controls above the grid: text search; filters for realm, status, form and sensor; sort by name, launch year, planet share or cadence.
 
-Selecting "Show on globe" scrolls to Mission Control with that layer soloed. One entry for Global * Watch itself closes the registry, flagged `meta: true` and left out of every count, chart and layer.
+Selecting "Show on globe" scrolls to the globe with that layer soloed. One entry for Global * Watch itself closes the registry, flagged `meta: true` and left out of every count, chart and layer.
 
 ### 8.2 The name audit
 

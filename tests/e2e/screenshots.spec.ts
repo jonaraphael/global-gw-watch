@@ -34,9 +34,6 @@ async function checkMapContrast(page: Page) {
     expect(alpha, label).toBe(1);
     expect(ratio, label).toBeGreaterThanOrEqual(4.5);
   }
-  const clipped = await map.locator('.map-header .map-readout').evaluateAll((elements) =>
-    elements.filter((element) => element.scrollWidth > element.clientWidth).map((element) => element.textContent));
-  expect(clipped).toEqual([]);
   return Math.min(...samples.map(({ ratio }) => ratio)).toFixed(2);
 }
 

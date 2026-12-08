@@ -110,7 +110,7 @@ export function App({ initialRegistry }: { initialRegistry: RegistryData }) {
     </header>
     <main>
       {state.missingWatch.value && <p class="watch-notice" role="status">This Watch is absent from the registry. <a href="#registry">Browse the registry</a></p>}
-      <section id="map" aria-label="Mission Control" class={`mission sheet-${tab} ${expanded ? 'sheet-expanded' : ''}`}>
+      <section id="map" aria-label="Globe" class={`mission sheet-${tab} ${expanded ? 'sheet-expanded' : ''}`}>
         <Globe state={state} grid={grid} coasts={coasts} unwatchedDetails={unwatchedDetails} loadError={error} />
         <TimeBar state={state} />
         <div class="sheet-tabs">

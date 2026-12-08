@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { dataAsset } from '../data/load';
 import { domainMeasure, globalMeasure, planetMeasure, spatialResolution } from '../data/gauge';
-import { cadenceLabel, runsWatch, sensorNames, serviceLabel, statusNames, watchURL, type NameEvidence, type Operator, type Watch } from '../data/types';
+import { cadenceLabel, independentWatch, runsWatch, sensorNames, serviceLabel, statusNames, watchURL, type NameEvidence, type Operator, type Watch } from '../data/types';
 import { watchBit } from '../globe/grid';
 import { registrySorts, type State } from '../state';
 import { CopyLink, Out, SectionHeading, WatchLink, Wordmark } from './common';
@@ -84,8 +84,16 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
     watch.access.license, watch.access.api ? 'API available' : null, watch.access.account_required ? 'Account required' : null].filter(Boolean).join(' · ');
   const watchHash = '#/watch/' + watch.id;
   const qualifier = watch.display_name?.startsWith(`${watch.name} `) ? watch.display_name.slice(watch.name.length) : null;
+  const independent = independentWatch(watch);
+  const range = mapped && watch.footprint.kind === 'global' ? <div class="range-image everywhere">
+    <span class="everywhere-grid" aria-hidden="true" /><strong>Everywhere</strong>
+  </div> : mapped && coverage && !thumbnailFailed ?
+    <img class="range-image" width="360" height="180" loading="lazy" decoding="async"
+      src={dataAsset(`thumbs/${watch.id}.png`)} alt={`${watch.noun} coverage on an equirectangular map`}
+      onError={() => setThumbnailFailed(true)} /> :
+    <div class="range-image no-range">{mapped ? 'Range unavailable' : watch.footprint.fidelity === 'planned' ? 'Planned footprint' : 'No map'}</div>;
 
-  return <article class="watch-card" id={`watch-${watch.id}`} tabIndex={-1}>
+  return <article class={`watch-card${independent ? ' independent' : ''}`} id={`watch-${watch.id}`} tabIndex={-1}>
     <header class="watch-heading">
       <h3>{watch.display_name && !qualifier ? watch.display_name : <><Wordmark noun={watch.noun} />{qualifier}</>}</h3>
       {nameEvidence && <p class="watch-name-evidence">Name as published: <Out href={nameEvidence.url}>“{nameEvidence.quote}” ↗</Out>
@@ -93,6 +101,7 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
       <div class="watch-status">
         <span class={`status-badge ${watch.status}`}><i />{statusNames[watch.status]}</span>
         <span class="checked">Checked <time dateTime={watch.status_checked}>{watch.status_checked}</time></span>
+        {independent && <span class="independent-tag">Independent project</span>}
       </div>
       <div class="watch-dates">
         {evidence && <Out href={evidence.source}>Operation documented <time dateTime={evidence.date}>{evidence.date.slice(0, 7)}</time> ↗</Out>}
@@ -106,13 +115,8 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
     </header>
     <p class="watch-problem">{watch.problem ?? 'Unverified'}</p>
     <p class="watch-summary">{watch.summary ?? 'Unverified'}</p>
-    {mapped && watch.footprint.kind === 'global' ? <div class="range-image everywhere">
-      <span class="everywhere-grid" aria-hidden="true" /><strong>Everywhere</strong>
-    </div> : mapped && coverage && !thumbnailFailed ?
-      <img class="range-image" width="360" height="180" loading="lazy" decoding="async"
-        src={dataAsset(`thumbs/${watch.id}.png`)} alt={`${watch.noun} coverage on an equirectangular map`}
-        onError={() => setThumbnailFailed(true)} /> :
-      <div class="range-image no-range">{mapped ? 'Range unavailable' : watch.footprint.fidelity === 'planned' ? 'Planned footprint' : 'No map'}</div>}
+    {/* The map opens the same page as "Visit", so it stays out of the tab order and the accessibility tree. */}
+    {href ? <a class="range-link" href={href} target="_blank" rel="noopener" tabIndex={-1} aria-hidden="true">{range}</a> : range}
     <div class="card-actions">
       {href && <Out href={href} class="button primary">{watch.status === 'extinct' ? 'Archive ↗' : 'Visit ↗'}</Out>}
       {mapped && !watch.meta && <button type="button" onClick={() => state.showOnMap(watch)}>Show on globe</button>}

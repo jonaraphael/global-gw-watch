@@ -142,7 +142,7 @@ test('shows name and operating evidence beside the Dam status and release', asyn
   await expect(card.locator('.watch-heading')).toContainText('Dormant');
   await expect(card.locator('.watch-heading')).toContainText('Last data release 2024-07');
   await expect(card.locator('.name-audit').getByText(/91\.5% of estimated .*storage/)).toHaveCount(1);
-  await expect(card.locator('img + .card-actions')).toContainText('Show on globe');
+  await expect(card.locator('.range-link:has(> img.range-image) + .card-actions')).toContainText('Show on globe');
 });
 
 test('dates each Mangrove series in the card header', async ({ page }) => {
@@ -803,6 +803,23 @@ test('publishes a link-preview image and favicon', async ({ page }) => {
   expect(image.headers()['content-type']).toBe('image/png');
   const icon = await page.request.get(await page.locator('link[rel="icon"]').getAttribute('href') ?? '');
   expect(icon.status()).toBe(200);
+});
+
+test('opens the Watch site from a card map and marks independent projects', async ({ page, context }) => {
+  await page.goto('./#/watch/bat');
+  const bat = page.locator('#watch-bat');
+  await expect(bat).toHaveClass(/\bindependent\b/);
+  await expect(bat.locator('.independent-tag')).toHaveText('Independent project');
+  await expect(page.locator('#watch-mangrove')).not.toHaveClass(/\bindependent\b/);
+  await expect(page.locator('.independent-tag')).toHaveCount(await page.locator('.watch-card.independent').count());
+  const visit = await bat.locator('.card-actions a.primary').getAttribute('href');
+  const map = bat.locator('a.range-link');
+  await expect(map).toHaveAttribute('href', visit!);
+  await expect(map).toHaveAttribute('tabindex', '-1');
+  await context.route('**/*', (route) => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.fulfill({ body: 'stub' }));
+  const [opened] = await Promise.all([context.waitForEvent('page'), map.click()]);
+  expect(opened.url()).toBe(visit);
+  await expect(page.getByText('Mission Control')).toHaveCount(0);
 });
 
 test.describe('phone', () => {
