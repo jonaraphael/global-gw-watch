@@ -68,7 +68,7 @@ img { max-width: 100%; }
   padding: 0 23px; position: sticky; top: 0; z-index: 10;
   background: #101829; border-bottom: 1px solid var(--line);
 }
-.brand { flex: 0 0 auto; width: clamp(170px, 16vw, 232px); font-size: 16px; white-space: nowrap; }
+.brand { flex: 0 0 auto; width: 252px; font-size: 16px; white-space: nowrap; }
 .brand a { display: inline-flex; align-items: center; max-width: 100%; color: var(--text); text-decoration: none; }
 .brand .wordmark { display: inline-flex; align-items: baseline; gap: .35em; min-width: 0; }
 .brand .wordmark > span { min-width: 1ch; color: #8ab0ff; overflow: hidden; text-overflow: ellipsis; }
@@ -498,7 +498,7 @@ thead { color: var(--accent); }
 @media (max-width: 1023px) {
   :root { --header: 84px; }
   .site-header {
-    display: grid; grid-template: 44px 39px / clamp(110px, 31vw, 194px) minmax(0, 1fr);
+    display: grid; grid-template: 44px 39px / clamp(150px, 45vw, 206px) minmax(0, 1fr);
     gap: 0 10px; padding-inline: 12px;
   }
   .brand { grid-area: 1 / 1; font-size: 13px; width: 100%; }
@@ -578,7 +578,7 @@ thead { color: var(--accent); }
 }
 @media (max-width: 359px) {
   :root { --header: 70px; }
-  .site-header { grid-template: 36px 33px / 128px minmax(0, 1fr); column-gap: 10px; padding-inline: 10px; }
+  .site-header { grid-template: 36px 33px / 150px minmax(0, 1fr); column-gap: 10px; padding-inline: 10px; }
   .site-header nav { gap: 4px; }
   .site-header nav a { padding-inline: 2px; }
   .brand .wordmark { gap: .22em; }

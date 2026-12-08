@@ -17,6 +17,23 @@ const nav = [
   ['registry', 'Registry'], ['candidates', 'To watch for'], ['state', 'State'], ['method', 'Method'],
 ];
 
+
+// The header gives the wordmark a fixed width so the search field never moves; the cycle shows only nouns that fit it.
+function fitsBrand(noun: string) {
+  const link = document.querySelector<HTMLElement>('.brand a');
+  const mark = link?.querySelector<HTMLElement>('.wordmark');
+  if (!link || !mark) return true;
+  const probe = mark.cloneNode(true) as HTMLElement;
+  probe.setAttribute('aria-hidden', 'true');
+  probe.style.cssText = 'position: absolute; visibility: hidden; pointer-events: none;';
+  const slot = probe.querySelector<HTMLElement>('span')!;
+  slot.textContent = noun;
+  slot.style.overflow = 'visible';
+  link.append(probe);
+  const fits = probe.getBoundingClientRect().width <= link.parentElement!.getBoundingClientRect().width - 1;
+  probe.remove();
+  return fits;
+}
 export function App({ initialRegistry }: { initialRegistry: RegistryData }) {
   const [{ registry, grid }, setCoverage] = useState<{ registry: RegistryData; grid: Grid | null }>({ registry: initialRegistry, grid: null });
   const state = useMemo(() => createState(registry), [registry]);
@@ -54,10 +71,10 @@ export function App({ initialRegistry }: { initialRegistry: RegistryData }) {
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     if (preference.matches || !state.watches.length) return;
-    const cycle = state.watches.map(({ noun }) => noun);
+    const cycle = state.watches.map(({ noun }) => noun).filter(fitsBrand).slice(0, 9);
     let index = 0;
     const timer = window.setInterval(() => {
-      if (index === Math.min(cycle.length, 9) || state.interacted.peek() || preference.matches) {
+      if (index === cycle.length || state.interacted.peek() || preference.matches) {
         setHeroNoun('*');
         window.clearInterval(timer);
       } else setHeroNoun(cycle[index++]);

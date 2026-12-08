@@ -794,6 +794,17 @@ test('keeps the idle globe turning past the first seconds and stops it on drag',
   expect(Buffer.compare(still, await canvas.screenshot())).toBe(0);
 });
 
+test('publishes a link-preview image and favicon', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://jonaraphael.com/global-gw-watch/og-image.png');
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+  const image = await page.request.get('./og-image.png');
+  expect(image.status()).toBe(200);
+  expect(image.headers()['content-type']).toBe('image/png');
+  const icon = await page.request.get(await page.locator('link[rel="icon"]').getAttribute('href') ?? '');
+  expect(icon.status()).toBe(200);
+});
+
 test.describe('phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
   test('keeps search usable through the wordmark animation at 320 px', async ({ page }) => {
@@ -815,7 +826,14 @@ test.describe('phone', () => {
     const during = await search.boundingBox();
     expect(during?.width).toBe(initial?.width);
     expect(during!.width).toBeGreaterThanOrEqual(100);
-    for (let tick = 0; tick < 9; tick++) await page.clock.fastForward(450);
+    const shown = [await wildcard.textContent()];
+    for (let tick = 0; tick < 9; tick++) {
+      // No noun in the cycle is cut off by the fixed-width wordmark.
+      expect(await wildcard.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await page.clock.fastForward(450);
+      shown.push(await wildcard.textContent());
+    }
+    expect(shown).not.toContain('Renewables');
     await expect(wildcard).toHaveText('*');
     await search.fill('Watch');
     await expect(search).toHaveValue('Watch');
