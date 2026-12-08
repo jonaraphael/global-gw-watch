@@ -45,12 +45,16 @@ export function ProbeDrawer({ state, grid }: { state: State; grid: Grid | null }
       </div>
       <button class="plain probe-close" aria-label="Clear probe" onClick={() => state.update({ probe: null })}>×</button>
     </div>}
-    {!probe ? <p class="probe-hint">Select a location on the globe, or focus the globe and press Enter.</p> :
+    {!probe ? <div class="probe-hint">
+      <p>The registry lists {state.watches.length} environmental monitoring efforts named Global <span class="accent">*</span> Watch.</p>
+      <p>Pick a point on the globe to see which ones cover it.</p>
+    </div> :
       <div class="probe-content" aria-live="polite">
         {grid ? <>
           <section class="probe-group" aria-labelledby="probe-watching" aria-describedby="probe-count probe-provenance">
             <h4 id="probe-watching">Watching here</h4>
-            <p id="probe-provenance" class="probe-provenance">{present.length - approximate} data-derived · {approximate} approximate</p>
+            <p id="probe-provenance" class="probe-provenance">{present.length
+              ? `${present.length - approximate} data-derived · ${approximate} approximate` : `None in ${year}.`}</p>
             {rows(present, 'present')}
           </section>
           <details class="probe-group" data-group="absent"><summary>Outside mapped footprint <span>{absent.length}</span></summary>

@@ -16,6 +16,10 @@ export function soleContributorLine(label: string, share: number) {
   return `${label} alone in grid cells spanning ${percent(share)} of Earth`;
 }
 
+export function onlyWatchLine(label: string, share: number) {
+  return `${label} is the only Watch mapped over ${percent(share)} of Earth`;
+}
+
 export function Out({ href, children, class: className }: { href: string; children: ComponentChildren; class?: string }) {
   return <a href={href} target="_blank" rel="noopener" class={className}>{children}</a>;
 }

@@ -164,7 +164,8 @@ test('probes the WebGL globe, changes layers and year, and opens a registry card
   page.on('response', (response) => { if (response.status() >= 400) failures.push(response.url()); });
   await ready(page);
   await expect(page).toHaveTitle('Global * Watch');
-  await expect(probe(page)).toContainText('Select a location on the globe, or focus the globe and press Enter.');
+  await expect(probe(page)).toContainText('Pick a point on the globe to see which ones cover it.');
+  await expect(page.locator('.map-stage')).not.toContainText(/orthographic|equirectangular|0\.25°/i);
   await map(page).click();
   await expect(probe(page)).not.toContainText('Cells are 0.25°');
   await expect(page.locator('#method')).toContainText('Cells are 0.25°, about 28 km at the equator.');
@@ -175,7 +176,9 @@ test('probes the WebGL globe, changes layers and year, and opens a registry card
   await expect(probe(page).locator('.probe-count')).toBeVisible();
   const hits = probe(page).locator('.probe-group[aria-labelledby="probe-watching"] li');
   const approximate = await hits.getByText(/^approx\./).count();
-  await expect(probe(page).locator('.probe-provenance')).toHaveText(`${await hits.count() - approximate} data-derived · ${approximate} approximate`);
+  const watching = await hits.count();
+  await expect(probe(page).locator('.probe-provenance')).toHaveText(watching
+    ? `${watching - approximate} data-derived · ${approximate} approximate` : /^None in \d{4}\.$/);
   const count = await probe(page).locator('.probe-count').innerText();
   const toggle = page.locator('#map-layers input[aria-label$=" layer"]').first();
   await expect(toggle).toBeChecked();
@@ -263,21 +266,22 @@ test('shows the Unwatched shares and mask membership for both selectable masks',
   await expect(fishingLayer).toBeDisabled();
   const legend = page.locator('.unwatched-legend');
   const heading = page.locator('.layer-heading > span');
+  const mapped = await page.locator('#map-layers input[aria-label$=" layer"]').count();
   for (const name of ['All footprints', 'Data-derived only']) {
     await legend.getByRole('radio', { name }).check();
     const dataOnly = name === 'Data-derived only';
     const { footprintCount, text } = await recomputeUnwatched(page, dataOnly ? 'data' : 'all');
-    const year = await page.locator('#watch-year').inputValue();
-    await expect(heading).toHaveText(`${footprintCount} ${dataOnly ? 'data-derived ' : ''}footprints used in ${year}`);
+    await expect(heading).toHaveText(`${footprintCount} of ${mapped} counted`);
     await expect(legend.locator('dd')).toHaveText(text);
     await expect(legend).not.toContainText(/footprints? used|A cell counts for a Watch|Footprint vintages|(?:Includes|Excludes) .*footprints/i);
     await expect(legend).toContainText(/\d+ operating Watch(?: has|es have) no map/);
-    await expect(legend).toContainText('Grid-cell area with no mapped footprint');
-    await expect(legend).toContainText(/alone in grid cells spanning .*% of Earth/);
+    await expect(legend).toContainText('No Watch mapped');
+    await expect(legend).not.toContainText(/grid.cell/i);
+    await expect(legend).toContainText(/is the only Watch mapped over .*% of Earth/);
     await expect(legend.getByRole('link', { name: 'How this is measured' })).toHaveAttribute('href', '#method-unwatched');
   }
   await page.getByRole('button', { name: 'Watch density Return' }).click();
-  await expect(heading).toHaveText(/1 selected · 1 drawing in \d+/);
+  await expect(heading).toHaveText(`1 of ${mapped} shown`);
   await expect(blanketLayer).toBeChecked();
   await expect(fishingLayer).not.toBeChecked();
   await expect(fishingLayer).toBeEnabled();
@@ -488,7 +492,7 @@ test('counts only Nature at the 2026 handoff and agrees with the growth table', 
   await growth.getByText('View data table', { exact: true }).click();
   await expect(growth.locator('tr', { has: page.getByRole('rowheader', { name: '2026', exact: true }) }).locator('td').first()).toHaveText(count);
   await expect(page.locator('.tick-track [title^="2025"]').first()).toHaveAttribute('title', /Nature preview/);
-  await expect(page.locator('.layer-heading > span')).toHaveText(/\d+ selected · \d+ drawing in 2026/);
+  await expect(page.locator('.layer-heading > span')).toHaveText(/^\d+ of \d+ shown$/);
   await expect(page.getByRole('checkbox', { name: 'Forest layer' })).toHaveAccessibleDescription('renamed 2026');
   await expect(page.getByRole('checkbox', { name: /^Water \(Deltares\) layer$/ })).toHaveAccessibleDescription('paused 2026');
   await expect(page.getByRole('checkbox', { name: 'Atmosphere layer' })).toHaveAccessibleDescription('blanket');
@@ -845,7 +849,7 @@ test.describe('phone', () => {
 
   test('opens the phone probe tab and exposes the sighting link', async ({ page }) => {
     await ready(page);
-    const hint = page.getByText('Tap the globe to probe a location', { exact: true });
+    const hint = page.getByText('Tap the globe to see who’s watching', { exact: true });
     await expect(hint).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('tab', { name: 'Layers' })).toHaveAttribute('aria-selected', 'true');
     await map(page).tap();
@@ -890,9 +894,9 @@ test.describe('phone', () => {
       const strip = stage.locator('.unwatched-legend');
       const layers = page.getByRole('tabpanel', { name: 'Layers' });
       const sheet = layers.locator('.unwatched-sheet');
-      await expect(strip).toContainText('Grid-cell area with no mapped footprint');
+      await expect(strip).toContainText('No Watch mapped');
       await expect(sheet).toContainText('operating Watches have no map');
-      await expect(sheet).toContainText(/alone in grid cells spanning .*% of Earth/);
+      await expect(sheet).toContainText(/is the only Watch mapped over .*% of Earth/);
       await expect(sheet).not.toContainText(/footprints? used|A cell counts for a Watch|Footprint vintages|(?:Includes|Excludes) .*footprints/i);
       await expect(strip.getByRole('link', { name: 'How this is measured' })).toHaveCount(0);
       const all = strip.getByRole('radio', { name: 'All footprints' });

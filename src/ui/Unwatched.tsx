@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { RegistryData } from '../data/types';
 import { unwatchedShares, watchBit, type Grid } from '../globe/grid';
 import type { State } from '../state';
-import { soleContributorLine } from './common';
+import { onlyWatchLine } from './common';
 
 export function useUnwatchedDetails(state: State, grid: Grid | null, coverage: RegistryData['coverage']) {
   const [figure, setFigure] = useState<{ grid: Grid; mask: number; shares: ReturnType<typeof unwatchedShares> } | null>(null);
@@ -26,7 +26,7 @@ export function useUnwatchedDetails(state: State, grid: Grid | null, coverage: R
   return {
     shares: censusFigure ?? gridFigure,
     noFootprint: censusCoverage?.no_footprint_operating ?? state.alive.value.filter((watch) => !watchBit(watch)).length,
-    sole: soleWatch && soleContributorLine(state.labelFor(soleWatch), publishedLargest?.share_of_earth ?? gridFigure?.soleShare ?? 0),
+    sole: soleWatch && onlyWatchLine(state.labelFor(soleWatch), publishedLargest?.share_of_earth ?? gridFigure?.soleShare ?? 0),
   };
 }
 

@@ -130,7 +130,7 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
         {watch.service?.source ? <Out href={watch.service.source}>{service}</Out> : service}
         {watch.service?.note && <span class="service-note">{watch.service.note}</span>}
       </dd></div>}
-      <div><dt>Form</dt><dd>{watch.form}</dd></div>
+      <div><dt>Form</dt><dd class="watch-form">{watch.form}</dd></div>
       <div><dt>Sensors</dt><dd>{watch.sensors.map((name) => sensorNames[name]).join(', ') || 'Unverified'}</dd></div>
       <div><dt>Resolution</dt><dd>{spatialResolution(watch)}</dd></div>
       <div><dt>Updates</dt><dd>{watch.series?.length ? watch.series.map((series) =>

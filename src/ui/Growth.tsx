@@ -122,7 +122,7 @@ export function WatchesOverTime({ watches, earliest, censusYear, labelFor }: Pro
     <figcaption>
       <div>
         <h3>Watches over time</h3>
-        <p>Watches operating in each year. Hover, tap or use the arrow keys to read a year.</p>
+        <p>Watches operating in each year.</p>
       </div>
       <button type="button" class="extrapolate" aria-pressed={target === 1} disabled={!fit}
         onClick={() => run(target === 1 ? 0 : 1)}>{target === 1 ? 'Reset' : 'Extrapolate'}</button>

@@ -34,15 +34,9 @@ async function checkMapContrast(page: Page) {
     expect(alpha, label).toBe(1);
     expect(ratio, label).toBeGreaterThanOrEqual(4.5);
   }
-  const projection = await map.locator('.map-projection').boundingBox();
-  const title = await map.locator('.map-header .eyebrow').boundingBox();
   const clipped = await map.locator('.map-header .map-readout').evaluateAll((elements) =>
     elements.filter((element) => element.scrollWidth > element.clientWidth).map((element) => element.textContent));
   expect(clipped).toEqual([]);
-  if (title && projection) {
-    expect(title.x + title.width).toBeLessThanOrEqual(projection.x);
-    expect(projection.x + projection.width).toBeLessThanOrEqual((await map.boundingBox())!.width);
-  }
   return Math.min(...samples.map(({ ratio }) => ratio)).toFixed(2);
 }
 
@@ -291,7 +285,7 @@ test('captures the round 5 views', async ({ page, browser, baseURL }) => {
 
   const capture = (name: string) => page.screenshot({ path: `${output}/${name}.png` });
   const probe = page.locator('#map-probe');
-  await expect(page.locator('.layer-heading')).toContainText(/selected · \d+ drawing in 2026/);
+  await expect(page.locator('.layer-heading')).toContainText(/\d+ of \d+ shown/);
   await page.locator('.layers').screenshot({ path: `${output}/layer-panel.png` });
 
   await ready(page, '/#/map?lon=14&lat=50&y=2026&p=14,50');
@@ -374,7 +368,7 @@ test('captures the round 6 views', async ({ page, browser, baseURL }) => {
 
   await page.getByRole('button', { name: 'Show only Pasture' }).click();
   await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
-  await expect(page.locator('.layer-heading')).toContainText(/\d+ footprints used in 2026/);
+  await expect(page.locator('.layer-heading')).toContainText(/\d+ of \d+ counted/);
   await expect(page.locator('.unwatched-legend dd')).toHaveText(/^Earth /);
   await page.mouse.move(800, 25);
   await capture('unwatched-header');
@@ -465,7 +459,7 @@ test('captures the round 7 views', async ({ page, browser, baseURL }) => {
   await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
   const legend = page.locator('.unwatched-legend');
   await expect(legend.locator('dd')).toHaveText(/^Earth /);
-  await expect(legend).toContainText(/alone in grid cells spanning .*% of Earth/);
+  await expect(legend).toContainText(/is the only Watch mapped over .*% of Earth/);
   await page.mouse.move(800, 25);
   await capture('unwatched-all');
   await legend.getByRole('radio', { name: 'Data-derived only' }).check();

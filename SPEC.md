@@ -148,7 +148,7 @@ Desktop, 1024 px and wider, per wireframe A:
 - Nav bar, 56 px.
 - Layer panel on the left, 280 px.
 - Globe in the center.
-- Probe drawer on the right, 300 px. Before the first probe it shows one hint line: "Explore this census of N Watches by clicking the globe or focusing it and pressing Enter."
+- Probe drawer on the right, 300 px. Before the first probe it shows two lines: "The registry lists N environmental monitoring efforts named Global * Watch." and "Pick a point on the globe to see which ones cover it." On phones the map hint reads "Tap the globe to see who's watching". While the map has keyboard focus at 768 px and wider, a hint under the Mission Control label lists the arrow, plus/minus and Enter keys.
 - Time bar along the bottom, 88 px, to the right of the layer panel.
 
 The five regions fill the first viewport, and the page scrolls below it.
@@ -166,7 +166,7 @@ The five regions fill the first viewport, and the page scrolls below it.
 - A row holds a toggle, the noun, a status dot, an "approx." tag when the footprint is a proxy, and an info button that scrolls to the registry card.
 - Hovering a row previews that Watch's footprint in the accent color. An "only" control on hover solos it.
 - "Watch density" at the top switches every layer on.
-- The panel header reads "N selected · M drawing in YEAR". A selected layer that does not draw states why under its name: not yet launched, renamed YEAR, paused YEAR, planned, last verified YEAR, or blanket.
+- The panel header reads "M of N shown" (M layers drawing out of N selected). A selected layer that does not draw states why under its name: not yet launched, renamed YEAR, paused YEAR, planned, last verified YEAR, or blanket.
 - Below the groups: "Watchers", "The Unwatched", and "Include blanket Watches (n)".
 - Entries in "No map" have no toggle and link to their card.
 
@@ -181,7 +181,7 @@ A **blanket Watch** has a planet share of 0.99 or more; Global Atmosphere Watch 
 Clicking the globe selects the cell under the pointer and fills the drawer:
 
 - **Place line.** Country or sea name from bundled Natural Earth polygons, with the coordinates to one decimal. No geocoding service.
-- **Count.** "N Watches", counting every non-blanket Watch alive at the selected year whose bit is set in the cell, followed by its split: "k data-derived · m approximate" (footprint `fidelity`). Layer toggles do not change the probe.
+- **Count.** "N Watches", counting every non-blanket Watch alive at the selected year whose bit is set in the cell, followed by its split: "k data-derived · m approximate" (footprint `fidelity`), or "None in YEAR." when no Watch covers the cell. Layer toggles do not change the probe.
 - **Rows.** One per Watch: noun, provenance and footprint vintage (a disclosure, opened by click, touch or keyboard, gives the footprint recipe in one line and its source links), cadence chip, and "Open here →" when a deep link exists, otherwise "Visit →".
 - **Outside mapped footprint.** A collapsed list of mapped Watches whose footprint misses the cell, with the footprint vintage, each with its `not_here` reason ("no ice", "no sea").
 - **Coverage unknown.** A collapsed list of Watches with no map.
@@ -216,7 +216,7 @@ A pin at each operator's headquarters, sized by the number of Watches run from t
 
 ### 7.9 The Unwatched
 
-Highlights every cell covered by zero alive, non-blanket Watches, in a warm color that the density ramp does not use. A two-way switch picks the mask: **All footprints** (approximate footprints count as coverage) or **Data-derived only** (approximate footprints do not). In this mode the layer header reads "N footprints used in YEAR" for the selected mask. The legend gives three figures for the selected mask, computed in the browser from the grid with cos-latitude weights and labeled as the share of grid-cell area with no mapped footprint: share of Earth's surface, share of land, share of ocean. Figures measured on the display grid say so ("Fishing alone in grid cells spanning 29% of Earth"); native product areas, point counts and domain measures keep their own units on the cards. The footprint vintages list names each Watch beside its vintage, and a vintage older than the publisher's live product says which version it is.
+Highlights every cell covered by zero alive, non-blanket Watches, in a warm color that the density ramp does not use. A two-way switch picks the mask: **All footprints** (approximate footprints count as coverage) or **Data-derived only** (approximate footprints do not). In this mode the layer header reads "M of N counted" for the selected mask. The legend gives three figures for the selected mask under the label "No Watch mapped": share of Earth's surface, share of land, share of ocean, computed from the grid with cos-latitude weights. The sole-contributor line reads "Fishing is the only Watch mapped over 29% of Earth". Method states both figures in grid-cell terms ("share of grid-cell area with no mapped footprint", "Fishing alone in grid cells spanning 29% of Earth"); native product areas, point counts and domain measures keep their own units on the cards. The footprint vintages list names each Watch beside its vintage, and a vintage older than the publisher's live product says which version it is.
 
 The legend shows the mask switch, the three labeled shares, the count of operating Watches with no map, the largest sole contributor and a "How this is measured" link to Method, where the cell rule, the approximate and blanket rules and the footprint vintages live. Below 768 px the switch and shares stay on the globe as one compact strip and the rest of the legend moves into the Layers sheet. The globe's center stays visible in both masks.
 
@@ -297,7 +297,7 @@ A card grid under the heading "Global Watches to watch for". Each card holds:
 - **Current name** and operator.
 - **Proposed name**, set in the wordmark style.
 - **Write-up**: 60 words at most, on what the effort monitors and how.
-- **Why it qualifies**: rule (a) or (b) from 4.3, in one clause.
+- **Why it qualifies**: one sentence that meets rule (a) or (b) from 4.3, without naming the rule.
 - **Link out.**
 
 Candidates stay out of the globe, the density count and every "N Watches" figure. The first release ships at least 12 verified candidates.

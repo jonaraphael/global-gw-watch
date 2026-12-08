@@ -9,7 +9,7 @@ import { clamp, footprintPoint, isAlive, isolatedCells, nearestCoveredCell, OCEA
 import { interact, type Controls } from '../globe/interaction';
 import { overlay, pick, pinsFor, prepareSites, type HitPin, type SitePoints } from '../globe/overlay';
 import { flatRenderer, globeRenderer, type Frame } from '../globe/renderer';
-import { coordinateLine, unwatchedLine, unwatchedShareLabel } from './common';
+import { coordinateLine, unwatchedLine } from './common';
 import { UnwatchedDetails, type UnwatchedDetailsData } from './Unwatched';
 
 // The idle globe turns 2° per second until the first interaction (SPEC 7.2).
@@ -271,9 +271,8 @@ export function Globe({ state, grid, coasts, unwatchedDetails, loadError }: Prop
   return <div class="map-stage">
     <div class="map-header">
       <span class="eyebrow map-readout"><span class="map-indicator" /> Mission Control</span>
-      <span class="map-projection map-readout">{flat ? 'Equirectangular' : 'Orthographic'} / 0.25° grid</span>
     </div>
-    {!state.hasProbed.value && <p class="tap-probe-hint map-readout">Tap the globe to probe a location</p>}
+    {!state.hasProbed.value && <p class="tap-probe-hint map-readout">Tap the globe to see who’s watching</p>}
     <div id="map-surface" class="map-surface" ref={area} tabIndex={0} role="region" aria-label="Coverage map. The registry provides the full list of Watches."
       aria-describedby="map-keys" data-renderer={renderer}>
       <canvas ref={gpu} aria-hidden="true" hidden={flat} />
@@ -305,7 +304,7 @@ export function Globe({ state, grid, coasts, unwatchedDetails, loadError }: Prop
             </label>)}
           </fieldset>
           <dl class="unwatched-shares" aria-live="polite">
-            <dt>{unwatchedShareLabel}</dt>
+            <dt>No Watch mapped</dt>
             <dd>{shares ? unwatchedLine(shares) : 'Shares pending…'}</dd>
           </dl>
           {unwatchedDetails && <div class="unwatched-desktop">
@@ -327,6 +326,6 @@ export function Globe({ state, grid, coasts, unwatchedDetails, loadError }: Prop
         ? <span class="preview-key map-readout"><i style={{ background: PREVIEW }} /> Preview</span>
         : <span class="map-coordinate map-readout">{cursor ? coordinateLine(cursor) : `${Number(zoom.toFixed(1))}×`}</span>}
     </div>
-    <span id="map-keys" class="sr-only">Arrow keys rotate. Plus and minus zoom. Enter probes the center.</span>
+    <span id="map-keys" class="map-keys">Arrow keys rotate. Plus and minus zoom. Enter probes the center.</span>
   </div>;
 }

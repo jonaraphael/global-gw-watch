@@ -23,14 +23,13 @@ export function LayerPanel({ state, unwatchedDetails }: { state: State; unwatche
     return () => { resize.disconnect(); element.removeEventListener('scroll', measure); };
   }, []);
   return <section class="layers panel" id="map-layers" role="tabpanel" aria-label="Layers">
-    <div class="panel-heading layer-heading"><h2>Layers</h2><span>{view.unwatched
-      ? `${footprintCount} ${view.unwatched === 'data' ? 'data-derived ' : ''}${footprintCount === 1 ? 'footprint' : 'footprints'} used in ${view.year}`
-      : `${popcount(view.enabled)} selected · ${footprintCount} drawing in ${view.year}`}</span></div>
+    <div class="panel-heading layer-heading"><h2>Layers</h2>
+      <span>{footprintCount} of {popcount(state.available)} {unwatched ? 'counted' : 'shown'}</span></div>
     {unwatchedDetails && <div class="unwatched-sheet"><UnwatchedDetails data={unwatchedDetails} /></div>}
     <button type="button" class="layer-master" aria-pressed={density}
       onClick={() => state.update(unwatched ? { unwatched: null } : { enabled: state.available, selected: null })}>
       <span class="switch" /><strong>Watch density</strong>
-      <span class="layer-all">{unwatched ? 'Return' : 'All'}</span>
+      <span class="layer-all">{unwatched ? 'Return' : density ? 'All' : 'Show all'}</span>
     </button>
     <div class="layer-groups" ref={list}>
       {groups.map(({ name }) => {

@@ -47,7 +47,7 @@ export function Candidates({ candidates, watches }: { candidates: RegistryData['
             <span key={operator.name}>{index > 0 && ', '}<Out href={operator.url}>{operator.name}</Out></span>)}</span>
         </div>
         <p>{candidate.summary}</p>
-        <p class="candidate-rule">Rule ({candidate.rule}) · {candidate.why}</p>
+        <p class="candidate-rule">{candidate.why}</p>
         <details class="card-sources"><summary>Sources</summary><ul>{candidate.sources.map((source) =>
           <li key={source.url + source.supports}><Out href={source.url}>{source.supports} ↗</Out></li>)}</ul></details>
       </article>)}
