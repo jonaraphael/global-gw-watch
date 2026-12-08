@@ -19,12 +19,14 @@ npm run dev
 | `npm run typecheck` | TypeScript checks |
 | `npm run build` | Validates data and writes the static site to `dist/` |
 | `npm run e2e` | Builds and tests the site in Chromium through Vite preview |
-| `npm run screenshots` | Saves round 7 desktop and 320 px phone review screenshots to `.artifacts/round-7/` |
+| `npm run screenshots` | Saves round 8 desktop and 320 px phone review screenshots to `.artifacts/round-8/` |
 | `npm run perf` | Measures drag frame intervals in Chromium and saves raw samples to `.artifacts/round-7/drag-performance.json` |
 | `python3 scripts/build-data --check` | Validates the real census without writing |
 | `python3 scripts/build-data` | Writes `public/data/registry.json` |
 
 The Vite build reads the census in `data/` and copies the pipeline assets from `public/data/` into a staging directory. The build requires the real census and coverage files by default. Set `GLOBALWATCH_FIXTURES=1` to use the synthetic census and coverage under `tests/fixtures/`. The map labels that mode as fixture data.
+
+The Pages build runs type checks, unit tests and the Chromium suite against the staged `dist/` at its deployment base path before uploading the artifact.
 
 `data/census.json` sets the reviewed year and date. Advance the year after reviewing dated evidence for each operating Watch.
 

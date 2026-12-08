@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { gunzipSync } from 'node:zlib';
 import type { RegistryData } from '../../src/data/types';
 import { isAlive, watchBit } from '../../src/globe/grid';
 
@@ -6,7 +7,7 @@ const map = (page: Page) => page.getByRole('region', { name: 'Coverage map.', ex
 const probe = (page: Page) => page.locator('#map-probe');
 const registryRequest = /\/data\/registry\.json\?v=[a-f0-9]{16}$/;
 
-async function ready(page: Page, path = '/') {
+async function ready(page: Page, path = './') {
   await page.goto(path);
   await expect(map(page)).toHaveAttribute('data-renderer', 'webgl2');
   await page.waitForLoadState('networkidle');
@@ -20,7 +21,7 @@ for (const clock of ['2027-01-02', '2028-01-01']) {
     const registry: RegistryData = await (await response).json();
     const operating = registry.watches.filter((watch) => isAlive(watch, 2026));
     const mapped = operating.filter((watch) => watchBit(watch));
-    await expect(page.locator('.census-date')).toHaveText('Census year 2026 · checked 2026-12-07');
+    await expect(page.locator('.census-date')).toHaveText(`Census year ${registry.census_year} · checked ${registry.census_checked}`);
     const slider = page.getByRole('slider', { name: 'Watch operating year' });
     await expect(slider).toHaveAttribute('max', '2026');
     await expect(slider).toHaveValue('2026');
@@ -31,29 +32,77 @@ for (const clock of ['2027-01-02', '2028-01-01']) {
     await expect(chart.getByRole('row').last().getByRole('rowheader')).toHaveText('2026');
     await expect(chart.getByRole('row').last().getByRole('cell').first()).toHaveText(String(operating.length));
     await expect(chart.getByRole('rowheader', { name: /2027|2028/ })).toHaveCount(0);
-    await page.goto('/#/map?y=2028');
+    await page.goto('./#/map?y=2028');
     await expect(slider).toHaveValue('2026');
     await expect(page.getByText(/operating in 202[78]/)).toHaveCount(0);
   });
 }
 
-test('loads fixed app filenames and stages requests on a versioned data URL', async ({ page }) => {
+test('loads fixed app filenames and stages requests on a versioned data URL', async ({ page, baseURL }) => {
   const local = new Map<string, string>();
+  const base = new URL(baseURL!).pathname;
   page.on('request', (request) => {
     const url = new URL(request.url());
-    local.set(url.pathname, url.searchParams.get('v') ?? '');
+    local.set(url.pathname.slice(base.length), url.searchParams.get('v') ?? '');
   });
   await ready(page);
-  for (const path of ['/assets/app.js', '/assets/app.css']) expect(local.get(path)).toMatch(/^[a-f0-9]{16}$/);
-  const data = [...local].filter(([path]) => path.startsWith('/data/'));
+  for (const path of ['assets/app.js', 'assets/app.css']) expect(local.get(path)).toMatch(/^[a-f0-9]{16}$/);
+  const data = [...local].filter(([path]) => path.startsWith('data/'));
   expect(data.length).toBeGreaterThanOrEqual(4);
   const versions = [...new Set(data.map(([, version]) => version))];
   expect(versions).toHaveLength(1);
   expect(versions[0]).toMatch(/^[a-f0-9]{16}$/);
 });
 
+for (const recover of [true, false]) {
+  test(`reloads registry and grids once when deployed ${recover ? 'coverage' : 'land'} bytes disagree`, async ({ page }) => {
+    const paths = [/\/data\/registry\.json\?/, /\/data\/coverage\.u32\.gz\?/, /\/data\/land\.u8\.gz\?/];
+    const corrupt = paths[recover ? 1 : 2];
+    const requests: string[][] = [];
+    await page.exposeFunction('recordDataFetch', (url: string, cache: string) => {
+      if (paths.some((pattern) => pattern.test(url))) requests.push([url, cache]);
+    });
+    await page.addInitScript(() => {
+      const original = window.fetch;
+      const { recordDataFetch } = window as typeof window & { recordDataFetch(url: string, cache: string): void };
+      window.fetch = (input, options) => {
+        recordDataFetch(String(input), options?.cache ?? 'default');
+        return original(input, options);
+      };
+    });
+    let registryFetches = 0;
+    await page.route(registryRequest, async (route) => {
+      const response = await route.fetch();
+      const registry: RegistryData = await response.json();
+      if (++registryFetches === 2) registry.census_checked = '2026-12-01';
+      await route.fulfill({ response, json: registry });
+    });
+    let gridFetches = 0;
+    await page.route(corrupt, async (route) => {
+      const response = await route.fetch();
+      let bytes = await response.body();
+      if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = gunzipSync(bytes);
+      // Serve pre-decoded bytes, as a static server can when it sends HTTP gzip encoding.
+      if (++gridFetches === 1 || !recover) bytes[0] ^= 1;
+      await route.fulfill({ body: bytes, contentType: 'application/octet-stream' });
+    });
+
+    await ready(page, './#/map?m=unwatched');
+    if (recover) {
+      await expect(page.locator('.unwatched-shares dd')).toHaveText(/^Earth .* · Land .* · Ocean .*%$/);
+      await expect(page.locator('.census-date time')).toHaveText('2026-12-01');
+    } else {
+      await expect(page.getByRole('status').filter({ hasText: 'Coverage data could not be loaded.' })).toBeVisible();
+      await expect(page.locator('.unwatched-legend')).toHaveCount(0);
+    }
+    for (const pattern of paths) {
+      expect(requests.filter(([url]) => pattern.test(url)).map(([, cache]) => cache)).toEqual(['default', 'reload']);
+    }
+  });
+}
+
 test('recovers from an empty search and an unknown Watch link', async ({ page }) => {
-  await ready(page, '/#/watch/nope');
+  await ready(page, './#/watch/nope');
   const notice = page.locator('.watch-notice');
   await expect(notice).toContainText('This Watch is absent from the registry.');
   await notice.getByRole('link', { name: 'Browse the registry' }).click();
@@ -69,14 +118,14 @@ test('recovers from an empty search and an unknown Watch link', async ({ page })
 });
 
 test('names the nearest country at the Sundarbans probe', async ({ page }) => {
-  await ready(page, '/#/map?lon=89.2&lat=21.9&z=3&p=89.2,21.9');
+  await ready(page, './#/map?lon=89.2&lat=21.9&z=3&p=89.2,21.9');
   await expect(probe(page).getByRole('heading', { name: 'Near Bangladesh', exact: true })).toBeVisible();
   await expect(probe(page).locator('.probe-place p')).toHaveText(/21.9°N\s+89.2°E/);
 });
 
 test('shows name and operating evidence beside the Dam status and release', async ({ page }) => {
   const response = page.waitForResponse(registryRequest);
-  await ready(page, '/#/watch/dam');
+  await ready(page, './#/watch/dam');
   const registry: RegistryData = await (await response).json();
   const watch = registry.watches.find(({ id }) => id === 'dam')!;
   const card = page.locator('#watch-dam');
@@ -90,6 +139,14 @@ test('shows name and operating evidence beside the Dam status and release', asyn
   await expect(card.locator('img + .card-actions')).toContainText('Show on globe');
 });
 
+test('dates each Mangrove series in the card header', async ({ page }) => {
+  await ready(page, './#/watch/mangrove');
+  const card = page.locator('#watch-mangrove');
+  await expect(card.locator('.watch-series-dates')).toHaveText('Extent through 2025 · Loss alerts through Jun 2026');
+  await expect(card.getByText('Extent · Annual', { exact: true })).toBeVisible();
+  await expect(card.getByText('Loss alerts · 2026-06', { exact: true })).toBeVisible();
+});
+
 test('probes the WebGL globe, changes layers and year, and opens a registry card', async ({ page, context }) => {
   const failures: string[] = [];
   page.on('pageerror', (error) => failures.push(error.message));
@@ -99,9 +156,8 @@ test('probes the WebGL globe, changes layers and year, and opens a registry card
   });
   page.on('requestfailed', (request) => { failures.push(request.url()); });
   page.on('response', (response) => { if (response.status() >= 400) failures.push(response.url()); });
-  await page.goto('/');
+  await ready(page);
   await expect(page).toHaveTitle('Global * Watch');
-  await expect(map(page)).toHaveAttribute('data-renderer', 'webgl2');
   await expect(probe(page)).toContainText(/census of \d+ Watches.*pressing Enter/);
   await map(page).click();
   await expect(probe(page)).toContainText('Cells are 0.25°');
@@ -153,7 +209,7 @@ test('keeps probe and keyboard controls working without WebGL2', async ({ page }
       return Reflect.apply(getContext, this, [type, ...args]);
     } as typeof getContext;
   });
-  await page.goto('/');
+  await page.goto('./');
   await expect(map(page)).toHaveAttribute('data-renderer', 'flat');
   await map(page).press('ArrowRight');
   await map(page).press('+');
@@ -175,7 +231,7 @@ test('uses a named single-layer legend for solo, the card action and its shareab
   await page.mouse.move(800, 24);
   expect((await map(page).screenshot({ scale: 'css' })).equals(initialView)).toBe(false);
 
-  await page.goto(`/#/watch/${id}`);
+  await page.goto(`./#/watch/${id}`);
   const card = page.locator(`#watch-${id}`);
   await expect(card).toBeFocused();
   await expect(legend).toContainText(`Global ${noun} Watch`);
@@ -209,7 +265,8 @@ test('shows the Unwatched shares and mask membership for both selectable masks',
     await expect(legend.locator('dd')).toHaveText(text);
     await expect(legend).toContainText(`${footprintCount} footprints used`);
     await expect(legend).toContainText(/\d+ operating Watch(?: has|es have) no map/);
-    await expect(legend).toContainText(/Largest sole contributor: .+, only Watch on .*% of Earth/);
+    await expect(legend).toContainText('Grid-cell area with no mapped footprint');
+    await expect(legend).toContainText(/alone in grid cells spanning .*% of Earth/);
     await expect(legend).toContainText('A cell counts for a Watch when it contains a source point or overlaps a source polygon or a qualifying native pixel.');
   }
   await page.getByRole('button', { name: 'Watch density Return' }).click();
@@ -217,6 +274,31 @@ test('shows the Unwatched shares and mask membership for both selectable masks',
   await expect(blanketLayer).toBeChecked();
   await expect(fishingLayer).not.toBeChecked();
   await expect(fishingLayer).toBeEnabled();
+});
+
+test('scrolls expanded desktop vintages while both mask buttons stay visible', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 600 });
+  await ready(page, './#/map?m=unwatched');
+  const legend = page.locator('.unwatched-legend');
+  await legend.getByText('Footprint vintages', { exact: true }).click();
+  const scroll = legend.locator('.unwatched-desktop');
+  const scrolled = await scroll.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+    return element.scrollTop;
+  });
+  expect(scrolled).toBeGreaterThan(0);
+  const labels = await legend.locator('.unwatched-vintages li strong').allTextContents();
+  expect(labels.length).toBeGreaterThan(1);
+  expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b, 'en')));
+  for (const name of ['Data-derived only', 'All footprints']) {
+    const radio = legend.getByRole('radio', { name });
+    await expect(radio).toBeInViewport({ ratio: 1 });
+    await radio.click();
+    await expect(radio).toBeChecked();
+  }
+  const method = page.locator('.method-unwatched');
+  await expect(method).toContainText('Grid-cell area with no mapped footprint');
+  await expect(method).toContainText(/Fishing alone in grid cells spanning .*% of Earth/);
 });
 
 async function recomputeUnwatched(page: Page, mode: 'all' | 'data', blankets = false) {
@@ -298,11 +380,11 @@ test('includes a whole-realm proxy and recomputes both masks after a Fishing pau
     // Simulate a registry edit without rebuilding the census figures.
     await route.fulfill({ response, json: registry });
   });
-  await ready(page, '/#/map?y=2026&m=unwatched');
+  await ready(page, './#/map?y=2026&m=unwatched');
   const all = await recomputeUnwatched(page, 'all');
   expect(all.proxy).not.toBeNull();
   const [lon, lat] = all.proxy!;
-  await page.goto(`/#/map?lon=${lon}&lat=${lat}&z=8&y=2026&m=unwatched`);
+  await page.goto(`./#/map?lon=${lon}&lat=${lat}&z=8&y=2026&m=unwatched`);
   const center = (await map(page).boundingBox())!;
   const clip = { x: Math.floor(center.x + center.width / 2) - 1, y: Math.floor(center.y + center.height / 2) - 1, width: 3, height: 3 };
   const centerCell = () => page.screenshot({ clip, scale: 'css' });
@@ -342,7 +424,7 @@ test('includes a whole-realm proxy and recomputes both masks after a Fishing pau
 });
 
 test('Map and wordmark links carry the 3× Czechia probe through Registry and into a fresh page', async ({ page, context }) => {
-  await ready(page, '/#/map?lon=14&lat=50&z=3&y=2026');
+  await ready(page, './#/map?lon=14&lat=50&z=3&y=2026');
   const year = page.getByRole('slider', { name: 'Watch operating year' });
   await year.press('ArrowLeft');
   const layer = page.getByRole('checkbox', { name: 'Fishing layer' });
@@ -380,7 +462,7 @@ test('Map and wordmark links carry the 3× Czechia probe through Registry and in
 });
 
 test('counts only Nature at the 2026 handoff and agrees with the growth table', async ({ page }) => {
-  await ready(page, '/#/map?lon=14&lat=50&y=2026&p=14,50');
+  await ready(page, './#/map?lon=14&lat=50&y=2026&p=14,50');
   const hits = probe(page).locator('.probe-group[aria-labelledby="probe-watching"]');
   await expect(hits.locator('a[href="#/watch/nature"]')).toBeVisible();
   await expect(hits.locator('a[href="#/watch/forest"]')).toHaveCount(0);
@@ -403,7 +485,7 @@ test('counts only Nature at the 2026 handoff and agrees with the growth table', 
 });
 
 test('keeps the Czechia map through layer info, a probe card and header search', async ({ page, context }) => {
-  await ready(page, '/#/map?lon=14&lat=50&z=3&y=2025&p=14,50');
+  await ready(page, './#/map?lon=14&lat=50&z=3&y=2025&p=14,50');
   const mapLink = page.getByRole('link', { name: 'Map', exact: true });
   const fishing = page.getByRole('checkbox', { name: 'Fishing layer' });
   const legend = page.locator('.unwatched-legend dd');
@@ -448,7 +530,7 @@ test('keeps the Czechia map through layer info, a probe card and header search',
   await expectMap();
 
   const direct = await context.newPage();
-  await ready(direct, '/#/watch/fishing');
+  await ready(direct, './#/watch/fishing');
   await expect(direct.locator('#watch-fishing')).toBeFocused();
   await expect(direct.getByRole('checkbox', { name: 'Fishing layer' })).toBeChecked();
   await expect(direct.locator('#map-layers input[aria-label$=" layer"]:checked')).toHaveCount(1);
@@ -457,7 +539,7 @@ test('keeps the Czechia map through layer info, a probe card and header search',
 });
 
 test('opens a Czechia footprint recipe by keyboard and by touch', async ({ page, browser, baseURL }) => {
-  const path = '/#/map?lon=14&lat=50&y=2026&p=14,50';
+  const path = './#/map?lon=14&lat=50&y=2026&p=14,50';
   await ready(page, path);
   const source = probe(page).locator('li', { has: page.locator('a[href="#/watch/nature"]') }).locator('.probe-footprint');
   const recipe = source.locator('.probe-recipe');
@@ -482,7 +564,7 @@ test('opens a Czechia footprint recipe by keyboard and by touch', async ({ page,
 });
 
 test('shows last-verified years and announced cadence in the map and registry', async ({ page }) => {
-  await ready(page, '/#/map?lon=14&lat=50&y=2026&p=14,50');
+  await ready(page, './#/map?lon=14&lat=50&y=2026&p=14,50');
   await expect(page.locator('.tick-track [title^="2020"]')).toHaveAttribute('title', /Lake.*last verified/);
   await expect(page.locator('.tick-track [title^="2022"]')).toHaveAttribute('title', /Reef last verified/);
   const inactive = probe(page).locator('[data-group="inactive"]');
@@ -514,7 +596,7 @@ test('shows last-verified years and announced cadence in the map and registry', 
 });
 
 test('keeps footprint reasons and distinguishes a map viewer from a coordinate link', async ({ page }) => {
-  await ready(page, '/#/map?lon=14&lat=50&y=2026&p=14,50');
+  await ready(page, './#/map?lon=14&lat=50&y=2026&p=14,50');
   const misses = probe(page).locator('[data-group="absent"]');
   await misses.locator(':scope > summary').click();
   const miss = misses.locator('li', { has: page.locator('a[href="#/watch/dam"]') });
@@ -523,7 +605,7 @@ test('keeps footprint reasons and distinguishes a map viewer from a coordinate l
   const nature = probe(page).locator('li', { has: page.locator('a[href="#/watch/nature"]') });
   await expect(nature.getByRole('link', { name: 'Open here →' })).toHaveAttribute('href', /[?&]map=/);
 
-  await ready(page, '/#/map?lon=-114.74&lat=36.02&y=2026&p=-114.74,36.02');
+  await ready(page, './#/map?lon=-114.74&lat=36.02&y=2026&p=-114.74,36.02');
   const dam = probe(page).locator('li', { has: page.locator('a[href="#/watch/dam"]') });
   await expect(dam.getByRole('link', { name: 'Open map →' })).toHaveAttribute('href', 'https://gdw-viewer.web.app/');
   await expect(page.locator('#watch-dam .audit-basis').filter({ hasText: /91\.5% of estimated .*storage/ })).toHaveCount(1);
@@ -537,7 +619,7 @@ test('keeps footprint reasons and distinguishes a map viewer from a coordinate l
 test('shows both timeline endpoints and reaches scan status at 320, 390 and 820 px', async ({ page }) => {
   for (const width of [320, 390, 820]) {
     await page.setViewportSize({ width, height: width === 820 ? 1180 : 720 });
-    await ready(page, '/#/map?y=2020');
+    await ready(page, './#/map?y=2020');
     const status = page.getByRole('link', { name: 'Scan status' });
     await expect(status).toBeInViewport({ ratio: 1 });
     const year = page.getByRole('slider', { name: 'Watch operating year' });
@@ -617,10 +699,15 @@ test('the map skip link and headquarters details work with the keyboard', async 
 });
 
 test('double-click zoom leaves an existing probe in place and batches URL writes', async ({ page }) => {
+  await page.clock.install();
   await ready(page);
   await map(page).press('Enter');
+  await expect(probe(page).locator('.probe-place')).toBeVisible();
+  await page.clock.fastForward(300);
   await expect(page).toHaveURL(/p=106\.7%2C10\.2(?:&|$)/);
   await map(page).dblclick({ position: { x: 290, y: 290 } });
+  await expect(page.getByRole('link', { name: 'Map', exact: true })).toHaveAttribute('href', /z=1\.500/);
+  await page.clock.fastForward(300);
   await expect(page).toHaveURL(/z=1\.500.*p=106\.7%2C10\.2(?:&|$)/);
   const writes = await page.evaluate(async () => {
     let count = 0;
@@ -638,12 +725,36 @@ test('double-click zoom leaves an existing probe in place and batches URL writes
   expect(writes).toBe(1);
 });
 
+test('keeps the idle globe turning past the first seconds and stops it on drag', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await ready(page);
+  const canvas = map(page).locator('canvas').first();
+  // The spin once ended after 4.5 s; sample after that point.
+  await page.waitForTimeout(5_000);
+  const early = await canvas.screenshot();
+  await page.waitForTimeout(1_500);
+  expect(Buffer.compare(early, await canvas.screenshot())).not.toBe(0);
+  expect(await page.evaluate(() => location.hash)).toBe('');
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(page).toHaveURL(/#\/map\?lon=/);
+  await page.waitForTimeout(500);
+  const still = await canvas.screenshot();
+  await page.waitForTimeout(1_000);
+  expect(Buffer.compare(still, await canvas.screenshot())).toBe(0);
+});
+
 test.describe('phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
   test('keeps search usable through the wordmark animation at 320 px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 667 });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/');
+    await page.clock.install({ time: new Date('2026-12-08T12:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-12-08T12:01:00Z'));
+    await page.goto('./');
     const heading = page.getByRole('heading', { level: 1 });
     await expect(heading).toHaveCount(1);
     const search = page.getByRole('searchbox', { name: 'Search Watches', exact: true });
@@ -651,11 +762,14 @@ test.describe('phone', () => {
     const wildcard = heading.locator('.wordmark > span');
     await expect(wildcard).toHaveText('*');
     expect((await wildcard.boundingBox())!.width).toBeGreaterThanOrEqual(7);
-    // The cycle runs on a 450 ms interval; a CI runner rendering WebGL in software can delay it by seconds.
-    await expect(wildcard).not.toHaveText('*', { timeout: 20_000 });
+    await page.clock.runFor(200); // Let the mounted app register its interval.
+    await page.clock.fastForward(450);
+    await expect(wildcard).not.toHaveText('*');
     const during = await search.boundingBox();
     expect(during?.width).toBe(initial?.width);
     expect(during!.width).toBeGreaterThanOrEqual(100);
+    for (let tick = 0; tick < 9; tick++) await page.clock.fastForward(450);
+    await expect(wildcard).toHaveText('*');
     await search.fill('Watch');
     await expect(search).toHaveValue('Watch');
     const clippedLabels = await page.locator('.chart svg text').evaluateAll((labels) => labels.flatMap((element) => {
@@ -669,6 +783,7 @@ test.describe('phone', () => {
   });
 
   test('tapping the year track selects the tapped operating year', async ({ page }) => {
+    await page.clock.install();
     await ready(page);
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
     const year = page.getByRole('slider', { name: 'Watch operating year' });
@@ -679,6 +794,7 @@ test.describe('phone', () => {
       const expectedYear = first + Math.round((last - first) * fraction);
       await page.touchscreen.tap(slider.x + 7 + (slider.width - 14) * fraction, slider.y + slider.height / 2);
       await expect(year).toHaveValue(String(expectedYear));
+      await page.clock.fastForward(300);
       await expect(page).toHaveURL(new RegExp(`[?&]y=${expectedYear}(?:&|$)`));
     }
     expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -709,48 +825,106 @@ test.describe('phone', () => {
     const globe = map(page);
     await globe.tap();
     expect((await globe.boundingBox())!.height).toBeGreaterThanOrEqual(320);
-    await expect(probe(page).getByRole('heading', { name: 'Vietnam' })).toBeInViewport();
+    const place = probe(page).getByRole('heading', { name: 'Vietnam' });
+    const count = probe(page).locator('.probe-count');
+    await expect(place).toBeInViewport({ ratio: 1 });
+    await expect(count).toBeInViewport({ ratio: 1 });
+    const position = (await place.boundingBox())!;
+    const total = (await count.boundingBox())!;
+    expect(total.x).toBeGreaterThan(position.x + position.width);
+    expect(Math.abs(total.y - position.y)).toBeLessThan(5);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
     await page.getByRole('button', { name: 'Expand map panels' }).tap();
     await expect(page.getByRole('button', { name: 'Collapse map panels' })).toHaveAttribute('aria-expanded', 'true');
     expect((await probe(page).boundingBox())!.height).toBeGreaterThanOrEqual(320);
   });
 
-  test('vertical swipes scroll the globe and slider while a horizontal drag changes the year', async ({ page, context }) => {
-    test.skip(!!process.env.CI && process.platform === 'linux',
-      'Synthesized touch scroll gestures do not scroll the page in headless Chromium on Linux runners; this runs locally.');
+  for (const height of [568, 640]) {
+    test(`keeps both Unwatched masks reachable with phone vintages open at 320 by ${height}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height });
+      await ready(page, './#/map?m=unwatched');
+      const stage = page.locator('.map-stage');
+      const strip = stage.locator('.unwatched-legend');
+      const layers = page.getByRole('tabpanel', { name: 'Layers' });
+      const vintages = layers.locator('.unwatched-vintages');
+      await expect(strip).toContainText('Grid-cell area with no mapped footprint');
+      await expect(layers.locator('.unwatched-sheet')).toContainText('operating Watches have no map');
+      await vintages.locator('summary').tap();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(vintages).toHaveAttribute('open', '');
+      const all = strip.getByRole('radio', { name: 'All footprints' });
+      const data = strip.getByRole('radio', { name: 'Data-derived only' });
+      for (const radio of [data, all]) {
+        await expect(radio).toBeInViewport({ ratio: 1 });
+        await radio.tap();
+        await expect(radio).toBeChecked();
+        await expect(all).toBeInViewport({ ratio: 1 });
+        await expect(data).toBeInViewport({ ratio: 1 });
+        await expect(vintages).toHaveAttribute('open', '');
+        await expect(strip.locator('dd')).toHaveText(/^Earth .* · Land .* · Ocean .*%$/);
+        const bounds = (await stage.boundingBox())!;
+        const readout = (await strip.boundingBox())!;
+        expect(readout.x).toBeGreaterThanOrEqual(bounds.x);
+        expect(readout.x + readout.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+        const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName,
+          { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 });
+        expect(hit).toBe('CANVAS');
+      }
+    });
+  }
+
+  test('allows vertical touch panning on the globe and slider and changes the year on a horizontal drag', async ({ page, context }) => {
     await ready(page);
     const cdp = await context.newCDPSession(page);
-    const scrollY = () => page.evaluate(() => window.scrollY);
-    const swipeUp = async (x: number, y: number) => {
-      await cdp.send('Input.synthesizeScrollGesture', {
-        x, y, yDistance: -290, gestureSourceType: 'touch', speed: 700,
+    const gesture = async (x: number, y: number, dx: number, dy: number) => {
+      await page.evaluate(() => {
+        document.body.dataset.touchMoves = '';
       });
-      await expect.poll(scrollY).toBeGreaterThan(0);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      for (const fraction of [0.05, 0.2, 0.5, 1]) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * fraction, y: y + dy * fraction }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     };
+    await page.evaluate(() => {
+      // Observe the app after its handlers run. The compositor can take over a vertical gesture at any point.
+      for (const type of ['pointermove', 'touchmove']) {
+        window.addEventListener(type, (event) => {
+          document.body.dataset.touchMoves += event.defaultPrevented ? '1' : '0';
+        }, { passive: true });
+      }
+    });
+    const moves = page.locator('body');
     const year = page.getByRole('slider', { name: 'Watch operating year' });
     const latest = await year.inputValue();
-    await swipeUp(195, 370);
-    await expect(page).toHaveURL(/\/$/);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const slider = (await year.boundingBox())!;
-    await swipeUp(slider.x + slider.width * 0.3, slider.y + slider.height / 2);
-    await expect(year).toHaveValue(latest);
-
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const y = Math.round(slider.y + slider.height / 2);
-    const from = Math.round(slider.x + slider.width - 7);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from, y }] });
-    for (const offset of [12, 30, 56, 90]) {
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from - offset, y }] });
+    const canvas = map(page).locator('canvas').last();
+    const sliderTouch = page.locator('.slider-touch');
+    const url = page.url();
+    for (const surface of [canvas, sliderTouch, year]) await expect(surface).toHaveCSS('touch-action', 'pan-y');
+    for (const surface of [canvas, sliderTouch]) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const box = (await surface.boundingBox())!;
+      await gesture(box.x + box.width / 2, box.y + box.height / 2, 0, -72);
+      await expect(moves).toHaveAttribute('data-touch-moves', /^0+$/);
+      await expect(page).toHaveURL(url);
+      await expect(year).toHaveValue(latest);
     }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await expect(year).not.toHaveValue(latest);
-    expect(await scrollY()).toBe(0);
+    const slider = (await sliderTouch.boundingBox())!;
+    const y = slider.y + slider.height / 2;
+    const from = slider.x + slider.width - 7;
+    const fraction = 0.4;
+    const to = slider.x + 7 + (slider.width - 14) * fraction;
+    const pointer = { pointerId: 1, pointerType: 'touch', isPrimary: true, clientY: y, bubbles: true, cancelable: true };
+    await sliderTouch.dispatchEvent('pointerdown', { ...pointer, clientX: from });
+    await sliderTouch.dispatchEvent('pointermove', { ...pointer, clientX: to });
+    await sliderTouch.dispatchEvent('pointerup', { ...pointer, clientX: to });
+    const earliest = Number(await year.getAttribute('min'));
+    await expect(year).toHaveValue(String(earliest + Math.round((Number(latest) - earliest) * fraction)));
   });
 });
 
 test('reads Watches over time by hover and keyboard, then extrapolates to one Watch per human', async ({ page }) => {
-  await page.goto('/#registry');
+  await page.goto('./#registry');
   const chart = page.locator('#registry .growth-chart');
   await expect(chart.getByRole('heading', { name: 'Watches over time' })).toBeVisible();
   const plot = chart.locator('.growth-plot');

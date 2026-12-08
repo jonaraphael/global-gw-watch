@@ -57,10 +57,6 @@ def write_json(path, payload, indent=None):
     path.write_text(text + "\n", encoding="utf-8")
 
 
-def dump_gzip(path, array):
-    path.write_bytes(gzip.compress(array.tobytes(order="C"), mtime=0))
-
-
 def rasterize_geometries(geometries, *, factor=1, touched=True):
     if not len(geometries):
         return np.zeros((HEIGHT * factor, WIDTH * factor), dtype=np.uint8)
@@ -557,14 +553,18 @@ def build_outputs(watches, recipes, output, update_shares, year):
     check_coverage(watches, coverage, share_groups=shares, year=year)
     grid_path = output / "coverage.u32.gz"
     land_path = output / "land.u8.gz"
-    dump_gzip(grid_path, coverage)
-    dump_gzip(land_path, land)
+    grid_bytes = coverage.tobytes(order="C")
+    land_bytes = land.tobytes(order="C")
+    grid_path.write_bytes(gzip.compress(grid_bytes, mtime=0))
+    land_path.write_bytes(gzip.compress(land_bytes, mtime=0))
     write_json(output / "land.topo.json", topology())
     return areas, {
         "year": year,
         "rule": COVERAGE_RULE,
         "grid_sha256": sha256(grid_path.read_bytes()).hexdigest(),
         "land_sha256": sha256(land_path.read_bytes()).hexdigest(),
+        "grid_raw_sha256": sha256(grid_bytes).hexdigest(),
+        "land_raw_sha256": sha256(land_bytes).hexdigest(),
         "unwatched": shares,
         "no_footprint_operating": no_footprint_operating(watches, year),
     }

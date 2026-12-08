@@ -20,11 +20,11 @@ Polygons mark cells they touch. Points mark their containing cells. Each qualify
 
 | Layer | Native pixel condition |
 | --- | --- |
-| Fishing | Positive modeled AIS fishing hours in a 0.1° bin in the 2024 monthly files |
+| Fishing | Positive modeled AIS fishing hours in a 0.1° bin in the 2024 pipeline v3.0 monthly files |
 | Forest | C3S tree and woody mosaic classes listed in [recipes.yaml](recipes.yaml) |
 | Nature | C3S tree, shrub, grass, herbaceous mosaic, moss, lichen and vegetated wetland classes listed in [recipes.yaml](recipes.yaml) |
 | Mangrove | Mangrove presence in the 2020 extent raster |
-| Wetland | At least 10% wetland area per GLWD pixel |
+| Wetland | At least 10% wetland area per HydroSHEDS GLWD v2 proxy pixel |
 | Pasture | Livestock-use potential score of at least 50 out of 100 per 1 km pixel |
 | Eutrophication | ETOPO elevation at least −200 m and below sea level |
 
@@ -32,7 +32,9 @@ The footprint shows where a subject occurs at display-grid resolution. The plane
 
 The Cryosphere layer combines Natural Earth glaciated-area polygons with [the OSCAR/Surface station snapshot](inputs/cryosphere-stations-2026-12-07.csv), retrieved 2026-12-07. The WMO query returned 571 CryoNet and 199 contributing station records. The snapshot keeps records with coordinates and excludes documented closures and planned stations. It contains WIGOS IDs, network affiliations and coordinate pairs for 558 CryoNet and 197 contributing stations. Station cells add presence. The area measure uses the polygons. [WMO station query](https://oscar.wmo.int/surface/rest/api/search/station?programAffiliation=GCWCryoNet,GCWcontributing)
 
-The pipeline reads the year in `data/census.json` and writes the coverage rule, Unwatched fractions, sole-coverage figures, operating count without footprints and SHA-256 fingerprints of `coverage.u32.gz` and `land.u8.gz` to [coverage.json](../data/coverage.json). See [the schema notes](../data/SCHEMA-NOTES.md) for the lifetime and mask rules. Refresh the coverage summary when an operating year, the census year or either grid changes.
+The pipeline reads the year in `data/census.json` and writes the coverage rule, Unwatched fractions, sole-coverage figures, operating count without footprints and SHA-256 fingerprints of the compressed and decompressed `coverage.u32.gz` and `land.u8.gz` grids. Refresh the coverage summary when an operating year, the census year or either grid changes. [Coverage summary](../data/coverage.json) · [Schema notes](../data/SCHEMA-NOTES.md)
+
+The live Fishing map defaults to pipeline v5. The archive used here is the reproducible 2024 v3.0 snapshot. The Fishing card cites the native 0.1° bin area. Wetland’s 10 m annual typology is available through Earth Engine. The globe uses GLWD v2 while the annual raster requires Earth Engine access for export. [Fishing v5 release FAQ](https://globalfishingwatch.org/version-5-data-pipeline-release-faqs/) · [Wetland data catalog](https://developers.google.com/earth-engine/datasets/catalog/projects_global-wetland-watch_assets_results_annual_v1)
 
 Site files contain arrays of longitude and latitude pairs in decimal degrees. The grid uses the full source point set. A deterministic geographic sample of at most 10,000 points per file keeps the site overlays within the data budget. The range images use any presence in the four-by-four grid block for each output pixel.
 

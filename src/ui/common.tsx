@@ -6,8 +6,14 @@ import { lastOperatingYear, pauseYear } from '../globe/grid';
 import type { State } from '../state';
 export { percent };
 
+export const unwatchedShareLabel = 'Grid-cell area with no mapped footprint';
+
 export function unwatchedLine({ earth, land, ocean }: UnwatchedShares) {
   return `Earth ${percent(earth)} · Land ${percent(land)} · Ocean ${percent(ocean)}`;
+}
+
+export function soleContributorLine(label: string, share: number) {
+  return `${label} alone in grid cells spanning ${percent(share)} of Earth`;
 }
 
 export function Out({ href, children, class: className }: { href: string; children: ComponentChildren; class?: string }) {

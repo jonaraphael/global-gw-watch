@@ -93,6 +93,8 @@ export function createState(registry: RegistryData) {
   const settings = signal(initialSettings);
   const view = computed<View>(() => ({ center: center.value, ...settings.value }));
   const viewYear = computed(() => settings.value.year);
+  const unwatchedBasis = computed(() => settings.value.unwatched);
+  const includeBlankets = computed(() => settings.value.blankets);
   const interacted = signal(Boolean(fromURL) || location.hash.startsWith('#/watch/'));
   const preview = signal<Watch | null>(null);
   const sheet = signal<'layers' | 'probe'>(fromURL?.probe ? 'probe' : 'layers');
@@ -116,9 +118,10 @@ export function createState(registry: RegistryData) {
   const alive = computed(() => watches.filter((watch) => isAlive(watch, viewYear.value)));
   const blankets = watches.filter(isBlanket);
   const unwatchedWatches = computed(() => {
-    const { blankets: includeBlankets, unwatched } = settings.value;
-    return alive.value.filter((watch) => watchBit(watch) && (includeBlankets || !isBlanket(watch)) &&
-      (unwatched !== 'data' || (watch.footprint.fidelity ?? 'data') === 'data'));
+    const basis = unwatchedBasis.value;
+    const withBlankets = includeBlankets.value;
+    return alive.value.filter((watch) => watchBit(watch) && (withBlankets || !isBlanket(watch)) &&
+      (basis !== 'data' || (watch.footprint.fidelity ?? 'data') === 'data'));
   });
   const unwatchedMask = computed(() => maskOf(unwatchedWatches.value));
   const soloLayer = computed(() => {
@@ -237,7 +240,8 @@ export function createState(registry: RegistryData) {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
   };
-  return { watches, labelFor, available, earliest, censusYear, censusChecked, view, settings, viewYear, alive, blankets, unwatchedWatches, renderMask, single, referenceWatch, preview, mapHash,
+  return { watches, labelFor, available, earliest, censusYear, censusChecked, view, settings, viewYear, alive, blankets,
+    unwatchedBasis, includeBlankets, unwatchedWatches, renderMask, single, referenceWatch, preview, mapHash,
     sheet, sheetExpanded, hasProbed, locateSolo, interacted, update, sync, restore, goToCard, showOnMap, selectProbe, solo, shared,
     search, filters, sort, registryResults, submitSearch, clearFilters, missingWatch };
 }

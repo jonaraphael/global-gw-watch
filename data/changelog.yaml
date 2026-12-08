@@ -1,3 +1,35 @@
+- date: '2026-12-08'
+  type: added
+  id: primates
+  text: Added the Global Primates Watch prediction dataset.
+- date: '2026-12-08'
+  type: added
+  id: pv-fire
+  text: Added the Global PV Fire Watch incident archive.
+- date: '2026-12-08'
+  type: added
+  id: eco
+  text: Added the Global Eco Watch air quality dashboard.
+- date: '2026-12-08'
+  type: added
+  id: weather-city
+  text: Added the Global Weather Watch city conditions dashboard.
+- date: '2026-12-08'
+  type: added
+  id: disaster-ndma
+  text: Added Pakistan’s Global Disaster Watch reports and operations centre evidence.
+- date: '2026-12-08'
+  type: candidate-added
+  id: world-weather-watch
+  text: Added the World Meteorological Organization’s World Weather Watch programme to candidates.
+- date: '2026-12-08'
+  type: candidate-added
+  id: post-earthquake-landslides
+  text: Added the global post-earthquake landslide probability map to candidates.
+- date: '2026-12-08'
+  type: candidate-added
+  id: post-earthquake-liquefaction
+  text: Added the global post-earthquake liquefaction probability map to candidates.
 - date: '2026-12-07'
   type: added
   id: species

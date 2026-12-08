@@ -151,6 +151,26 @@
     "cells": 0,
     "area_km2": null
   },
+  "primates": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "pv-fire": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "eco": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "weather-city": {
+    "cells": 0,
+    "area_km2": null
+  },
+  "disaster-ndma": {
+    "cells": 0,
+    "area_km2": null
+  },
   "global-watch": {
     "cells": 0,
     "area_km2": null

@@ -2,7 +2,11 @@ import { defineConfig } from '@playwright/test';
 
 const port = 4173;
 const address = `http://127.0.0.1:${port}`;
-const previewBuild = '.artifacts/playwright-dist';
+const existingBuild = process.env.GLOBALWATCH_PREVIEW_DIST;
+const previewBuild = existingBuild ?? '.artifacts/playwright-dist';
+const base = existingBuild ? process.env.BASE_PATH || '/' : '/';
+const baseURL = address + base;
+const preview = `npx vite preview --outDir "$GLOBALWATCH_E2E_OUTPUT" --host 127.0.0.1 --port ${port} --strictPort`;
 const perf = process.env.GLOBALWATCH_PERF === '1';
 const executablePath = process.env.GLOBALWATCH_CHROMIUM;
 
@@ -13,7 +17,7 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: address,
+    baseURL,
     viewport: { width: 1440, height: 900 },
     reducedMotion: 'reduce',
     channel: perf && !executablePath ? 'chromium' : undefined,
@@ -25,9 +29,9 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: `npm run build -- --outDir ${previewBuild} && npx vite preview --outDir ${previewBuild} --host 127.0.0.1 --port ${port} --strictPort`,
-    env: { BASE_PATH: '/' },
-    url: address,
+    command: existingBuild ? preview : `npm run build -- --outDir "$GLOBALWATCH_E2E_OUTPUT" && ${preview}`,
+    env: { BASE_PATH: base, GLOBALWATCH_E2E_OUTPUT: previewBuild },
+    url: baseURL,
     timeout: 90_000,
   },
 });

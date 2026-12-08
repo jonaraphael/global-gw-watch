@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
 import { dataAsset } from '../data/load';
-import { footprintSources, statusNames, type RegistryData, type Watch } from '../data/types';
+import { footprintSources, statusNames, watchLabels, type RegistryData, type Watch } from '../data/types';
 import type { State } from '../state';
-import { MapLink, Out, SectionHeading, unwatchedLine, Wordmark } from './common';
+import { MapLink, Out, SectionHeading, soleContributorLine, unwatchedLine, unwatchedShareLabel, Wordmark } from './common';
 
 const REPO = 'https://github.com/jonaraphael/global-gw-watch';
 const REPORT = REPO + '/issues/new?template=sighting.yml';
@@ -19,7 +19,8 @@ export function ScanLine({ scan }: { scan: RegistryData['scan'] }) {
   return <span class="scan-line"><span class="scan-success">Last successful scan {lastSuccess
     ? <time dateTime={lastSuccess}>{lastSuccess.slice(0, 10)}</time> : 'pending'}{' · '}</span>
     <Out href={SIGHTINGS}>{count} {count === 1 ? 'sighting' : 'sightings'} at last scan</Out>
-    {incomplete && <span class="scan-incomplete"> · Certificate search incomplete ({incomplete})</span>}</span>;
+    {incomplete && <span class="scan-incomplete"> · Certificate logs timed out for {incomplete}; those suffixes were checked
+      against {scan.dns_names ? `${scan.dns_names.toLocaleString('en-US')} listed names` : 'the noun list'} instead</span>}</span>;
 }
 
 const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -63,6 +64,7 @@ const statusRules: Record<keyof typeof statusNames, string> = {
 };
 
 export function Method({ registry, watches }: { registry: RegistryData; watches: Watch[] }) {
+  const labelFor = watchLabels(watches);
   const proxies = watches.filter(({ footprint }) => footprint.fidelity === 'proxy');
   const attributions = watches.flatMap((watch) => footprintSources(watch.footprint).map((source) => ({ watch, source })));
   const { ledger, limits } = registry.scan;
@@ -86,8 +88,14 @@ export function Method({ registry, watches }: { registry: RegistryData; watches:
       </ul></details>}
       {unwatched && <div class="method-unwatched">
         <h3>The Unwatched in {registry.census_year}</h3>
-        <p>All footprints · {unwatchedLine(unwatched.all)}<br />
-          Data-derived only · {unwatchedLine(unwatched.data_only)}</p>
+        <p>{unwatchedShareLabel}</p>
+        {([['All footprints', unwatched.all], ['Data-derived only', unwatched.data_only]] as const).map(([label, figure]) => {
+          const largest = figure.largest_sole_contributor;
+          const watch = largest && watches.find(({ id }) => id === largest.id);
+          return <p key={label}><strong>{label}</strong> · {unwatchedLine(figure)}
+            {watch && largest && <><br />{soleContributorLine(labelFor(watch), largest.share_of_earth)}</>}
+          </p>;
+        })}
         {typeof registry.coverage === 'object' && registry.coverage.rule && <p>{registry.coverage.rule}</p>}
       </div>}
       <h3>Name audit and status</h3>
@@ -117,7 +125,7 @@ export function Method({ registry, watches }: { registry: RegistryData; watches:
         launch year stay out of the count. A Watch counts in the census year with dated evidence of operation from that year
         or the previous year. The timeline opens at the census year, which advances after a census review.</p>
       <p>Global Watches covering at least 99% of the planet are blanket Watches. The map excludes them from density and
-        The Unwatched by default. All footprints includes approximate footprints. Unwatched area uses cosine latitude weights
+        The Unwatched by default. All footprints includes approximate footprints. The Unwatched grid-cell shares use cosine latitude weights
         and the Natural Earth land-mask fraction.</p>
       <h3>Attribution and licenses</h3>
       <p>Natural Earth supplies the public-domain coastlines, land mask, country polygons and marine polygons.

@@ -76,6 +76,16 @@ class CensusTests(unittest.TestCase):
         with self.assertRaises(yaml.YAMLError):
             yaml.load("name: Current\nname: Current", Loader=build_data.CensusLoader)
 
+    def test_name_evidence_preserves_publisher_separators(self):
+        row = self.fixture_watch()
+        row["name_evidence"].update(quote=row["name"].replace(" ", "-"), kind="title")
+        validator = build_data.Validator()
+        validator.watch(row, "Watch")
+        self.assertEqual(validator.errors, [])
+        row["name_evidence"]["quote"] = row["name"].replace(" ", "/")
+        validator.watch(row, "Watch")
+        self.assertIn("name_evidence.quote: must contain the recorded name", "\n".join(validator.errors))
+
     def test_proposed_names_are_unique_across_candidates_and_strict_watches(self):
         with tempfile.TemporaryDirectory() as output:
             trial = Path(output)
@@ -194,6 +204,7 @@ class CensusTests(unittest.TestCase):
         figures = {"mask": 0, "earth": 0.4, "land": 0.3, "ocean": 1.2,
                    "count_one_share": 0.0, "largest_sole_contributor": None, "no_footprint_operating": 0}
         validator.unwatched({"year": 2026, "rule": COVERAGE_RULE, "grid_sha256": "a" * 64, "land_sha256": "b" * 64,
+                             "grid_raw_sha256": "c" * 64, "land_raw_sha256": "d" * 64,
                              "no_footprint_operating": 0,
                              "unwatched": {"all": figures, "data_only": dict(figures, ocean=0.5)}}, [], 2026)
         self.assertEqual(len(validator.errors), 1, validator.errors)
@@ -280,12 +291,14 @@ class CensusTests(unittest.TestCase):
     def test_registry_build_rejects_either_changed_coverage_input(self):
         with tempfile.TemporaryDirectory() as output:
             assets = Path(output)
-            files = {"coverage.u32.gz": "grid_sha256", "land.u8.gz": "land_sha256"}
+            files = {"coverage.u32.gz": "grid", "land.u8.gz": "land"}
             fingerprints = {}
-            for filename, key in files.items():
-                compressed = gzip.compress(filename.encode())
+            for filename, prefix in files.items():
+                raw = filename.encode()
+                compressed = gzip.compress(raw)
                 (assets / filename).write_bytes(compressed)
-                fingerprints[key] = sha256(compressed).hexdigest()
+                fingerprints[f"{prefix}_sha256"] = sha256(compressed).hexdigest()
+                fingerprints[f"{prefix}_raw_sha256"] = sha256(raw).hexdigest()
             for filename in files:
                 with self.subTest(filename=filename):
                     grid = assets / filename
@@ -295,6 +308,14 @@ class CensusTests(unittest.TestCase):
                     validator.coverage_grids(fingerprints, [], assets)
                     self.assertIn(f"{grid}: fingerprint does not match", "\n".join(validator.errors))
                     grid.write_bytes(original)
+
+            for filename, prefix in files.items():
+                with self.subTest(raw_fingerprint=prefix):
+                    validator = build_data.Validator()
+                    tampered = {**fingerprints, f"{prefix}_raw_sha256": "0" * 64}
+                    validator.coverage_grids(tampered, [], assets)
+                    self.assertIn(f"{assets / filename}: raw fingerprint does not match",
+                                  "\n".join(validator.errors))
 
     @unittest.skipUnless(REAL_CENSUS and (REAL_ASSETS / "coverage.u32.gz").exists(),
                          "real coverage grid is absent or fixture mode is active")
@@ -330,6 +351,7 @@ class CensusTests(unittest.TestCase):
         figures = {"mask": 1 << row["footprint"]["bit"], "earth": 0.4, "land": 0.3, "ocean": 0.5,
                    "count_one_share": 0, "largest_sole_contributor": None, "no_footprint_operating": 0}
         summary = {"year": 2020, "rule": COVERAGE_RULE, "grid_sha256": "a" * 64, "land_sha256": "b" * 64,
+                   "grid_raw_sha256": "c" * 64, "land_raw_sha256": "d" * 64,
                    "no_footprint_operating": 0, "unwatched": {"all": figures, "data_only": figures}}
         validator = build_data.Validator(date(2026, 12, 7))
         validator.unwatched(summary, [row], summary["year"])
@@ -440,12 +462,15 @@ class CensusTests(unittest.TestCase):
         grid = array("I")
         compressed = (REAL_ASSETS / "coverage.u32.gz").read_bytes()
         self.assertEqual(summary["grid_sha256"], sha256(compressed).hexdigest())
-        grid.frombytes(gzip.decompress(compressed))
+        raw_grid = gzip.decompress(compressed)
+        self.assertEqual(summary["grid_raw_sha256"], sha256(raw_grid).hexdigest())
+        grid.frombytes(raw_grid)
         if sys.byteorder != "little":
             grid.byteswap()
         compressed_land = (REAL_ASSETS / "land.u8.gz").read_bytes()
         self.assertEqual(summary["land_sha256"], sha256(compressed_land).hexdigest())
         land = gzip.decompress(compressed_land)
+        self.assertEqual(summary["land_raw_sha256"], sha256(land).hexdigest())
         totals = [0.0, 0.0, 0.0]
         uncovered = [[0.0, 0.0, 0.0] for _ in range(2)]
         masks = [0, 0]

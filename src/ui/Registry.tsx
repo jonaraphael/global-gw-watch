@@ -14,6 +14,15 @@ const realms = [
 const evidenceKinds: Record<NameEvidence['kind'], string> = {
   title: 'page title', heading: 'heading', logo: 'logo', about: 'about page', document: 'document',
 };
+const seriesMonth = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const seriesDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+function seriesDate(value: string | number) {
+  const date = String(value);
+  if (date.length === 7) return seriesMonth.format(new Date(date));
+  if (date.length === 10) return seriesDay.format(new Date(date));
+  return date;
+}
 
 interface Props { watches: Watch[]; state: State; coverage: boolean }
 export function Registry({ watches, state, coverage }: Props) {
@@ -88,7 +97,11 @@ function Card({ watch, state, all, coverage }: { watch: Watch; state: State; all
       <div class="watch-dates">
         {evidence && <Out href={evidence.source}>Operation documented <time dateTime={evidence.date}>{evidence.date.slice(0, 7)}</time> ↗</Out>}
         {release && (audit.last_release_source ? <Out href={audit.last_release_source}>{release} ↗</Out> : <span>{release}</span>)}
-        {audit.latest_data != null && <span>Data through {audit.latest_data}</span>}
+        {watch.series?.length ? <span class="watch-series-dates">
+          {watch.series.map(({ label, latest_data }, index) => <span key={label}>
+            {index > 0 && ' · '}{label} through <time dateTime={String(latest_data)}>{seriesDate(latest_data)}</time>
+          </span>)}
+        </span> : audit.latest_data != null && <span>Data through {audit.latest_data}</span>}
       </div>
     </header>
     <p class="watch-problem">{watch.problem ?? 'Unverified'}</p>

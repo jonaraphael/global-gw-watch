@@ -156,7 +156,7 @@ The five regions fill the first viewport, and the page scrolls below it.
 ### 7.2 Globe
 
 - Orthographic projection. Drag rotates, wheel or pinch zooms from 1× to 8×, double-click zooms in.
-- The globe rotates at 2° per second until the first interaction. With `prefers-reduced-motion` it stays still.
+- The globe rotates at 2° per second until the first interaction (drag, zoom, probe, keyboard or any control that changes the view), with no time limit and no URL writes while it turns. With `prefers-reduced-motion` it stays still.
 - The basemap is drawn in-app: land tint, ocean tint, coastlines, a 30° graticule. No tile server, no API key.
 - Coverage is drawn from the coverage grid (section 15) at 0.25°. Cells stay visibly square at high zoom, which matches the stated precision.
 
@@ -216,7 +216,9 @@ A pin at each operator's headquarters, sized by the number of Watches run from t
 
 ### 7.9 The Unwatched
 
-Highlights every cell covered by zero alive, non-blanket Watches, in a warm color that the density ramp does not use. A two-way switch picks the mask: **All footprints** (approximate footprints count as coverage) or **Data-derived only** (approximate footprints do not). In this mode the layer header reads "N footprints used in YEAR" for the selected mask. The legend gives three figures for the selected mask, computed in the browser from the grid with cos-latitude weights: share of Earth's surface, share of land, share of ocean.
+Highlights every cell covered by zero alive, non-blanket Watches, in a warm color that the density ramp does not use. A two-way switch picks the mask: **All footprints** (approximate footprints count as coverage) or **Data-derived only** (approximate footprints do not). In this mode the layer header reads "N footprints used in YEAR" for the selected mask. The legend gives three figures for the selected mask, computed in the browser from the grid with cos-latitude weights and labeled as the share of grid-cell area with no mapped footprint: share of Earth's surface, share of land, share of ocean. Figures measured on the display grid say so ("Fishing alone in grid cells spanning 29% of Earth"); native product areas, point counts and domain measures keep their own units on the cards. The footprint vintages list names each Watch beside its vintage, and a vintage older than the publisher's live product says which version it is.
+
+Below 768 px the legend over the map is one compact strip: the mask switch and the three shares. The rest (footprints used, operating Watches with no map, largest sole contributor, the cell rule, the approximate-footprint note and the vintages) moves into the bottom sheet. The globe's center stays visible in both masks, and opening the vintages never moves the mask switch off screen.
 
 ### 7.10 URL state
 
@@ -226,9 +228,10 @@ The hash carries the view so any state can be shared, and the wordmark and Map l
 
 Below 768 px:
 
-- The globe takes the top 60% of the viewport.
+- The globe takes the top half of the viewport, and keeps at least half when the first probe opens the sheet.
 - The layer panel and probe drawer become one bottom sheet with two tabs.
 - The time bar sits between the globe and the sheet.
+- When the first probe opens the sheet, the place name and the Watch count share its first line.
 - The registry follows as a single column.
 
 ### 7.12 Fallback, keyboard and motion
@@ -244,7 +247,7 @@ Below 768 px:
 One card per strict entry:
 
 - **Name**, with the noun in the accent color.
-- **Status badge** (8.3).
+- **Status badge** (8.3), with the data date beside it. A Watch that publishes several series shows each short series label with its latest observation date ("Extent through 2025 · Loss alerts through Jun 2026").
 - **Problem**: one sentence, 30 words at most, on what the Watch exists to solve.
 - **Summary**: 60 words at most, on what it does and how.
 - **Range thumbnail**: a 360×180 equirectangular image from the pipeline, or "No map".
@@ -295,7 +298,7 @@ A card grid under the heading "Global Watches to watch for". Each card holds:
 - **Why it qualifies**: rule (a) or (b) from 4.3, in one clause.
 - **Link out.**
 
-Candidates stay out of the globe, the density count and every "N Watches" figure. The first release ships 12 to 20 verified candidates.
+Candidates stay out of the globe, the density count and every "N Watches" figure. The first release ships at least 12 verified candidates.
 
 ## 10. State of the Watches
 
@@ -315,7 +318,7 @@ Charts follow the `dataviz` skill when it is available.
 `scripts/scan_domains.py`, run by `.github/workflows/scan.yml` once a day:
 
 1. **Query certificate-transparency logs** for names matching `global*watch` under `org, earth, io, com, net, global, world, eco, info, app`, through the public crt.sh Postgres replica (`host=crt.sh dbname=certwatch user=guest`, with `sslmode=disable` and `gssencmode=disable`; the replica rejects TLS and GSS connections). One query per suffix; a suffix whose query fails is recorded in `ct_incomplete`.
-2. **Fallback** when any certificate query fails: resolve `global<noun>watch.<tld>` for every noun in `data/nouns.txt` across the same ten suffixes, through a DNS-over-HTTPS JSON endpoint, retrying a failed lookup once. The run succeeds when at most 1% of lookups fail. The header shows "Certificate search incomplete (suffixes)" while `ct_incomplete` is non-empty.
+2. **Fallback** when any certificate query fails: resolve `global<noun>watch.<tld>` for every noun in `data/nouns.txt` across the same ten suffixes, through a DNS-over-HTTPS JSON endpoint, retrying a failed lookup once. The run succeeds when at most 1% of lookups fail. While `ct_incomplete` is non-empty the scan line reads "Certificate logs timed out for <suffixes>; those suffixes were checked against N listed names instead", with N from `dns_names`.
 3. **Filter** to registrable domains matching `^global[a-z0-9-]*watch\.` and drop any already in `data/scan/seen.json`.
 4. **Open one GitHub issue per new domain**, titled `Sighting: <domain>` and labeled `sighting`, with the first-seen date, HTTP status and page title.
 5. **Commit** `data/scan/seen.json` and `data/scan/status.json` (last run time, counts).
@@ -493,7 +496,7 @@ Fall to the next option when a source needs credentials the agent lacks, exceeds
 | `public/data/land.topo.json` | Coastlines at 110 m and 50 m |
 | `pipeline/out/areas.json` | Footprint area per Watch, the input to `planet_share` when `method: computed` |
 
-Each precomputed coverage figure in `data/coverage.json` records the bitmask it was computed from, and the file records `grid_sha256` of the shipped `coverage.u32.gz` and `land_sha256` of `land.u8.gz`; the build fails when any disagrees with the operating rule or the grid. The browser computes the Unwatched figures from the mask it renders and does not read these.
+Each precomputed coverage figure in `data/coverage.json` records the bitmask it was computed from, and the file records `grid_sha256` of the shipped `coverage.u32.gz` and `land_sha256` of `land.u8.gz`, plus `grid_raw_sha256` and `land_raw_sha256` of their decompressed bytes; the build fails when any disagrees with the operating rule or the grid. Once the grid fingerprints match, the browser shows these figures for the census-year masks they describe and computes the figures for any other year or mask from the grid it renders.
 
 The pipeline prints, for each Watch, the count of cells set and the computed area. A Watch with a non-`none` recipe and zero cells fails the run.
 
@@ -570,9 +573,9 @@ The repo name is `global-gw-watch` and the public slug is `globalwatch`. GitHub 
 
 ### 17.1 Native path
 
-1. Copy `~/.claude/skills/connect-site/pages-workflow.yml` to `.github/workflows/pages.yml`. Set the branch to `main`, the build command to `npm run build` and the output folder to `./dist`. The build job runs `npm run typecheck` and `npm test` (Vitest and Python) before the upload step, so a scan-triggered deploy cannot publish a failing census. `ci.yml` runs the browser suite on pull requests and on pushes to `main`.
+1. Copy `~/.claude/skills/connect-site/pages-workflow.yml` to `.github/workflows/pages.yml`. Set the branch to `main`, the build command to `npm run build` and the output folder to `./dist`. The build job runs `npm run typecheck`, `npm test` (Vitest and Python) and the Playwright browser suite before the upload step, so neither a push nor a scan-triggered deploy can publish a failing build. `ci.yml` runs the same suite on pull requests. No browser test is skipped on the release runner; a check that depends on platform input synthesis is rewritten to test the page's own behavior (touch-action, prevented defaults, range values).
 2. Read Vite's `base` from the `BASE_PATH` variable that the workflow sets to `/global-gw-watch/`. Local dev uses `/`.
-3. Emit unhashed asset names (`assets/app.js`, `assets/app.css`) through Rollup's `entryFileNames` and `assetFileNames`. `index.html` stays a static shell that loads them, so the copy served at the public slug keeps working between a deploy and the next sync. Each reference carries a content-hash query (`app.js?v=<hash>`), and data requests carry a build fingerprint, so a browser never pairs a cached script with newer data; a stale shell still loads the current files because the path is fixed.
+3. Emit unhashed asset names (`assets/app.js`, `assets/app.css`) through Rollup's `entryFileNames` and `assetFileNames`. `index.html` stays a static shell that loads them, so the copy served at the public slug keeps working between a deploy and the next sync. Each reference carries a content-hash query (`app.js?v=<hash>`), and data requests carry a build fingerprint; a stale shell still loads the current files because the path is fixed. Because the origin serves the newest bytes under any query, the loader checks `grid_raw_sha256` and `land_raw_sha256` (SHA-256 of the decompressed grids) against `registry.coverage` before drawing, where Web Crypto is available (other browsers still check grid dimensions), refetches all data once with `cache: 'reload'` on a mismatch, and shows a load error if the second fetch disagrees too.
 4. Reference every asset and data file through `import.meta.env.BASE_URL`, so each URL is root-absolute under `/global-gw-watch/`.
 5. Set `<link rel="canonical">` and `og:url` to `https://jonaraphael.com/globalwatch/`.
 6. After the workflow is on `main`, run `connect-site` with no argument from the repo root. It turns Pages on, waits for the deploy and verifies `https://jonaraphael.com/global-gw-watch/`. Follow its exit codes as the `connect-site` skill describes.
@@ -635,7 +638,7 @@ Run each method and log it:
 2. Certificate-transparency and DNS results from the section 11 scan.
 3. Wikidata and Wikipedia title search.
 4. Nonprofit registries: IRS exempt organizations, the Charity Commission for England and Wales.
-5. Earth Engine data catalog publishers, Zenodo communities, GitHub organizations.
+5. Earth Engine data catalog publishers, Zenodo communities, GitHub organizations, and GitHub repository names (`gh search repos` on the name pattern). A repository counts as an artifact when it publishes a dataset, a hosted dashboard or a recurring report; code alone is logged as no artifact. Separators in repository names are normalized for screening, name evidence keeps the publisher's label, and each distinct public effort counts once.
 6. Paper titles through Crossref.
 7. The Wayback Machine for domains that no longer resolve.
 

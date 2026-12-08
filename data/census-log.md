@@ -595,3 +595,122 @@ Pasture overlaps were checked in the native equal-area projection. A comparison 
 Ledger totals: watch 20, candidate 1, alias 12, excluded 42, parked 8, unreachable 17, pending 6.
 
 Additional round 7 record links cover the Lake Victoria station detail, operating observations for Bat and Pollinator, the Cooling launch, the Quake live feed, the Weather archived November CSV and the institutions credited by Species. [Lake Victoria details](https://www.globallakewatch.com/wb_api_geo_test/api/v1/Geo/GetAreaDetails?Area=Victoria) · [Bat feed](https://api.inaturalist.org/v1/observations?project_id=global-bat-watch&order_by=observed_on&order=desc&per_page=1) · [Pollinator feed](https://api.inaturalist.org/v1/observations?project_id=global-pollinator-watch&order_by=observed_on&order=desc&per_page=1) · [Cooling launch](https://coolcoalition.org/events/launch-global-cooling-watch-2025) · [Quake live feed](https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_month.geojson) · [Weather archived SOI data](https://weatherglobalwatch.com/data/archive/2026-11-30/soi_cru.csv) · [World Bank](https://www.worldbank.org/) · [Global Environment Facility](https://www.thegef.org/)
+## Round 8 census and footprint review — 2026-12-08 UTC
+
+### GitHub repository names
+
+Ran `gh search repos QUERY --visibility public --limit 1000 --json name,fullName,description,homepage,hasPages,isFork,url`. Cross-checked the index totals with `gh api -X GET search/repositories -f "q=QUERY is:public" -F per_page=1`. The CLI paged the results. Replaced runs of hyphens, underscores and dots with a space, matched `^Global .+ Watch$` case-insensitively, and deduplicated by repository. The repository name begins the check. A publisher’s artifact establishes the Watch name and evidence. For forks, repeated the searches with `--include-forks only` and verified the parent with the repository API. [GitHub search documentation](https://docs.github.com/en/search-github/searching-on-github/searching-for-repositories)
+
+| Query | API results | Retrieved | Matching repository names |
+| --- | ---: | ---: | ---: |
+| `global watch in:name` | 186 | 186 | 54 |
+| `global-*-watch` | 561 | 561 | 13 |
+| `Global_*_Watch` | 561 | 561 | 13 |
+| `global watch in:description` | 561 | 561 | 13 |
+| `global watch in:name,description` | 928 | 928 | 54 |
+| `global watch in:name`, forks only | 60 | 60 | 32 |
+| `global watch in:description`, forks only | 872 | 872 | 0 |
+| `global watch in:name,description`, forks only | 1,174 | 1,000 | 32 |
+
+The two wildcard queries and the description query returned identical lists. The combined indexes yielded the same matching names as the fully retrieved name indexes. GitHub caps a single search at 1,000 results and controls which repositories it indexes. The table below covers all 54 matching non-fork repositories. An exclusion already listed under the same name shares its Method entry.
+
+| Matched name | Disposition | Artifact or subject |
+| --- | --- | --- |
+| Global AI Trend Watch | Excluded | AI and geopolitics editions. [Repository](https://github.com/cortezbuilds/global-ai-trend-watch) |
+| Global AI Watch | Excluded | AI activity statistics. [Repository](https://github.com/dimplthakur86-cloud/global-ai-watch) |
+| Global AML Watch | Excluded | Financial compliance and cryptocurrency regulation. [Repository](https://github.com/johnwilliams730622/Global-AML-Watch) |
+| Global Arms Watch | Excluded | Military capabilities and international conflicts. [Repository](https://github.com/sakhike1/Global-Arms-Watch) |
+| Global Asset Watch | Excluded | Investable assets and market indicators. [Publisher](https://a.moneyflow.tw/) · [Repository](https://github.com/tommyliu2009/global-asset-watch) |
+| Global Black Watch | Wristwatch exception | Watch-product site. [Repository](https://github.com/thebestprince/Global-Black-Watch) |
+| Global Conflict Watch | Excluded | International conflict dashboard. [Publisher](https://global-conflict-watch-nine.vercel.app) · [Repository](https://github.com/choissoo99/global-conflict-watch) |
+| Global Conflict Watch | Excluded | OSINT and security dashboard. [Publisher](https://global-conflict-watch.vercel.app/) · [Repository](https://github.com/lexfox101/global-conflict-watch) |
+| Global Currency Watch | Excluded | Foreign exchange rates. [Repository](https://github.com/Destroyer-sword/global-currency-watch) |
+| Global Cyber Watch | No artifact | Only a repository title was available. [Repository](https://github.com/ali07700077/global-cyber-watch) |
+| Global Dam Watch | No separate artifact | Local visualization code using the existing Watch's data. [Repository](https://github.com/halamcca/global-dam-watch) |
+| Global Digital Watch | Excluded | Time-zone and daylight clock. [Publisher](https://ancientmindai.github.io/global-digital-watch/) · [Repository](https://github.com/AncientMindAI/global-digital-watch) |
+| Global Disaster Watch | Excluded | The repository describes a geopolitical and military intelligence application. [Repository](https://github.com/Anurak112/Global-Disaster-Watch) |
+| Global Disaster Watch | Strict, existing `disaster-video` | The repository links the independent video publication already in the census. [Publisher](https://global-disaster-watch.vercel.app/) · [Repository](https://github.com/One-012/global-disaster-watch) |
+| Global Disaster Watch | Strict, added `disaster-ndma` | The repository describes a rebuild of Pakistan NDMA’s hazard console. The authority’s 2015 and 2016 reports establish the program’s public artifact. The October 2025 newsletter documents a named operations-centre display. [Pinned README](https://github.com/arsalanmukhtar/global-disaster-watch/blob/7cc27fde86db4b51c17003ada9f02776462bf98d/README.md) · [2015 report](https://ndma.gov.pk/public/storage/publications/July2024/W9qedzjwy67PAUtpfdvh.pdf#page=16) · [2016 report](https://www.ndma.gov.pk/storage/publications/July2024/fmaVsrEsELpollfFjzxb.pdf#page=29) · [2025 newsletter](https://library.ndma.gov.pk/storage/uploads/doc-files/NEWSLETTER_OCTOBER_2025.pdf#page=20) |
+| Global Disease Watch | Excluded | Human infectious disease reports. [Repository](https://github.com/Ascaris-Equi/global-disease-watch) |
+| Global Eco Watch | Strict, added `eco` | The pinned README uses “Global Eco-Watch” and links its public EcoSentinel air quality dashboard. [Pinned README](https://github.com/Ishan262/Global-Eco-Watch/blob/0758c412bea8b9838b6f94a180fc11832fd4460f/README.md) · [Dated revision](https://github.com/Ishan262/Global-Eco-Watch/commit/0758c412bea8b9838b6f94a180fc11832fd4460f) · [Dashboard](https://global-eco-watchin.onrender.com/) |
+| Global Fire Watch | No artifact | Repository title only. [Repository](https://github.com/malakxnd/Global_Fire_Watch) |
+| Global Fishing Vessel Watch | No artifact | Tutorial for building a viewer, with no standalone published monitoring output identified. [Repository](https://github.com/darrenyang0116/Global-fishing-vessel-watch) |
+| Global Fishing Watch | No separate artifact | Analysis code for labelled AIS broadcasts from the existing Watch. [Repository](https://github.com/jongorm/global_fishing_watch) |
+| Global Food Price Watch | Excluded | Food prices and related market indicators. [Repository](https://github.com/Samdelawey/global-food-price-watch) |
+| Global Forest Watch | No artifact under the matched name | The published dashboard and tables are a local Okapi Wildlife Reserve deforestation analysis. The dashboard is titled “Dashboard RFO”. [Dashboard](https://alex062024.github.io/Global-Forest-Watch/) · [Repository](https://github.com/alex062024/Global-Forest-Watch) |
+| Global Fuel Watch | Excluded, existing name | Retail fuel prices, crude prices and exchange rates. [Repository](https://github.com/nyandajr/global-fuel-watch) |
+| Global Gas Watch | Excluded | Retail petrol prices. [Repository](https://github.com/akdinesh2003/Global-Gas-Watch) |
+| Global GW Watch | Registry’s own entry | The repository publishes Global * Watch, flagged as the census itself. [Site](https://jonaraphael.com/globalwatch/) · [Repository](https://github.com/jonaraphael/global-gw-watch) |
+| Global Industry Watch | Excluded | Industry and general news coverage. [Repository](https://github.com/Patch-A/global-industry-watch) |
+| Global Landslide Watch | Candidate (a) | The repo slug matches, and the publisher labels the global USGS-based application with its Chinese title, “全球震后滑坡概率图”. [Dashboard](https://iemrht.github.io/global-landslide-watch/) · [Pinned README](https://github.com/iemrht/global-landslide-watch/blob/3adbcf505b4b30deeaa9fe495081ec5ed62fd853/README.md) |
+| Global Liquefaction Watch | Candidate (a) | The repo slug matches, and the published backup site uses the Chinese title “全球震后液化概率图”. [Dashboard](https://mrdou01.github.io/global-liquefaction-watch/) · [Pinned shell](https://github.com/MrDou01/global-liquefaction-watch/blob/192194ee7100bbf47bad338166cf70a34a121be4/index.html) |
+| Global Macro Watch | Excluded | Macroeconomic and financial indicators. [Repository](https://github.com/Alex-Hyu/Global_Macro_Watch) |
+| Global Mangrove Watch | Mirror of strict `mangrove` | A Portolan mirror of the publisher’s v4.1.12 data. [Repository](https://github.com/nlebovits/global-mangrove-watch) · [Publisher archive](https://zenodo.org/records/21346457) |
+| Global Mangrove Watch | No separate artifact | STAC metadata tooling with test fixtures for the existing publisher’s data. [Repository](https://github.com/stactools-packages/global-mangrove-watch) |
+| Global Market Watch | Excluded | A self-hosted equities dashboard. [Publisher](https://global-market-watch.vercel.app/) · [Repository](https://github.com/prasadby/global-market-watch) |
+| Global Market Watch | Excluded | A gold, exchange-rate and oil price dashboard. [Repository](https://github.com/Ahmadreza2342/global-market-watch) |
+| Global Market Watch | Excluded | Financial market application. [Repository](https://github.com/Rutuja2323/Global-Market-Watch) |
+| Global Market Watch | Excluded | Market and securities listings. [Repository](https://github.com/yuanshuo1989-cmd/global-market-watch) |
+| Global Match Watch | Excluded | The linked product lists football matches and broadcasters. [Publisher](https://global-match-watch.vercel.app/) · [Repository](https://github.com/Hectornunezd/global-match-watch) |
+| Global MRL Watch | Excluded | Food pesticide-residue regulations. [Repository](https://github.com/abhizm/global-mrl-watch) |
+| Global News Watch | Excluded | General news aggregation and political coverage. [Repository](https://github.com/maclanej1/global-news-watch) |
+| Global Pasture Watch | Strict, existing `pasture` | WRI’s repository links the grassland maps and methods. [Repository](https://github.com/wri/global-pasture-watch) |
+| Global Peace Watch | Excluded | A visualization of peace and conflict indicators. [Publisher](https://kimtan0322.github.io/global-peace-watch/) · [Repository](https://github.com/KimTan0322/global-peace-watch) |
+| Global Primates Watch | Strict, added `primates` | The H1 and logo identify a Portuguese-language dashboard that uses IUCN range data. The pinned CSV contains 526 rows and 526 distinct scientific names. The repository was created on 18 March 2026, the pinned commit is dated 9 June 2026, and the repository lists no hosted dashboard or license. IUCN restricts range-data redistribution and the project supplies no license for the processed range file. [Pinned README](https://github.com/ferropng/Global-Primates-Watch/blob/1b5c7b44190090a27e2e2122bd8bf818c3051e78/README.md) · [Pinned CSV](https://github.com/ferropng/Global-Primates-Watch/blob/1b5c7b44190090a27e2e2122bd8bf818c3051e78/outputs/species_threat_predictions.csv) · [Dated revision](https://github.com/ferropng/Global-Primates-Watch/commit/1b5c7b44190090a27e2e2122bd8bf818c3051e78) · [IUCN range terms](https://nc.iucnredlist.org/redlist/content/attachment_files/RLSpatial_metadata_v6.2.pdf) |
+| Global PV Fire Watch | Strict, added `pv-fire` | The publisher names and releases an incident archive with a dated pipeline status and attribution terms. The public dashboard and the pinned index of 133 reports establish the artifact. Coordinates of reviewed cases are approximate and the report index is at country resolution. [Pinned README](https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/README.md) · [Dashboard](https://global-pv-fire-watch.pezzi.chatgpt.site/) · [Indexed reports](https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/data/indexed-reports.json) · [Data protocol](https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/data/README.md) · [Pipeline status](https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/data/pipeline-status.json) · [Data license](https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/DATA_LICENSE.md) |
+| Global Quake Watch | Strict, existing `quake` | The repository contains the USGS-based viewer already in the registry. [Dashboard](https://globalquakewatch.netlify.app/) · [Pinned implementation](https://github.com/saachipongde/global-quake-watch/blob/2438467506d2649cf7c0a1a5566ee181aa8d2c40/src/App.js) |
+| Global Refinery Watch | Excluded | Petroleum refining industry briefings. [Repository](https://github.com/K-Rim-Choi/global-refinery-watch) |
+| Global Reg Watch | No artifact | Repository file access yielded no verifiable monitoring output. [Repository](https://github.com/Muhammad-Saad-Awan/Global-Reg-Watch) |
+| Global Renewables Watch | Strict, existing `renewables` | Microsoft’s publisher repository links a downloadable global solar and wind dataset. [Repository](https://github.com/microsoft/global-renewables-watch) |
+| Global Renosterveld Watch | Alias of strict `overberg-renosterveld` | Project automation code for the existing Overberg system. [Repository](https://github.com/mgietzmann/global_renosterveld_watch) · [Publisher announcement](https://overbergrenosterveld.org.za/saeon-fynbos-node-launches-the-global-overberg-renosterveld-watch-application/) |
+| Global Risk Watch | Excluded | Macroeconomic risk framework. [Repository](https://github.com/Epiphany-Leon/global-risk-watch) |
+| Global Sand Watch | Strict, existing `sand` | Repository and live launch use the same title and river-sand evidence archive. [Pinned README](https://github.com/sadiulchyon/global-sand-watch/blob/2b9d7473a88618b8ed947a514dff24ace29b50df/README.md) · [Publisher archive](https://sadiulchyon.github.io/global-sand-watch/data/archive.json) |
+| Global Sky Watch | Excluded | Proposed detection of unidentified aerial phenomena. [Repository](https://github.com/gerharddt/global-sky-watch) |
+| Global Smart Watch | No artifact | Wearable-device firmware. [Repository](https://github.com/Gcj-1/global_smart_watch) |
+| Global Solution Artemis Watch | No artifact | Coursework using simulated mission telemetry. [Repository](https://github.com/PedroSales-dev/Global-Solution---Artemis-Watch) |
+| Global Stock Watch | Excluded | U.S. stock and company news dashboard. [Publisher](https://global-stock-watch-three.vercel.app/) · [Repository](https://github.com/FEI-AILEARNER/Global-Stock-Watch) |
+| Global Weather Watch | Strict, added `weather-city` | The city lookup is still hosted under the heading “global Weather-Watch”. The December 2022 revision is the latest dated activity identified. [Dashboard](https://nextjs-weather-app-pearl.vercel.app/) · [Dated revision](https://github.com/dr-stephen/global-Weather-Watch/commit/1435ce13f84437b176f81083759b7961c2530d1b) · [Weather provider](https://openweathermap.org/current) |
+
+The 32 matching forks had no separate published artifact. Each identifier links to its public GitHub repository metadata below.
+
+| Matched name | Disposition | Forks |
+| --- | --- | --- |
+| Global Renewables Watch | Strict Watch mirror | [1](https://api.github.com/repositories/1102986237) · [2](https://api.github.com/repositories/1107357083) · [3](https://api.github.com/repositories/1107776977) · [4](https://api.github.com/repositories/1108092570) · [5](https://api.github.com/repositories/1109680704) · [6](https://api.github.com/repositories/1109725133) · [7](https://api.github.com/repositories/1110433830) · [8](https://api.github.com/repositories/1110497811) · [9](https://api.github.com/repositories/1111296912) · [10](https://api.github.com/repositories/1111670634) · [11](https://api.github.com/repositories/1115741596) · [12](https://api.github.com/repositories/1122151346) · [13](https://api.github.com/repositories/1122863864) · [14](https://api.github.com/repositories/1179663106) · [15](https://api.github.com/repositories/1199863097) · [16](https://api.github.com/repositories/1211031224) · [17](https://api.github.com/repositories/1214936975) · [18](https://api.github.com/repositories/1333907388) · [19](https://api.github.com/repositories/1378327887) · [20](https://api.github.com/repositories/1455292849) |
+| Global Pasture Watch | Strict Watch mirror | [1](https://api.github.com/repositories/981040969) · [2](https://api.github.com/repositories/1012890428) · [3](https://api.github.com/repositories/1046179353) · [4](https://api.github.com/repositories/1050488512) · [5](https://api.github.com/repositories/1072577382) · [6](https://api.github.com/repositories/1091747706) · [7](https://api.github.com/repositories/1099305417) · [8](https://api.github.com/repositories/1223410887) · [9](https://api.github.com/repositories/1241174530) · [10](https://api.github.com/repositories/1355209759) |
+| Global Renosterveld Watch | Alias of the existing Overberg Watch | [1](https://api.github.com/repositories/401245937) |
+| Global Fishing Vessel Watch | No standalone artifact | [1](https://api.github.com/repositories/174053235) |
+
+### Additional leads
+
+- **RCM Global Volcano Watch Background Mission** stays in the lead log. The Geological Survey of Canada uses the longer label for a mission whose results validate its InSAR system. The poster abstract and agency article establish the work, while the material reviewed supplies neither a standalone “Global Volcano Watch” product title nor a separately attributable release under that name. [IAVCEI abstract, PDF page 376](https://sa2025.iavceivolcano.org/content/uploads/sites/17/2025/06/abstractbooklet_27june2025.pdf#page=376) · [Natural Resources Canada](https://natural-resources.canada.ca/stories/simply-science/unlocking-secrets-canadian-volcanoes-through-technology)
+- **Climate Institute observatory** stays in the lead log. The publisher describes a high-altitude station in Mexico with “Global Climate Watch” embedded in its longer observatory name. The observatory page describes intended measurements and shows Mauna Loa’s Keeling record. A standalone Watch name and measurements attributable to the Mexico station remain unverified. [Climate Institute](https://climateinstitute.org/observatory)
+- **World Weather Watch** is a rule (b) candidate. WMO’s worldwide programme exchanges observations, forecasts and warnings. “Global Weather Exchange Watch” avoids the occupied Global Weather Watch name. [WMO](https://public.wmo.int/world-weather-watch)
+
+### Raster source access
+
+**Fishing.** The Watch’s v5 release reprocessed the historical record and changed fishing classifications. The live map defaults to v5. The data portal and gridded map downloads require a Global Fishing Watch account. The public API lists `public-global-fishing-effort:v5.0` and requires a personal token. The publisher’s BigQuery guide names historical tables and specifies Google Cloud access. A Zenodo API search for apparent fishing with “version 5”, “v5.0” or “Pipeline 5” returned zero records. No licensed, anonymous 2024 v5 global bin export surfaced in these sources. The globe uses the 2024 v3.0 archive (258,677 cells). The card retains 24.23154% of Earth from the native 0.1° bins. A same-window v5 comparison requires a reproducible export. [v5 FAQ](https://globalfishingwatch.org/version-5-data-pipeline-release-faqs/) · [v5 dataset identifier](https://globalfishingwatch.org/our-apis/documentation/docs/v3/general-api-doc/key-concepts) · [Data portal](https://globalfishingwatch.org/data-download/) · [Map download guide](https://globalfishingwatch.org/user-guide/) · [API authentication](https://globalfishingwatch.org/our-apis/documentation/docs/authentication) · [Publisher BigQuery guide](https://globalfishingwatch.org/wp-content/uploads/Downloading-GFW-Data.pdf#page=2) · [BigQuery public dataset access](https://docs.cloud.google.com/bigquery/public-data) · [Zenodo search](https://zenodo.org/api/records?q=%22apparent%20fishing%22%20AND%20%28%22version%205%22%20OR%20%22v5.0%22%20OR%20%22Pipeline%205%22%29&size=25) · [Shipped archive](https://zenodo.org/records/14982712)
+
+**Wetland.** The catalog lists the 2017–2025 annual classifications at 10 m under CC BY 4.0. The map offers rendered layers and exports of statistics and reports. Its data help and the preprint’s data availability statement point to Earth Engine for the native maps. The anonymous Earth Engine collection listing returned HTTP 401. The project-named Google Cloud Storage bucket probe returned 404. The publisher preprint’s Zenodo record contains one PDF and no raster archive. The globe retains the GLWD v2 proxy (242,028 cells), with any overlap of a qualifying native pixel counted. The native classes and cell comparison can be audited when an Earth Engine export is available. [Annual typology](https://developers.google.com/earth-engine/datasets/catalog/projects_global-wetland-watch_assets_results_annual_v1) · [Publisher map](https://map.globalwetlandwatch.org/) · [Anonymous collection request](https://earthengine.googleapis.com/v1/projects/global-wetland-watch/assets/results/annual/v1:listAssets) · [Storage bucket check](https://storage.googleapis.com/storage/v1/b/global-wetland-watch/o?maxResults=5) · [Preprint files](https://zenodo.org/api/records/24711986) · [HydroSHEDS GLWD](https://www.hydrosheds.org/products/glwd)
+
+### Scan schedule
+
+GitHub’s workflows API reports `Scan Watch domains` (444557064) as active on the default branch, `main`, whose workflow declares daily cron `23 8 * * *` UTC. The scheduled-run list was empty at the time of this check. A run with zero new sightings still writes a new `last_run` value to `status.json`. The workflow stages the status, commits the changed file, pushes it to the default branch and dispatches Pages. A local quiet-run simulation wrote fresh status with zero sightings and identical ledger bytes. GitHub documents the 60-day inactivity rule. A quiet scheduled run remains the operational check of this path. [Workflow API](https://api.github.com/repos/jonaraphael/global-gw-watch/actions/workflows/444557064) · [Default-branch workflow](https://github.com/jonaraphael/global-gw-watch/blob/main/.github/workflows/scan.yml) · [Schedule documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+
+### Round 8 counts and grid reproduction
+
+The rebuild reproduced both shipped gzip files byte-for-byte. The same 20 footprints have the cell counts listed in the round 7 final column. The five added strict entries each have zero cells. The pipeline also emits the SHA-256 of each decompressed grid for browser verification. [Per-layer results](../pipeline/out/areas.json) · [Coverage summary](coverage.json)
+
+| Census measure | Before | After |
+| --- | ---: | ---: |
+| Strict Watches | 38 | 43 |
+| Candidates | 21 | 24 |
+| Exclusions | 6 | 29 |
+| Data-deficient strict Watches | 17 | 21 |
+| Operating in 2026 | 27 | 31 |
+| Operating and mapped in 2026 | 17 | 17 |
+| Operating with no footprint in 2026 | 10 | 14 |
+
+| Mask | Value before and after | Unwatched Earth / land / ocean | Exactly one Watch among covered cells | Largest sole contributor, share of Earth’s grid-cell area |
+| --- | ---: | --- | --- | --- |
+| All footprints | 3994541 | 35.82165% / 5.13322% / 48.20310% | 57.39034% (365,367 / 636,635) | Fishing, 28.97178% |
+| Data-derived only | 1598345 | 47.87946% / 37.35861% / 52.12416% | 87.91336% (366,742 / 417,163) | Fishing, 32.26875% |

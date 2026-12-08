@@ -120,6 +120,7 @@ export interface RegistryData {
     last_success?: string | null;
     method?: string;
     ct_incomplete?: string[];
+    dns_names?: number;
     ledger?: Record<'watch' | 'alias' | 'candidate' | 'excluded' | 'parked' | 'unreachable' | 'pending', number>;
     limits?: string[];
     ok: boolean;
@@ -131,6 +132,8 @@ export interface RegistryData {
     year: number;
     grid_sha256: string;
     land_sha256: string;
+    grid_raw_sha256: string;
+    land_raw_sha256: string;
     rule?: string;
     unwatched: UnwatchedCoverage;
     no_footprint_operating: number;

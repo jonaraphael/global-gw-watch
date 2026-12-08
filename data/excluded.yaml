@@ -22,3 +22,95 @@
   operator: International CALICE
   url: https://international-calice.org/reseaugbw.html
   reason: The published name includes a suffix after Watch. The description presents an expert network.
+- name: Global AI Trend Watch
+  operator: Independent developer
+  url: https://github.com/cortezbuilds/global-ai-trend-watch
+  reason: Publishes briefs on artificial intelligence and geopolitics.
+- name: Global AI Watch
+  operator: Independent developer
+  url: https://github.com/dimplthakur86-cloud/global-ai-watch
+  reason: Presents artificial intelligence activity and statistics.
+- name: Global AML Watch
+  operator: Independent developer
+  url: https://github.com/johnwilliams730622/Global-AML-Watch
+  reason: Tracks financial compliance and cryptocurrency regulation.
+- name: Global Arms Watch
+  operator: Independent developer
+  url: https://github.com/sakhike1/Global-Arms-Watch
+  reason: Maps military power and tracks armed conflicts.
+- name: Global Asset Watch
+  operator: Independent developer
+  url: https://a.moneyflow.tw/
+  reason: Tracks investable assets and market indicators.
+- name: Global Conflict Watch
+  operator: Independent developer
+  url: https://global-conflict-watch.vercel.app/
+  reason: Tracks international conflicts and security developments.
+- name: Global Currency Watch
+  operator: Independent developer
+  url: https://github.com/Destroyer-sword/global-currency-watch
+  reason: Tracks foreign exchange rates.
+- name: Global Digital Watch
+  operator: Independent developer
+  url: https://ancientmindai.github.io/global-digital-watch/
+  reason: Shows local time and daylight across cities.
+- name: Global Disaster Watch (security project)
+  operator: Independent developer
+  url: https://github.com/Anurak112/Global-Disaster-Watch
+  reason: The project tracks geopolitical events, security threats and military activity.
+- name: Global Disease Watch
+  operator: Independent developer
+  url: https://github.com/Ascaris-Equi/global-disease-watch
+  reason: Tracks human infectious disease reports.
+- name: Global Food Price Watch
+  operator: Independent developer
+  url: https://github.com/Samdelawey/global-food-price-watch
+  reason: Analyzes food prices and other market indicators.
+- name: Global Gas Watch
+  operator: Independent developer
+  url: https://github.com/akdinesh2003/Global-Gas-Watch
+  reason: Compares retail petrol prices.
+- name: Global Industry Watch
+  operator: Independent developer
+  url: https://github.com/Patch-A/global-industry-watch
+  reason: Indexes news and industry briefings.
+- name: Global Macro Watch
+  operator: Independent developer
+  url: https://github.com/Alex-Hyu/Global_Macro_Watch
+  reason: Tracks macroeconomic indicators and market conditions.
+- name: Global Market Watch
+  operator: Independent developer
+  url: https://global-market-watch.vercel.app/
+  reason: The projects using this repository name track financial markets.
+- name: Global Match Watch
+  operator: Independent developer
+  url: https://global-match-watch.vercel.app/
+  reason: The linked site lists football fixtures and broadcasts.
+- name: Global MRL Watch
+  operator: Independent developer
+  url: https://github.com/abhizm/global-mrl-watch
+  reason: Tracks regulatory limits for pesticide residues in food.
+- name: Global News Watch
+  operator: Independent developer
+  url: https://github.com/maclanej1/global-news-watch
+  reason: Aggregates general news and classifies political coverage.
+- name: Global Peace Watch
+  operator: Independent developer
+  url: https://kimtan0322.github.io/global-peace-watch/
+  reason: Visualizes conflict and peace indicators.
+- name: Global Refinery Watch
+  operator: Independent developer
+  url: https://github.com/K-Rim-Choi/global-refinery-watch
+  reason: Publishes briefings on the petroleum refining industry.
+- name: Global Risk Watch
+  operator: Independent developer
+  url: https://github.com/Epiphany-Leon/global-risk-watch
+  reason: Provides a dashboard framework for macroeconomic risk.
+- name: Global Sky Watch
+  operator: Independent developer
+  url: https://github.com/gerharddt/global-sky-watch
+  reason: Proposes detecting unidentified aerial phenomena.
+- name: Global Stock Watch
+  operator: Independent developer
+  url: https://global-stock-watch-three.vercel.app/
+  reason: Tracks U.S. equities and related news.

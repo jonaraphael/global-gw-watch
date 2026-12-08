@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { loadCoasts, loadGrid, type Coasts } from './data/load';
+import { loadCoasts, loadCoverage, type Coasts } from './data/load';
 import type { RegistryData } from './data/types';
 import type { Grid } from './globe/grid';
 import { createState } from './state';
@@ -11,18 +11,20 @@ import { ProbeDrawer } from './ui/ProbeDrawer';
 import { Registry } from './ui/Registry';
 import { About, Candidates, Footer, Method, ScanLine, Unclaimed } from './ui/Sections';
 import { TimeBar } from './ui/TimeBar';
+import { useUnwatchedDetails } from './ui/Unwatched';
 
 const nav = [
   ['registry', 'Registry'], ['candidates', 'To watch for'], ['state', 'State'], ['method', 'Method'],
 ];
 
-export function App({ registry }: { registry: RegistryData }) {
+export function App({ initialRegistry }: { initialRegistry: RegistryData }) {
+  const [{ registry, grid }, setCoverage] = useState<{ registry: RegistryData; grid: Grid | null }>({ registry: initialRegistry, grid: null });
   const state = useMemo(() => createState(registry), [registry]);
   const [active, setActive] = useState('map');
-  const [grid, setGrid] = useState<Grid | null>(null);
   const [coasts, setCoasts] = useState<Coasts | null>(null);
-  const [error, setError] = useState<string | null>(registry.coverage ? null : 'Coverage data is unavailable.');
+  const [error, setError] = useState<string | null>(initialRegistry.coverage ? null : 'Coverage data is unavailable.');
   const [heroNoun, setHeroNoun] = useState('*');
+  const unwatchedDetails = useUnwatchedDetails(state, grid, registry.coverage);
 
   useEffect(() => {
     const hashChange = () => state.restore();
@@ -43,11 +45,11 @@ export function App({ registry }: { registry: RegistryData }) {
 
   useEffect(() => {
     let current = true;
-    if (registry.coverage) loadGrid().then((value) => { if (current) setGrid(value); })
+    if (initialRegistry.coverage) loadCoverage(initialRegistry).then((value) => { if (current) setCoverage(value); })
       .catch(() => { if (current) setError('Coverage data could not be loaded.'); });
     loadCoasts().then((value) => { if (current) setCoasts(value); }).catch(() => {});
     return () => { current = false; };
-  }, [registry]);
+  }, [initialRegistry]);
 
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -94,7 +96,7 @@ export function App({ registry }: { registry: RegistryData }) {
     <main>
       {state.missingWatch.value && <p class="watch-notice" role="status">This Watch is absent from the registry. <a href="#registry">Browse the registry</a></p>}
       <section id="map" aria-label="Mission Control" class={`mission sheet-${tab} ${expanded ? 'sheet-expanded' : ''}`}>
-        <Globe state={state} grid={grid} coasts={coasts} coverage={registry.coverage} loadError={error} />
+        <Globe state={state} grid={grid} coasts={coasts} unwatchedDetails={unwatchedDetails} loadError={error} />
         <TimeBar state={state} />
         <div class="sheet-tabs">
           <div role="tablist" aria-label="Map panels">
@@ -113,7 +115,7 @@ export function App({ registry }: { registry: RegistryData }) {
             aria-expanded={expanded} onClick={() => { state.sheetExpanded.value = !expanded; }}>{expanded ? '⌄' : '⌃'}</button>
         </div>
         <ProbeDrawer state={state} grid={grid} />
-        <LayerPanel state={state} />
+        <LayerPanel state={state} unwatchedDetails={unwatchedDetails} />
       </section>
       <Registry watches={registry.watches} state={state} coverage={Boolean(registry.coverage)} />
       <Candidates candidates={registry.candidates} watches={registry.watches} />

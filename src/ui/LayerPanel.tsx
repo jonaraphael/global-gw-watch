@@ -3,8 +3,9 @@ import { groupOf, groups, statusNames } from '../data/types';
 import { isBlanket, popcount, watchBit } from '../globe/grid';
 import type { State } from '../state';
 import { operatingNote, WatchLink } from './common';
+import { UnwatchedDetails, type UnwatchedDetailsData } from './Unwatched';
 
-export function LayerPanel({ state }: { state: State }) {
+export function LayerPanel({ state, unwatchedDetails }: { state: State; unwatchedDetails: UnwatchedDetailsData | null }) {
   const view = state.settings.value;
   const unwatched = Boolean(view.unwatched);
   const density = !unwatched && view.enabled === state.available;
@@ -25,6 +26,7 @@ export function LayerPanel({ state }: { state: State }) {
     <div class="panel-heading layer-heading"><h2>Layers</h2><span>{view.unwatched
       ? `${footprintCount} ${view.unwatched === 'data' ? 'data-derived ' : ''}${footprintCount === 1 ? 'footprint' : 'footprints'} used in ${view.year}`
       : `${popcount(view.enabled)} selected · ${footprintCount} drawing in ${view.year}`}</span></div>
+    {unwatchedDetails && <div class="unwatched-sheet"><UnwatchedDetails data={unwatchedDetails} /></div>}
     <button type="button" class="layer-master" aria-pressed={density}
       onClick={() => state.update(unwatched ? { unwatched: null } : { enabled: state.available, selected: null })}>
       <span class="switch" /><strong>Watch density</strong>

@@ -387,3 +387,63 @@
   sources:
   - url: https://riverdata.org/en?section=floods
     supports: name, operators, realm, scope, summary, why
+- id: world-weather-watch
+  name: World Weather Watch
+  operators:
+  - name: World Meteorological Organization
+    url: https://wmo.int/
+    role: lead
+    hq: null
+  url: https://public.wmo.int/world-weather-watch
+  realm: air
+  scope: global
+  rule: b
+  proposed_name: Global Weather Exchange Watch
+  summary: The WMO programme coordinates international systems for collecting and exchanging meteorological observations,
+    forecasts and warnings.
+  why: Its name uses World and omits Global.
+  sources:
+  - url: https://public.wmo.int/world-weather-watch
+    supports: name, operators, realm, scope, summary, why
+- id: post-earthquake-landslides
+  name: 全球震后滑坡概率图
+  operators:
+  - name: Independent developer
+    url: https://iemrht.github.io/global-landslide-watch/
+    role: lead
+    hq: null
+    independent: true
+  url: https://iemrht.github.io/global-landslide-watch/
+  realm: land
+  scope: global
+  rule: a
+  proposed_name: Global Seismic Landslide Watch
+  summary: The post-earthquake landslide map follows worldwide earthquakes of magnitude 6 or higher and displays
+    available probabilities of landslides from USGS Ground Failure products.
+  why: The global dashboard is published as a post-earthquake landslide probability map.
+  sources:
+  - url: https://iemrht.github.io/global-landslide-watch/
+    supports: name, operators, realm, scope, summary, why
+  - url: https://github.com/iemrht/global-landslide-watch/blob/3adbcf505b4b30deeaa9fe495081ec5ed62fd853/README.md
+    supports: name, operators, realm, scope, summary, why
+- id: post-earthquake-liquefaction
+  name: 全球震后液化概率图
+  operators:
+  - name: Independent developer
+    url: https://mrdou01.github.io/global-liquefaction-watch/
+    role: lead
+    hq: null
+    independent: true
+  url: https://mrdou01.github.io/global-liquefaction-watch/
+  realm: land
+  scope: global
+  rule: a
+  proposed_name: Global Seismic Liquefaction Watch
+  summary: The post-earthquake liquefaction map follows worldwide earthquake events and displays available USGS
+    Ground Failure probabilities of liquefaction.
+  why: The global dashboard is published as a post-earthquake liquefaction probability map.
+  sources:
+  - url: https://mrdou01.github.io/global-liquefaction-watch/
+    supports: name, operators, realm, scope, summary, why
+  - url: https://github.com/MrDou01/global-liquefaction-watch/blob/192194ee7100bbf47bad338166cf70a34a121be4/index.html
+    supports: name, operators, realm, scope, summary, why

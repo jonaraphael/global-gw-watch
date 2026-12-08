@@ -37,19 +37,20 @@ export function ProbeDrawer({ state, grid }: { state: State; grid: Grid | null }
   </ul>;
   return <aside ref={panel} class="probe panel" id="map-probe" role="tabpanel" aria-label="Probe">
     <div class="panel-heading"><h2>Who’s watching here?</h2><ReportLink class="probe-sighting" /></div>
+    {probe && <div class="probe-place" aria-live="polite">
+      <div class="probe-location">
+        <h3>{place ?? 'Selected point'}</h3>
+        {grid && <span id="probe-count" class="probe-count"><strong>{present.length}</strong> {present.length === 1 ? 'Watch' : 'Watches'}</span>}
+        <p>{coordinateLine(probe)}</p>
+      </div>
+      <button class="plain probe-close" aria-label="Clear probe" onClick={() => state.update({ probe: null })}>×</button>
+    </div>}
     {!probe ? <p class="probe-hint">Explore this census of {state.watches.length} Watches by clicking the globe or focusing it and pressing Enter.</p> :
       <div class="probe-content" aria-live="polite">
-        <div class="probe-place"><div>
-          <h3>{place ?? 'Selected point'}</h3>
-          <p>{coordinateLine(probe)}</p>
-        </div><button class="plain probe-close" aria-label="Clear probe" onClick={() => state.update({ probe: null })}>×</button></div>
         {grid ? <>
-          <section class="probe-group" aria-labelledby="probe-watching" aria-describedby="probe-count">
+          <section class="probe-group" aria-labelledby="probe-watching" aria-describedby="probe-count probe-provenance">
             <h4 id="probe-watching">Watching here</h4>
-            <p id="probe-count" class="probe-count">
-              <span><strong>{present.length}</strong> {present.length === 1 ? 'Watch' : 'Watches'}</span>{' '}
-              <span class="probe-provenance">{present.length - approximate} data-derived · {approximate} approximate</span>
-            </p>
+            <p id="probe-provenance" class="probe-provenance">{present.length - approximate} data-derived · {approximate} approximate</p>
             {rows(present, 'present')}
           </section>
           <details class="probe-group" data-group="absent"><summary>Outside mapped footprint <span>{absent.length}</span></summary>

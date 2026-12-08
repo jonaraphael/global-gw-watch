@@ -73,7 +73,7 @@
     retrieved: '2026-12-07'
     note: Cells mark any overlap with a 0.1° bin with positive modeled AIS fishing hours in 2024. The mask excludes
       fully land cells. The planet share uses the area of the qualifying bins.
-    vintage: '2024'
+    vintage: 2024 AIS fishing effort, GFW pipeline v3.0. The live map uses v5.
     sources:
     - name: Global Fishing Watch 2024 apparent fishing effort
       url: https://zenodo.org/records/14982712
@@ -99,6 +99,8 @@
     supports: footprint, not_here
   - url: https://zenodo.org/records/14982712
     supports: footprint, not_here
+  - url: https://globalfishingwatch.org/version-5-data-pipeline-release-faqs/
+    supports: footprint.vintage
   - url: https://zenodo.org/records/14982712
     supports: audit.resolution, access
   - url: https://globalfishingwatch.org/global-fishing-watch-data-availability/
@@ -366,7 +368,7 @@
   - sar
   cadence: annual
   series:
-  - label: Annual extent
+  - label: Extent
     cadence: annual
     latest_data: 2025
     source: https://www.mangrovealliance.org/news/global-mangrove-watch-4-launch
@@ -609,7 +611,7 @@
     open: true
     license: CC BY 4.0 for annual wetland typology
     api: false
-    account_required: false
+    account_required: true
   footprint:
     kind: raster
     bit: 5
@@ -617,8 +619,8 @@
     source: https://www.hydrosheds.org/products/glwd
     license: CC BY 4.0
     retrieved: '2026-12-07'
-    note: The HydroSHEDS GLWD v2 proxy marks cells overlapping any native pixel with at least 10% wetland area.
-      The planet share uses UNEP’s published Watch extent.
+    note: The Watch’s native 10 m annual typology requires Earth Engine access. This map uses HydroSHEDS GLWD v2,
+      marking cells that overlap any native pixel with at least 10% wetland area. Planet share uses UNEP’s published extent.
     vintage: 1984–2020 reference period
   sites: null
   deeplink: null
@@ -638,7 +640,7 @@
   - url: https://www.globalwetlandwatch.org/news/2026/the-first-glimpse-of-a-transformational-approach-to-global-wetland-monitoring/
     supports: preview_on, summary
   - url: https://developers.google.com/earth-engine/datasets/catalog/projects_global-wetland-watch_assets_results_annual_v1
-    supports: access, audit.resolution, audit.latest_data
+    supports: access, audit.resolution, audit.latest_data, footprint.note
   - url: https://www.globalwetlandwatch.org/partners-and-funding/
     supports: operators
   - url: https://doi.org/10.5194/essd-17-2277-2025
@@ -3281,6 +3283,347 @@
     date: '2026-10-02'
     source: https://www.youtube.com/feeds/videos.xml?channel_id=UCqmF4ZZG766WYtFK614swaA
     note: The publisher’s channel feed lists two editions released on 2 October 2026.
+- id: primates
+  name: Global Primates Watch
+  noun: Primates
+  realm: land
+  form: dataset
+  status: data-deficient
+  status_checked: '2026-12-08'
+  launched: 2026
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Independent developer
+    url: https://github.com/ferropng/Global-Primates-Watch/blob/1b5c7b44190090a27e2e2122bd8bf818c3051e78/README.md
+    role: lead
+    hq: null
+    independent: true
+  links:
+    site: https://github.com/ferropng/Global-Primates-Watch/blob/1b5c7b44190090a27e2e2122bd8bf818c3051e78/README.md
+    map: null
+    data: https://github.com/ferropng/Global-Primates-Watch/blob/1b5c7b44190090a27e2e2122bd8bf818c3051e78/outputs/species_threat_predictions.csv
+    api: null
+    wayback: null
+  problem: Assessing primate extinction risk requires comparing conservation status and geographic range across species.
+  summary: The Portuguese-language dashboard uses IUCN range data to display primate distributions and extinction
+    risk. The repository publishes a prediction table with 526 distinct scientific names.
+  tagline: null
+  sensors:
+  - models
+  cadence: null
+  audit:
+    planet_share: null
+    domain_share: null
+    resolution: Species ranges
+    latest_data: null
+    last_release: 2026-06
+    last_release_source: https://github.com/ferropng/Global-Primates-Watch/blob/1b5c7b44190090a27e2e2122bd8bf818c3051e78/outputs/species_threat_predictions.csv
+    checked: '2026-12-08'
+  access:
+    open: false
+    license: Repository published without a license.
+    api: false
+    account_required: false
+  footprint:
+    kind: none
+    bit: null
+    fidelity: null
+    source: https://nc.iucnredlist.org/redlist/content/attachment_files/RLSpatial_metadata_v6.2.pdf
+    license: null
+    retrieved: null
+    note: IUCN restricts redistribution of its range data. The repository publishes the processed ranges without a license.
+  sites: null
+  deeplink: null
+  not_here: IUCN restricts redistribution of its range data. The repository publishes the processed ranges without a license.
+  sources:
+  - url: https://github.com/ferropng/Global-Primates-Watch/blob/1b5c7b44190090a27e2e2122bd8bf818c3051e78/README.md
+    supports: name, realm, form, status, operators, problem, summary, sensors, audit.resolution, access, footprint, not_here
+  - url: https://github.com/ferropng/Global-Primates-Watch/blob/1b5c7b44190090a27e2e2122bd8bf818c3051e78/outputs/species_threat_predictions.csv
+    supports: form, launched, summary, access
+  - url: https://github.com/ferropng/Global-Primates-Watch/commit/1b5c7b44190090a27e2e2122bd8bf818c3051e78
+    supports: launched, status, operation
+  - url: https://nc.iucnredlist.org/redlist/content/attachment_files/RLSpatial_metadata_v6.2.pdf
+    supports: footprint, not_here
+  name_evidence:
+    url: https://github.com/ferropng/Global-Primates-Watch/blob/1b5c7b44190090a27e2e2122bd8bf818c3051e78/README.md
+    quote: Global Primates Watch
+    kind: title
+  evidence:
+    date: '2026-06-09'
+    source: https://github.com/ferropng/Global-Primates-Watch/commit/1b5c7b44190090a27e2e2122bd8bf818c3051e78
+    note: This revision contains the public species prediction table and dashboard documentation.
+- id: pv-fire
+  name: Global PV Fire Watch
+  noun: PV Fire
+  realm: land
+  form: dataset
+  status: newly-described
+  status_checked: '2026-12-08'
+  launched: 2026
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Independent developer
+    url: https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/README.md
+    role: lead
+    hq: null
+    independent: true
+  links:
+    site: https://global-pv-fire-watch.pezzi.chatgpt.site/
+    map: https://global-pv-fire-watch.pezzi.chatgpt.site/
+    data: https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/data/indexed-reports.json
+    api: null
+    wayback: null
+  problem: National reporting systems classify fires involving photovoltaic installations under different categories.
+  summary: The archive tracks publicly reported fires involving rooftop, utility-scale and floating photovoltaic installations.
+    It keeps reviewed incidents separate from reports awaiting verification.
+  tagline: null
+  sensors:
+  - reports
+  cadence: irregular
+  audit:
+    planet_share: null
+    domain_share: null
+    resolution: Approximate incident locations
+    latest_data: null
+    last_release: 2026-12
+    last_release_source: https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/data/pipeline-status.json
+    checked: '2026-12-08'
+  access:
+    open: true
+    license: CC BY 4.0 for project-authored incident metadata
+    api: false
+    account_required: false
+  footprint:
+    kind: none
+    bit: null
+    fidelity: null
+    source: https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/README.md
+    license: null
+    retrieved: null
+    note: The archive gives approximate locations for selected reports. Its geographic counts reflect reporting and review.
+  sites: null
+  deeplink: null
+  not_here: The archive gives approximate locations for selected reports. Its geographic counts reflect reporting and review.
+  sources:
+  - url: https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/README.md
+    supports: name, realm, form, status, operators, problem, summary, sensors, cadence, audit.resolution, access,
+      footprint, not_here
+  - url: https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/DATA_LICENSE.md
+    supports: access
+  - url: https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/data/indexed-reports.json
+    supports: form, summary, access
+  - url: https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/data/pipeline-status.json
+    supports: status, launched, operation
+  name_evidence:
+    url: https://global-pv-fire-watch.pezzi.chatgpt.site/
+    quote: Global PV Fire Watch
+    kind: title
+  evidence:
+    date: '2026-12-07'
+    source: https://github.com/pezzidouglas/global-pv-fire-watch/blob/778a08dd1b9954b2bc38d9dc053130d30292f5fa/data/pipeline-status.json
+    note: The publisher recorded a validated snapshot of the public report index.
+- id: eco
+  name: Global Eco Watch
+  noun: Eco
+  realm: air
+  form: platform
+  status: data-deficient
+  status_checked: '2026-12-08'
+  launched: 2026
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: Independent developer
+    url: https://github.com/Ishan262/Global-Eco-Watch/blob/0758c412bea8b9838b6f94a180fc11832fd4460f/README.md
+    role: lead
+    hq: null
+    independent: true
+  links:
+    site: https://global-eco-watchin.onrender.com/
+    map: null
+    data: null
+    api: null
+    wayback: null
+  problem: Local air pollution observations are difficult to compile across locations.
+  summary: The EcoSentinel dashboard displays local air quality and provides a form for reporting pollution.
+    The publisher’s repository calls the project Global Eco-Watch.
+  tagline: null
+  sensors:
+  - reports
+  cadence: null
+  audit:
+    planet_share: null
+    domain_share: null
+    resolution: null
+    latest_data: null
+    checked: '2026-12-08'
+  access:
+    open: false
+    license: Repository published without a license.
+    api: false
+    account_required: false
+  footprint:
+    kind: none
+    bit: null
+    fidelity: null
+    source: https://global-eco-watchin.onrender.com/
+    license: null
+    retrieved: null
+    note: The dashboard looks up air quality by location. A redistributable observation footprint is unverified.
+  sites: null
+  deeplink: null
+  not_here: The dashboard looks up air quality by location. A redistributable observation footprint is unverified.
+  sources:
+  - url: https://github.com/Ishan262/Global-Eco-Watch/blob/0758c412bea8b9838b6f94a180fc11832fd4460f/README.md
+    supports: name, realm, form, status, operators, launched, problem, summary, sensors, access, footprint, not_here
+  - url: https://global-eco-watchin.onrender.com/
+    supports: name, form, status, summary, access, footprint, not_here
+  name_evidence:
+    url: https://github.com/Ishan262/Global-Eco-Watch/blob/0758c412bea8b9838b6f94a180fc11832fd4460f/README.md
+    quote: Global Eco-Watch (OmniCarbon)
+    kind: title
+  evidence:
+    date: '2026-07-02'
+    source: https://github.com/Ishan262/Global-Eco-Watch/commit/0758c412bea8b9838b6f94a180fc11832fd4460f
+    note: This revision links the named project to its public EcoSentinel dashboard.
+- id: weather-city
+  name: Global Weather Watch
+  display_name: Global Weather Watch (city conditions)
+  noun: Weather
+  realm: air
+  form: platform
+  status: data-deficient
+  status_checked: '2026-12-08'
+  launched: 2022
+  ended: null
+  last_verified:
+    year: 2022
+    source: https://github.com/dr-stephen/global-Weather-Watch/commit/1435ce13f84437b176f81083759b7961c2530d1b
+    note: This dated revision includes the hosted city weather lookup. Current data delivery is unverified.
+  predecessor: null
+  successor: null
+  operators:
+  - name: Independent developer
+    url: https://nextjs-weather-app-pearl.vercel.app/
+    role: lead
+    hq: null
+    independent: true
+  links:
+    site: https://nextjs-weather-app-pearl.vercel.app/
+    map: null
+    data: null
+    api: null
+    wayback: null
+  problem: Weather conditions vary by city.
+  summary: The dashboard looks up current weather conditions by city using OpenWeather data.
+  tagline: null
+  sensors: []
+  cadence: null
+  audit:
+    planet_share: null
+    domain_share: null
+    resolution: City weather
+    latest_data: null
+    checked: '2026-12-08'
+  access:
+    open: false
+    license: Repository published without a license.
+    api: false
+    account_required: false
+  footprint:
+    kind: none
+    bit: null
+    fidelity: null
+    source: https://nextjs-weather-app-pearl.vercel.app/
+    license: null
+    retrieved: null
+    note: The dashboard queries weather for a city. A Watch-specific observation footprint is unverified.
+  sites: null
+  deeplink: null
+  not_here: The dashboard queries weather for a city. A Watch-specific observation footprint is unverified.
+  sources:
+  - url: https://nextjs-weather-app-pearl.vercel.app/
+    supports: name, realm, form, status, problem, summary, audit.resolution, access, footprint, not_here
+  - url: https://github.com/dr-stephen/global-Weather-Watch/commit/1435ce13f84437b176f81083759b7961c2530d1b
+    supports: launched, operators, status
+  - url: https://openweathermap.org/current
+    supports: summary, audit.resolution
+  name_evidence:
+    url: https://nextjs-weather-app-pearl.vercel.app/
+    quote: global Weather-Watch
+    kind: title
+- id: disaster-ndma
+  name: Global Disaster Watch
+  display_name: Global Disaster Watch (Pakistan NDMA)
+  noun: Disaster
+  realm: land
+  form: program
+  status: data-deficient
+  status_checked: '2026-12-08'
+  launched: 2015
+  ended: null
+  predecessor: null
+  successor: null
+  operators:
+  - name: National Disaster Management Authority, Pakistan
+    url: https://www.ndma.gov.pk/
+    role: lead
+    hq: null
+  links:
+    site: https://library.ndma.gov.pk/storage/uploads/doc-files/NEWSLETTER_OCTOBER_2025.pdf#page=20
+    map: null
+    data: https://ndma.gov.pk/public/storage/publications/July2024/W9qedzjwy67PAUtpfdvh.pdf#page=16
+    api: null
+    wayback: null
+  problem: International disaster impacts are reported across multiple countries and hazard categories.
+  summary: Pakistan’s disaster authority published country-level disaster impacts under the Global Disaster Watch title.
+    Its operations centre displayed the same title during a monitoring briefing in October 2025.
+  tagline: null
+  sensors:
+  - reports
+  cadence: null
+  audit:
+    planet_share: null
+    domain_share: null
+    resolution: Published country summaries
+    latest_data: null
+    checked: '2026-12-08'
+  access:
+    open: false
+    license: null
+    api: null
+    account_required: false
+  footprint:
+    kind: none
+    bit: null
+    fidelity: null
+    source: https://ndma.gov.pk/public/storage/publications/July2024/W9qedzjwy67PAUtpfdvh.pdf#page=16
+    license: null
+    retrieved: null
+    note: The public reports summarize disaster impacts by country. The monitoring footprint is unverified.
+  sites: null
+  deeplink: null
+  not_here: The public reports summarize disaster impacts by country. The monitoring footprint is unverified.
+  sources:
+  - url: https://ndma.gov.pk/public/storage/publications/July2024/W9qedzjwy67PAUtpfdvh.pdf#page=16
+    supports: name, realm, form, launched, operators, problem, summary, sensors, audit.resolution, access, footprint, not_here
+  - url: https://www.ndma.gov.pk/storage/publications/July2024/fmaVsrEsELpollfFjzxb.pdf#page=29
+    supports: name, summary, sensors
+  - url: https://library.ndma.gov.pk/storage/uploads/doc-files/NEWSLETTER_OCTOBER_2025.pdf#page=20
+    supports: name, status, operators, form, summary, operation
+  name_evidence:
+    url: https://ndma.gov.pk/public/storage/publications/July2024/W9qedzjwy67PAUtpfdvh.pdf#page=16
+    quote: Global Disaster Watch
+    kind: document
+  evidence:
+    date: '2025-10-20'
+    source: https://library.ndma.gov.pk/storage/uploads/doc-files/NEWSLETTER_OCTOBER_2025.pdf#page=20
+    note: The authority documented a briefing at its operations centre with the Global Disaster Watch display.
 - id: global-watch
   name: Global * Watch
   noun: '*'

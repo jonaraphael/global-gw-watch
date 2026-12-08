@@ -200,9 +200,10 @@ test('captures the round 4 views', async ({ browser, baseURL }) => {
       await expect(page.getByRole('radio', { name: 'All footprints' })).toBeChecked();
       await expect(page.locator('.unwatched-legend dd')).toContainText('Earth');
       await capture('unwatched-all');
-      await page.getByText('Footprint vintages', { exact: true }).click();
+      const vintages = page.locator('.unwatched-vintages:visible summary');
+      await vintages.click();
       await capture('unwatched-vintages');
-      await page.getByText('Footprint vintages', { exact: true }).click();
+      await vintages.click();
       await page.getByRole('radio', { name: 'Data-derived only' }).check();
       await expect(page).toHaveURL(/m=unwatched-data/);
       await capture('unwatched-data');
@@ -234,7 +235,7 @@ test('captures the round 4 views', async ({ browser, baseURL }) => {
           await audit.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
           await capture('dam-audit');
         } else if (id === 'mangrove') {
-          await expect(card.getByText('Annual extent · Annual', { exact: true })).toBeVisible();
+          await expect(card.getByText('Extent · Annual', { exact: true })).toBeVisible();
           await expect(card.getByText('Loss alerts · Monthly', { exact: true })).toBeVisible();
           await expect(card.getByText('Loss alerts · 2026-06', { exact: true })).toBeVisible();
           await card.screenshot({ path: `${output}/desktop-mangrove-series.png` });
@@ -248,7 +249,7 @@ test('captures the round 4 views', async ({ browser, baseURL }) => {
         await who.screenshot({ path: `${output}/desktop-who-watches.png` });
         const cadence = page.locator('.chart', { has: page.getByRole('heading', { name: 'How watchful', exact: true }) });
         await cadence.getByText('View data table', { exact: true }).click();
-        await expect(cadence.getByRole('row', { name: /Mangrove · Annual extent Annual.*2025/ })).toBeVisible();
+        await expect(cadence.getByRole('row', { name: /Mangrove · Extent Annual.*2025/ })).toBeVisible();
         await expect(cadence.getByRole('row', { name: /Mangrove · Loss alerts Monthly.*2026-06/ })).toBeVisible();
         await cadence.screenshot({ path: `${output}/desktop-cadence-series.png` });
       }
@@ -483,13 +484,13 @@ test('captures the round 7 views', async ({ page, browser, baseURL }) => {
   console.log(`First-render data: ${firstRender} bytes`);
   await page.clock.setFixedTime(new Date('2027-01-02T12:00:00Z'));
   await ready(page);
-  await expect(page.locator('.census-date')).toHaveText('Census year 2026 · checked 2026-12-07');
+  await expect(page.locator('.census-date')).toHaveText(/^Census year 2026 · checked 2026-12-\d{2}$/);
   await capture('clock-2027');
 
   await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
   const legend = page.locator('.unwatched-legend');
   await expect(legend.locator('dd')).toHaveText(/^Earth /);
-  await expect(legend).toContainText('Largest sole contributor');
+  await expect(legend).toContainText(/alone in grid cells spanning .*% of Earth/);
   await page.mouse.move(800, 25);
   await capture('unwatched-all');
   await legend.getByRole('radio', { name: 'Data-derived only' }).check();
@@ -548,4 +549,74 @@ test('captures the round 7 views', async ({ page, browser, baseURL }) => {
   } finally {
     await touch.close();
   }
+});
+
+test('captures the round 8 views', async ({ page, browser, baseURL }) => {
+  test.skip(process.env.GLOBALWATCH_SCREENSHOTS !== '1', 'review screenshot mode');
+  test.setTimeout(120_000);
+  const output = '.artifacts/round-8';
+  await mkdir(output, { recursive: true });
+  const capture = (target: Page, name: string) => target.screenshot({ path: `${output}/${name}.png` });
+  const unwatched = './#/map?m=unwatched';
+  const checkShares = (target: Page) => expect(target.locator('.unwatched-shares dd')).toHaveText(/^Earth .* · Land .* · Ocean .*%$/);
+  const context = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  try {
+    for (const height of [568, 640]) {
+      for (const [mask, mode] of [['all', unwatched], ['data', `${unwatched}-data`]]) {
+        const phone = await context.newPage();
+        await phone.setViewportSize({ width: 320, height });
+        await ready(phone, mode);
+        await checkShares(phone);
+        const name = `phone-320x${height}-unwatched-${mask}`;
+        const vintages = phone.locator('.unwatched-sheet .unwatched-vintages');
+        await expect(vintages).not.toHaveAttribute('open', '');
+        await capture(phone, `${name}-vintages-closed`);
+        await vintages.locator('summary').tap();
+        await expect(vintages).toHaveAttribute('open', '');
+        await vintages.locator('li').first().scrollIntoViewIfNeeded();
+        await phone.evaluate(() => {
+          const stage = document.querySelector('.map-stage')!.getBoundingClientRect();
+          const header = document.querySelector('.site-header')!.getBoundingClientRect();
+          window.scrollTo(0, window.scrollY + stage.top + stage.height / 2 - header.height - 36);
+        });
+        await expect(phone.getByRole('radio', { name: 'All footprints' })).toBeInViewport({ ratio: 1 });
+        await expect(vintages.locator('li').first()).toBeInViewport({ ratio: 1 });
+        await capture(phone, `${name}-vintages-open`);
+        if (height === 640 && mask === 'all') {
+          await phone.getByRole('button', { name: 'Expand map panels' }).tap();
+          const layers = phone.getByRole('tabpanel', { name: 'Layers' });
+          await layers.evaluate((element) => { element.scrollTop = 0; });
+          await layers.screenshot({ path: `${output}/phone-layers-unwatched.png` });
+        }
+        await phone.close();
+      }
+    }
+    const phone = await context.newPage();
+    await phone.setViewportSize({ width: 320, height: 640 });
+    await ready(phone, './');
+    const globe = phone.locator('#map-surface');
+    await globe.tap();
+    const probe = phone.getByRole('tabpanel', { name: 'Probe' });
+    await expect(probe.getByRole('heading', { name: 'Vietnam' })).toBeInViewport({ ratio: 1 });
+    await expect(probe.locator('.probe-count')).toBeInViewport({ ratio: 1 });
+    await capture(phone, 'phone-320x640-first-probe');
+  } finally {
+    await context.close();
+  }
+
+  await ready(page, unwatched);
+  await checkShares(page);
+  const legend = page.locator('.unwatched-legend');
+  await legend.getByText('Footprint vintages', { exact: true }).click();
+  await expect(legend.locator('.unwatched-vintages')).toHaveAttribute('open', '');
+  await capture(page, 'desktop-unwatched-vintages-open');
+
+  await ready(page, './#/watch/mangrove');
+  const header = page.locator('#watch-mangrove .watch-heading');
+  await expect(header.locator('.watch-series-dates')).toHaveText('Extent through 2025 · Loss alerts through Jun 2026');
+  await header.screenshot({ path: `${output}/mangrove-card-header.png` });
+
+  const method = page.locator('.method-unwatched');
+  await expect(method).toContainText('Grid-cell area with no mapped footprint');
+  await method.screenshot({ path: `${output}/method-coverage.png` });
 });

@@ -181,11 +181,12 @@ class Validator:
         self.text(quote, label_path + ".quote")
         self.enum(evidence.get("kind"), ["title", "heading", "logo", "about", "document"], label_path + ".kind")
         if isinstance(name, str) and isinstance(quote, str):
-            name_match = re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", " ".join(quote.split()), re.I)
+            name_pattern = "[ _-]+".join(map(re.escape, name.split()))
+            name_match = re.search(r"(?<!\w)" + name_pattern + r"(?!\w)", " ".join(quote.split()), re.I)
             self.require(name_match, label_path + ".quote", "must contain the recorded name")
             if name_match and evidence.get("kind") == "heading":
                 match = name_match[0]
-                self.require(match.startswith(("Global ", "GLOBAL ")) and match.endswith((" Watch", " WATCH")),
+                self.require(re.match(r"^(?:Global|GLOBAL)[ _-].*[ _-](?:Watch|WATCH)$", match),
                              label_path + ".quote", "a heading must use the Watch name as a product label")
         if "display_name" in row:
             self.text(row["display_name"], path + ".display_name")
@@ -528,13 +529,13 @@ class Validator:
 
     def unwatched(self, value, watches, census_year):
         path = "coverage.json"
-        summary = self.obj(value, path,
-                           ("year", "rule", "grid_sha256", "land_sha256", "unwatched", "no_footprint_operating"))
+        fingerprints = ("grid_sha256", "land_sha256", "grid_raw_sha256", "land_raw_sha256")
+        summary = self.obj(value, path, ("year", "rule", *fingerprints, "unwatched", "no_footprint_operating"))
         year = summary.get("year")
         self.year(year, path + ".year")
         self.require(year == census_year, path + ".year", "must match census_year")
         self.text(summary.get("rule"), path + ".rule", sentences=1)
-        for key in ("grid_sha256", "land_sha256"):
+        for key in fingerprints:
             fingerprint = summary.get(key)
             self.require(isinstance(fingerprint, str) and re.fullmatch(r"[0-9a-f]{64}", fingerprint),
                          f"{path}.{key}", "expected the SHA-256 of the shipped grid")
@@ -570,13 +571,16 @@ class Validator:
 
     def coverage_grids(self, coverage, watches, assets):
         raw = []
-        for filename, key in (("coverage.u32.gz", "grid_sha256"), ("land.u8.gz", "land_sha256")):
+        for filename, prefix in (("coverage.u32.gz", "grid"), ("land.u8.gz", "land")):
             path = assets / filename
             try:
                 compressed = path.read_bytes()
-                if sha256(compressed).hexdigest() != coverage[key]:
+                if sha256(compressed).hexdigest() != coverage[f"{prefix}_sha256"]:
                     raise ValueError("fingerprint does not match; rebuild coverage")
-                raw.append(gzip.decompress(compressed))
+                decompressed = gzip.decompress(compressed)
+                if sha256(decompressed).hexdigest() != coverage[f"{prefix}_raw_sha256"]:
+                    raise ValueError("raw fingerprint does not match; rebuild coverage")
+                raw.append(decompressed)
             except (OSError, ValueError, EOFError) as error:
                 self.require(False, str(path), str(error))
                 return
