@@ -7,6 +7,15 @@ import { Out, SectionHeading } from './common';
 
 const LEFT = 174;
 const ROW = 26;
+let measure: CanvasRenderingContext2D | null | undefined;
+
+// Row labels end 11 px left of the gutter edge; the gutter grows to fit the widest label in the reader's font.
+function gutterFor(labels: string[]) {
+  measure ??= document.createElement('canvas').getContext('2d');
+  if (!measure) return LEFT;
+  measure.font = '12px system-ui, sans-serif';
+  return Math.max(LEFT, Math.ceil(Math.max(0, ...labels.map((label) => measure!.measureText(label).width))) + 19);
+}
 type Row = ComponentChildren[];
 type WatchChartProps = { watches: Watch[]; labelFor: (watch: Watch) => string };
 
@@ -68,15 +77,16 @@ function HowGlobal({ watches, labelFor }: WatchChartProps) {
 function SensorDiet({ watches, labelFor }: WatchChartProps) {
   const sensors = Object.entries(sensorNames);
   const order = [...watches].sort((a, b) => labelFor(a).localeCompare(labelFor(b)));
+  const left = gutterFor(order.map(labelFor));
   return <Chart title="Sensor diet" subtitle="Instruments and other inputs listed for each Watch."
     headers={['Watch', ...sensors.map(([, label]) => label)]}
     rows={order.map((watch) => [labelFor(watch), ...sensors.map(([sensor]) => watch.sensors.some((value) => value === sensor) ? 'Yes' : '—')])}>
-    <Plot label="Sensor diet" minWidth={650} height={order.length * ROW + 43}>{(width) => {
-      const x = scalePoint(sensors.map(([key]) => key), [LEFT + 28, width - 32]);
+    <Plot label="Sensor diet" minWidth={650 + left - LEFT} height={order.length * ROW + 43}>{(width) => {
+      const x = scalePoint(sensors.map(([key]) => key), [left + 28, width - 32]);
       return <>
         {sensors.map(([key, label]) => <text key={key} x={x(key)} y={17} text-anchor="middle">{label}</text>)}
         {order.map((watch, row) => <g key={watch.id}>
-          <text x={LEFT - 11} y={38 + row * ROW} text-anchor="end">{labelFor(watch)}</text>
+          <text x={left - 11} y={38 + row * ROW} text-anchor="end">{labelFor(watch)}</text>
           {sensors.map(([key, label]) => <circle class={watch.sensors.some((value) => value === key) ? 'chart-dot' : 'chart-dot-empty'}
             key={key} cx={x(key)} cy={34 + row * ROW} r={4}><title>{labelFor(watch)} · {label}</title></circle>)}
         </g>)}
@@ -95,13 +105,14 @@ function HowWatchful({ watches, labelFor }: WatchChartProps) {
   const order = entries.filter((entry) => entry.cadence !== null).sort((a, b) =>
     cadences.indexOf(a.cadence!) - cadences.indexOf(b.cadence!) || a.label.localeCompare(b.label));
   const omitted = entries.filter((entry) => entry.cadence === null);
+  const left = gutterFor(order.map(({ label }) => label));
   return <Chart title="How watchful" subtitle="Stated update cadence."
     headers={['Watch', 'Cadence', 'Service', 'Latest data']}
     rows={[...order, ...omitted].map(({ watch, label, cadence, series }) =>
       [label, cadenceLabel(watch, cadence), serviceLabel(watch) ?? '—',
         series ? <Out href={series.source}>{series.latest_data}</Out> : watch.audit.latest_data ?? 'Unverified'])}>
-    <Plot label="How watchful" minWidth={650} height={order.length * ROW + 47}>{(width) => {
-      const x = scalePoint(cadences, [LEFT + 44, width - 32]);
+    <Plot label="How watchful" minWidth={650 + left - LEFT} height={order.length * ROW + 47}>{(width) => {
+      const x = scalePoint(cadences, [left + 44, width - 32]);
       return <>
         {cadences.map((cadence) => <g key={cadence}>
           <text x={x(cadence)} y={16} text-anchor="middle">{cadenceNames[cadence]}</text>
@@ -111,7 +122,7 @@ function HowWatchful({ watches, labelFor }: WatchChartProps) {
           const marker = x(cadence!)!;
           const labelOnLeft = marker > width - 88;
           return <g key={watch.id + label}>
-            <text x={LEFT - 11} y={40 + row * ROW} text-anchor="end">{label}</text>
+            <text x={left - 11} y={40 + row * ROW} text-anchor="end">{label}</text>
             <circle class={`chart-dot ${watch.service?.state ?? 'operating'}`} cx={marker} cy={36 + row * ROW} r={5}>
               <title>{[label, cadenceLabel(watch, cadence), serviceLabel(watch)].filter(Boolean).join(' · ')}</title>
             </circle>
