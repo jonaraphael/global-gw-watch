@@ -1,426 +1,426 @@
 {
   "global-capital-watch.info": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "global-disaster-watch.vercel.app": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:disaster-video"
+    "disposition": "watch:disaster-video",
+    "first_seen": "2026-12-07"
   },
   "global-watch.info": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:missing-subject-in-name"
+    "disposition": "excluded:missing-subject-in-name",
+    "first_seen": "2026-12-07"
   },
   "globalairwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalaiwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalbiodiversitywatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:no-verifiable-monitoring-artifact"
+    "disposition": "excluded:no-verifiable-monitoring-artifact",
+    "first_seen": "2026-12-07"
   },
   "globalbioenergywatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:bioenergy"
+    "disposition": "watch:bioenergy",
+    "first_seen": "2026-12-07"
   },
   "globalclimatewatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalclimatewatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalcoastwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "parked"
+    "disposition": "parked",
+    "first_seen": "2026-12-07"
   },
   "globalcoralwatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalcoralwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalcorpwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalcryospherewatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:cryosphere"
+    "disposition": "watch:cryosphere",
+    "first_seen": "2026-12-07"
   },
   "globaldamwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:dam"
+    "disposition": "watch:dam",
+    "first_seen": "2026-12-07"
   },
   "globaldisasterwatch.blogspot.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:disaster"
+    "disposition": "watch:disaster",
+    "first_seen": "2026-12-07"
   },
   "globalenergywatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:no-verifiable-monitoring-artifact"
+    "disposition": "excluded:no-verifiable-monitoring-artifact",
+    "first_seen": "2026-12-07"
   },
   "globalfirewatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalfishingwatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "alias:fishing"
+    "disposition": "alias:fishing",
+    "first_seen": "2026-12-07"
   },
   "globalfishingwatch.info": {
-    "first_seen": "2026-12-07",
-    "disposition": "alias:fishing"
+    "disposition": "alias:fishing",
+    "first_seen": "2026-12-07"
   },
   "globalfishingwatch.io": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalfishingwatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "alias:fishing"
+    "disposition": "alias:fishing",
+    "first_seen": "2026-12-07"
   },
   "globalfishingwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:fishing"
+    "disposition": "watch:fishing",
+    "first_seen": "2026-12-07"
   },
   "globalfishwatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "alias:fishing"
+    "disposition": "alias:fishing",
+    "first_seen": "2026-12-07"
   },
   "globalfishwatch.info": {
-    "first_seen": "2026-12-07",
-    "disposition": "alias:fishing"
+    "disposition": "alias:fishing",
+    "first_seen": "2026-12-07"
   },
   "globalfishwatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "alias:fishing"
+    "disposition": "alias:fishing",
+    "first_seen": "2026-12-07"
   },
   "globalfishwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "alias:fishing"
+    "disposition": "alias:fishing",
+    "first_seen": "2026-12-07"
   },
   "globalforestwatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "alias:nature"
+    "disposition": "alias:nature",
+    "first_seen": "2026-12-07"
   },
   "globalforestwatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "alias:nature"
+    "disposition": "alias:nature",
+    "first_seen": "2026-12-07"
   },
   "globalforestwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:forest"
+    "disposition": "watch:forest",
+    "first_seen": "2026-12-07"
   },
   "globalfundwatch.info": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalfundwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalgatewaywatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalgovernancewatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalgovernancewatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalhealthwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalheartwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalinformationsocietywatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalistwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globaliswatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:no-verifiable-monitoring-artifact"
+    "disposition": "excluded:no-verifiable-monitoring-artifact",
+    "first_seen": "2026-12-07"
   },
   "globaljetwatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "pending:1"
+    "disposition": "pending:1",
+    "first_seen": "2026-12-07"
   },
   "globaljetwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "pending:2"
+    "disposition": "pending:2",
+    "first_seen": "2026-12-07"
   },
   "globaljudicialwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globallakewatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:lake"
+    "disposition": "watch:lake",
+    "first_seen": "2026-12-07"
   },
   "globallakewatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:lake-2017"
+    "disposition": "watch:lake-2017",
+    "first_seen": "2026-12-07"
   },
   "globalmacrowatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalmacrowatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalmangrovewatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:mangrove"
+    "disposition": "watch:mangrove",
+    "first_seen": "2026-12-07"
   },
   "globalmarketwatch.info": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalmarketwatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalmarketwatch.world": {
-    "first_seen": "2026-12-07",
-    "disposition": "parked"
+    "disposition": "parked",
+    "first_seen": "2026-12-07"
   },
   "globalmbwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "pending:4"
+    "disposition": "pending:4",
+    "first_seen": "2026-12-07"
   },
   "globalmigrationwatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalmpawatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "alias:fishing"
+    "disposition": "alias:fishing",
+    "first_seen": "2026-12-07"
   },
   "globalmpawatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "alias:fishing"
+    "disposition": "alias:fishing",
+    "first_seen": "2026-12-07"
   },
   "globalnaturewatch.earth": {
-    "first_seen": "2026-12-07",
-    "disposition": "parked"
+    "disposition": "parked",
+    "first_seen": "2026-12-07"
   },
   "globalnaturewatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:nature"
+    "disposition": "watch:nature",
+    "first_seen": "2026-12-07"
   },
   "globalnewswatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globaloceanwatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globaloceanwatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:redirect-to-unbranded-site"
+    "disposition": "excluded:redirect-to-unbranded-site",
+    "first_seen": "2026-12-07"
   },
   "globaloceanwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "parked"
+    "disposition": "parked",
+    "first_seen": "2026-12-07"
   },
   "globaloilwatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globaloilwatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globaloilwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalpasturewatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "parked"
+    "disposition": "parked",
+    "first_seen": "2026-12-07"
   },
   "globalpasturewatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "parked"
+    "disposition": "parked",
+    "first_seen": "2026-12-07"
   },
   "globalplasticwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:plastic"
+    "disposition": "watch:plastic",
+    "first_seen": "2026-12-07"
   },
   "globalpolicywatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalpollutionwatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "parked"
+    "disposition": "parked",
+    "first_seen": "2026-12-07"
   },
   "globalpollutionwatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "parked"
+    "disposition": "parked",
+    "first_seen": "2026-12-07"
   },
   "globalpollutionwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:pollution"
+    "disposition": "watch:pollution",
+    "first_seen": "2026-12-07"
   },
   "globalpublicpolicywatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalreefwatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalreefwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:reef"
+    "disposition": "watch:reef",
+    "first_seen": "2026-12-07"
   },
   "globalrenewableswatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:renewables"
+    "disposition": "watch:renewables",
+    "first_seen": "2026-12-07"
   },
   "globalriverwatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "candidate:globalriverwatch"
+    "disposition": "candidate:globalriverwatch",
+    "first_seen": "2026-12-07"
   },
   "globalriverwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalsafetywatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:no-verifiable-monitoring-artifact"
+    "disposition": "excluded:no-verifiable-monitoring-artifact",
+    "first_seen": "2026-12-07"
   },
   "globalsandwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalscamwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalseagrasswatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "alias:seagrass-watch"
+    "disposition": "alias:seagrass-watch",
+    "first_seen": "2026-12-07"
   },
   "globalsitewatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:no-verifiable-monitoring-artifact"
+    "disposition": "excluded:no-verifiable-monitoring-artifact",
+    "first_seen": "2026-12-07"
   },
   "globalskywatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "pending:5"
+    "disposition": "pending:5",
+    "first_seen": "2026-12-07"
   },
   "globalsouthwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalspecieswatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:species"
+    "disposition": "watch:species",
+    "first_seen": "2026-12-07"
   },
   "globalspecieswatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globaltradeacademicwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globaltransparencywatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:non-environmental-subject"
+    "disposition": "excluded:non-environmental-subject",
+    "first_seen": "2026-12-07"
   },
   "globalturtlewatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:redirect-to-unbranded-site"
+    "disposition": "excluded:redirect-to-unbranded-site",
+    "first_seen": "2026-12-07"
   },
   "globalturtlewatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:redirect-to-unbranded-site"
+    "disposition": "excluded:redirect-to-unbranded-site",
+    "first_seen": "2026-12-07"
   },
   "globalwatch.info": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:missing-subject-in-name"
+    "disposition": "excluded:missing-subject-in-name",
+    "first_seen": "2026-12-07"
   },
   "globalwatch.io": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:missing-subject-in-name"
+    "disposition": "excluded:missing-subject-in-name",
+    "first_seen": "2026-12-07"
   },
   "globalwatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:missing-subject-in-name"
+    "disposition": "excluded:missing-subject-in-name",
+    "first_seen": "2026-12-07"
   },
   "globalwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:missing-subject-in-name"
+    "disposition": "excluded:missing-subject-in-name",
+    "first_seen": "2026-12-07"
   },
   "globalwatch.world": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:missing-subject-in-name"
+    "disposition": "excluded:missing-subject-in-name",
+    "first_seen": "2026-12-07"
   },
   "globalwaterpollutionwatch.net": {
-    "first_seen": "2026-12-07",
-    "disposition": "pending:6"
+    "disposition": "pending:6",
+    "first_seen": "2026-12-07"
   },
   "globalwaterpollutionwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "pending:7"
+    "disposition": "pending:7",
+    "first_seen": "2026-12-07"
   },
   "globalwaterwatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:water-us"
+    "disposition": "watch:water-us",
+    "first_seen": "2026-12-07"
   },
   "globalwaterwatch.earth": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:water"
+    "disposition": "watch:water",
+    "first_seen": "2026-12-07"
   },
   "globalwaterwatch.io": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalwaterwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "unreachable"
+    "disposition": "unreachable",
+    "first_seen": "2026-12-07"
   },
   "globalwetlandwatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:wetland"
+    "disposition": "watch:wetland",
+    "first_seen": "2026-12-07"
   },
   "globalwildlifewatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:redirect-to-unbranded-site"
+    "disposition": "excluded:redirect-to-unbranded-site",
+    "first_seen": "2026-12-07"
   },
   "globalwildlifewatch.org": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:redirect-to-unbranded-site"
+    "disposition": "excluded:redirect-to-unbranded-site",
+    "first_seen": "2026-12-07"
   },
   "globalxwatch.info": {
-    "first_seen": "2026-12-07",
-    "disposition": "excluded:missing-subject-in-name"
+    "disposition": "excluded:missing-subject-in-name",
+    "first_seen": "2026-12-07"
   },
   "weatherglobalwatch.com": {
-    "first_seen": "2026-12-07",
-    "disposition": "watch:weather"
+    "disposition": "watch:weather",
+    "first_seen": "2026-12-07"
   }
 }

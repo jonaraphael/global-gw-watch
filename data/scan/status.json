@@ -1,18 +1,20 @@
 {
-  "ct_domains": 59,
-  "ct_error": ".com: ERROR:  canceling statement due to statement timeout | .info: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: timeout expired\nconnection to server at \"crt.sh\" (2a0e:ac00:c7:d449::5bc7:d449), port 5432 failed: Network is unreachable\n\tIs the server running on that host and accepting TCP/IP connections? | .app: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: timeout expired\nconnection to server at \"crt.sh\" (2a0e:ac00:c7:d449::5bc7:d449), port 5432 failed: Network is unreachable\n\tIs the server running on that host and accepting TCP/IP connections?",
+  "ct_domains": 56,
+  "ct_error": ".com: ERROR:  canceling statement due to statement timeout | .world: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: timeout expired\nconnection to server at \"crt.sh\" (2a0e:ac00:c7:d449::5bc7:d449), port 5432 failed: Network is unreachable\n\tIs the server running on that host and accepting TCP/IP connections? | .eco: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: timeout expired\nconnection to server at \"crt.sh\" (2a0e:ac00:c7:d449::5bc7:d449), port 5432 failed: Network is unreachable\n\tIs the server running on that host and accepting TCP/IP connections? | .info: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: timeout expired\nconnection to server at \"crt.sh\" (2a0e:ac00:c7:d449::5bc7:d449), port 5432 failed: Network is unreachable\n\tIs the server running on that host and accepting TCP/IP connections? | .app: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: timeout expired\nconnection to server at \"crt.sh\" (2a0e:ac00:c7:d449::5bc7:d449), port 5432 failed: Network is unreachable\n\tIs the server running on that host and accepting TCP/IP connections?",
   "ct_incomplete": [
     ".com",
+    ".world",
+    ".eco",
     ".info",
     ".app"
   ],
   "dns_errors": 4,
   "dns_names": 2190,
   "error": null,
-  "last_run": "2026-12-07T21:38:14+00:00",
-  "last_success": "2026-12-07T21:38:14+00:00",
+  "last_run": "2026-12-08T20:43:34+00:00",
+  "last_success": "2026-12-08T20:43:34+00:00",
   "method": "crtsh-postgres+fixed-noun-doh",
-  "new_count": 7,
+  "new_count": 0,
   "ok": true,
-  "open_sightings": 7
+  "open_sightings": 6
 }
