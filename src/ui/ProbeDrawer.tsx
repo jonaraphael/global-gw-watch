@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { watchDeepLink } from '../data/deeplinks';
 import { placeAt } from '../data/load';
-import { cadenceLabel, footprintSources, serviceLabel, watchURL, type Position, type Watch } from '../data/types';
+import { cadenceLabel, serviceLabel, watchURL, type Position, type Watch } from '../data/types';
 import { cellAt, isAlive, isBlanket, watchBit, type Grid } from '../globe/grid';
 import type { State } from '../state';
 import { coordinateLine, CopyLink, operatingNote, Out, WatchLink } from './common';
@@ -45,7 +45,7 @@ export function ProbeDrawer({ state, grid }: { state: State; grid: Grid | null }
       </div>
       <button class="plain probe-close" aria-label="Clear probe" onClick={() => state.update({ probe: null })}>×</button>
     </div>}
-    {!probe ? <p class="probe-hint">Explore this census of {state.watches.length} Watches by clicking the globe or focusing it and pressing Enter.</p> :
+    {!probe ? <p class="probe-hint">Select a location on the globe, or focus the globe and press Enter.</p> :
       <div class="probe-content" aria-live="polite">
         {grid ? <>
           <section class="probe-group" aria-labelledby="probe-watching" aria-describedby="probe-count probe-provenance">
@@ -66,7 +66,6 @@ export function ProbeDrawer({ state, grid }: { state: State; grid: Grid | null }
           </details>}
         </> : <p>Coverage data is unavailable.</p>}
         <div class="probe-footer">
-          <p>Cells are 0.25°, about 28 km at the equator.</p>
           <CopyLink url={state.shared} />
         </div>
       </div>}
@@ -79,29 +78,20 @@ function ProbeRow({ state, watch, label, point, group, year }: {
   const here = group === 'present' ? watchDeepLink(watch, point) : null;
   const viewer = group === 'present' ? watch.viewer_url : null;
   const href = group === 'present' ? here ?? viewer ?? watchURL(watch) : null;
-  const { fidelity, vintage, note } = watch.footprint;
-  const sources = footprintSources(watch.footprint);
+  const { fidelity } = watch.footprint;
   const footprint = fidelity === 'planned' ? 'Planned footprint' : !watchBit(watch) ? 'No footprint' :
     fidelity === 'proxy' ? 'approx.' : 'Data-derived';
   const service = serviceLabel(watch);
   const inactive = group === 'inactive' ? operatingNote(watch, year) : null;
-  const detail = group === 'absent' ? watch.not_here : inactive === 'planned' || inactive?.startsWith('paused ') ? null : inactive;
-  const verification = inactive?.startsWith('last verified ') ? watch.last_verified : null;
-  const provenance = <>{footprint}{vintage && ` · ${vintage}`}</>;
+  const detail = inactive === 'planned' || inactive?.startsWith('paused ') ? null : inactive;
   return <li>
     <div class="probe-row-top"><WatchLink state={state} id={watch.id} class="probe-noun">{label}</WatchLink>
       {href && <Out href={href} class="probe-out">{here ? 'Open here →' : viewer ? 'Open map →' : 'Visit →'}</Out>}</div>
     <div class="probe-row-meta">
-      {note || sources.length > 0 ? <details class="probe-footprint">
-        <summary>{provenance}</summary>
-        <div class="probe-recipe">
-          {note && <p>{note}</p>}
-          {sources.map(({ name, url }) => <Out key={url} href={url}>{name} ↗</Out>)}
-        </div>
-      </details> : <span>{provenance}</span>}
+      <span>{footprint}</span>
       {watch.cadence && <span class="chip">{cadenceLabel(watch)}</span>}
       {service && <span class="chip">{service}</span>}
     </div>
-    {detail && <small>{verification ? <Out href={verification.source}>{detail}</Out> : detail}</small>}
+    {detail && <small>{detail}</small>}
   </li>;
 }

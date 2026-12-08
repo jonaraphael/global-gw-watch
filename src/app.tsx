@@ -9,7 +9,7 @@ import { Globe } from './ui/Globe';
 import { LayerPanel } from './ui/LayerPanel';
 import { ProbeDrawer } from './ui/ProbeDrawer';
 import { Registry } from './ui/Registry';
-import { About, Candidates, Footer, Method, ScanLine, Unclaimed } from './ui/Sections';
+import { About, Candidates, Footer, Method, Unclaimed } from './ui/Sections';
 import { TimeBar } from './ui/TimeBar';
 import { useUnwatchedDetails } from './ui/Unwatched';
 
@@ -80,9 +80,7 @@ export function App({ initialRegistry }: { initialRegistry: RegistryData }) {
       <nav aria-label="Main navigation">
         <MapLink state={state} current={active === 'map'}>Map</MapLink>
         {nav.map(([id, text]) => <a key={id} href={`#${id}`} aria-current={active === id ? 'location' : undefined}>{text}</a>)}
-        {!registry.fixture && <a class="nav-scan-link" href="#scan-status" aria-label="Scan status">Scan</a>}
       </nav>
-      <div class="nav-scan">{registry.fixture ? <span class="scan-line">Fixture data</span> : <ScanLine scan={registry.scan} />}</div>
       <form class="nav-search search-field" role="search" onSubmit={(event) => {
         event.preventDefault();
         state.submitSearch();

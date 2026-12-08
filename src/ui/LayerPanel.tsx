@@ -32,7 +32,6 @@ export function LayerPanel({ state, unwatchedDetails }: { state: State; unwatche
       <span class="switch" /><strong>Watch density</strong>
       <span class="layer-all">{unwatched ? 'Return' : 'All'}</span>
     </button>
-    {unwatched && <p class="mode-note">Switches show {view.unwatched === 'data' ? 'data-derived' : 'all eligible'} footprints.</p>}
     <div class="layer-groups" ref={list}>
       {groups.map(({ name }) => {
         const watches = state.watches.filter((watch) => groupOf(watch) === name);
@@ -68,7 +67,7 @@ export function LayerPanel({ state, unwatchedDetails }: { state: State; unwatche
               <span class={`status-dot ${watch.status}`} title={displayStatus}><span class="sr-only">{displayStatus}</span></span>
               <span class="layer-notes">
                 {watch.launched == null && !reason && watch.service?.state !== 'planned' && <span class="approx" title="Launch year unverified">undated</span>}
-                {watch.footprint.fidelity === 'proxy' && <span class="approx" title={watch.footprint.note ?? 'Proxy footprint'}>approx.</span>}
+                {watch.footprint.fidelity === 'proxy' && <span class="approx" title="Approximate footprint">approx.</span>}
               </span>
               {Boolean(bit) && !unwatched && <button class="plain solo" type="button" aria-label={`Show only ${name}`}
                 onClick={() => { state.preview.value = null; state.solo(watch); }}>only</button>}
@@ -86,7 +85,7 @@ export function LayerPanel({ state, unwatchedDetails }: { state: State; unwatche
       <Mode label={`Include blanket Watches (${state.blankets.length})`} checked={view.blankets && !blanketsUnavailable}
         disabledBy={blanketsUnavailable ? 'blanket-reason' : undefined}
         onChange={() => state.update({ blankets: !view.blankets })} />
-      {blanketsUnavailable && <p class="mode-note" id="blanket-reason">Blanket footprints are approximate.</p>}
+      {blanketsUnavailable && <p class="mode-note" id="blanket-reason">Unavailable with Data-derived only.</p>}
     </div>
   </section>;
 }

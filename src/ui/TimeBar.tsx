@@ -9,7 +9,7 @@ const THUMB_RADIUS = 7;
 export function TimeBar({ state }: { state: State }) {
   const [play, setPlay] = useState(false);
   const gesture = useRef<{ id: number; x: number; y: number; intent?: 'horizontal' | 'vertical' }>();
-  const { censusYear, censusChecked } = state;
+  const { censusYear } = state;
   const year = state.viewYear.value;
   const operating = state.alive.value;
   const count = operating.length;
@@ -84,7 +84,6 @@ export function TimeBar({ state }: { state: State }) {
           title={`${event.year} · ${event.names.join(', ')}`} />)}</div>
         <input id="watch-year" type="range" min={state.earliest} max={censusYear} value={year}
           aria-valuetext={nearest?.year === year ? `${year}, ${nearest.names.join(', ')}` : String(year)}
-          aria-describedby="time-footprints"
           style={{ '--progress': `${position(year)}%` }}
           onInput={(event) => { setPlay(false); state.update({ year: Number(event.currentTarget.value) }); }} />
         <div class="slider-touch" aria-hidden="true"
@@ -117,10 +116,6 @@ export function TimeBar({ state }: { state: State }) {
         <span title={last?.year === censusYear ? last.names.join(', ') : undefined}>{censusYear}</span>
       </div>
       {nearest && <p class="time-event" title={nearest.names.join(', ')}>{eventLabel(nearest)}</p>}
-      <div class="time-notes">
-        <p class="census-date">Census year {censusYear} · checked <time dateTime={censusChecked}>{censusChecked}</time></p>
-        <p class="time-note" id="time-footprints">Footprints use fixed snapshots.</p>
-      </div>
     </div>
     <p class="watch-count" aria-live={play ? 'off' : 'polite'}>
       <strong>{count} {count === 1 ? 'Watch' : 'Watches'}</strong>

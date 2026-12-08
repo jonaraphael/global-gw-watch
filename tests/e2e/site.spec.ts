@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { gunzipSync } from 'node:zlib';
-import type { RegistryData } from '../../src/data/types';
+import { watchLabels, type RegistryData } from '../../src/data/types';
 import { isAlive, watchBit } from '../../src/globe/grid';
 
 const map = (page: Page) => page.getByRole('region', { name: 'Coverage map.', exact: false });
@@ -21,8 +21,14 @@ for (const clock of ['2027-01-02', '2028-01-01']) {
     const registry: RegistryData = await (await response).json();
     const operating = registry.watches.filter((watch) => isAlive(watch, 2026));
     const mapped = operating.filter((watch) => watchBit(watch));
-    await expect(page.locator('.census-date')).toHaveText(`Census year ${registry.census_year} · checked ${registry.census_checked}`);
+    const timeline = page.getByRole('region', { name: 'Watch operating timeline' });
+    await expect(timeline).not.toContainText(/census year|checked|fixed snapshots/i);
+    const method = page.locator('#method').getByText(/^The timeline counts a Watch/);
+    await expect(method).toContainText(`The ${registry.census_year} census was checked on ${registry.census_checked}.`);
+    await expect(method.locator('time')).toHaveAttribute('datetime', registry.census_checked);
+    await expect(method).toContainText('Footprints use fixed snapshots.');
     const slider = page.getByRole('slider', { name: 'Watch operating year' });
+    await expect(slider).not.toHaveAttribute('aria-describedby', 'time-footprints');
     await expect(slider).toHaveAttribute('max', '2026');
     await expect(slider).toHaveValue('2026');
     await expect(page.locator('.watch-count strong')).toHaveText(`${operating.length} Watches`);
@@ -90,7 +96,7 @@ for (const recover of [true, false]) {
     await ready(page, './#/map?m=unwatched');
     if (recover) {
       await expect(page.locator('.unwatched-shares dd')).toHaveText(/^Earth .* · Land .* · Ocean .*%$/);
-      await expect(page.locator('.census-date time')).toHaveText('2026-12-01');
+      await expect(page.locator('#method').getByText(/^The timeline counts a Watch/).locator('time')).toHaveText('2026-12-01');
     } else {
       await expect(page.getByRole('status').filter({ hasText: 'Coverage data could not be loaded.' })).toBeVisible();
       await expect(page.locator('.unwatched-legend')).toHaveCount(0);
@@ -158,9 +164,10 @@ test('probes the WebGL globe, changes layers and year, and opens a registry card
   page.on('response', (response) => { if (response.status() >= 400) failures.push(response.url()); });
   await ready(page);
   await expect(page).toHaveTitle('Global * Watch');
-  await expect(probe(page)).toContainText(/census of \d+ Watches.*pressing Enter/);
+  await expect(probe(page)).toContainText('Select a location on the globe, or focus the globe and press Enter.');
   await map(page).click();
-  await expect(probe(page)).toContainText('Cells are 0.25°');
+  await expect(probe(page)).not.toContainText('Cells are 0.25°');
+  await expect(page.locator('#method')).toContainText('Cells are 0.25°, about 28 km at the equator.');
   await expect(probe(page).getByRole('heading', { name: 'Vietnam', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/p=[^&]+/);
   await expect(probe(page).getByRole('heading', { name: 'Watching here', exact: true })).toBeVisible();
@@ -214,7 +221,7 @@ test('keeps probe and keyboard controls working without WebGL2', async ({ page }
   await map(page).press('ArrowRight');
   await map(page).press('+');
   await map(page).press('Enter');
-  await expect(probe(page)).toContainText('Cells are 0.25°');
+  await expect(probe(page).getByRole('heading', { name: 'Watching here', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/lon=116\.7000.*z=1\.400/);
 });
 
@@ -263,11 +270,11 @@ test('shows the Unwatched shares and mask membership for both selectable masks',
     const year = await page.locator('#watch-year').inputValue();
     await expect(heading).toHaveText(`${footprintCount} ${dataOnly ? 'data-derived ' : ''}footprints used in ${year}`);
     await expect(legend.locator('dd')).toHaveText(text);
-    await expect(legend).toContainText(`${footprintCount} footprints used`);
+    await expect(legend).not.toContainText(/footprints? used|A cell counts for a Watch|Footprint vintages|(?:Includes|Excludes) .*footprints/i);
     await expect(legend).toContainText(/\d+ operating Watch(?: has|es have) no map/);
     await expect(legend).toContainText('Grid-cell area with no mapped footprint');
     await expect(legend).toContainText(/alone in grid cells spanning .*% of Earth/);
-    await expect(legend).toContainText('A cell counts for a Watch when it contains a source point or overlaps a source polygon or a qualifying native pixel.');
+    await expect(legend.getByRole('link', { name: 'How this is measured' })).toHaveAttribute('href', '#method-unwatched');
   }
   await page.getByRole('button', { name: 'Watch density Return' }).click();
   await expect(heading).toHaveText(/1 selected · 1 drawing in \d+/);
@@ -276,29 +283,34 @@ test('shows the Unwatched shares and mask membership for both selectable masks',
   await expect(fishingLayer).toBeEnabled();
 });
 
-test('scrolls expanded desktop vintages while both mask buttons stay visible', async ({ page }) => {
+test('opens the Unwatched method from the desktop legend and lists footprint vintages by Watch', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 600 });
+  const response = page.waitForResponse(registryRequest);
   await ready(page, './#/map?m=unwatched');
+  const registry: RegistryData = await (await response).json();
   const legend = page.locator('.unwatched-legend');
-  await legend.getByText('Footprint vintages', { exact: true }).click();
-  const scroll = legend.locator('.unwatched-desktop');
-  const scrolled = await scroll.evaluate((element) => {
-    element.scrollTop = element.scrollHeight;
-    return element.scrollTop;
-  });
-  expect(scrolled).toBeGreaterThan(0);
-  const labels = await legend.locator('.unwatched-vintages li strong').allTextContents();
-  expect(labels.length).toBeGreaterThan(1);
-  expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b, 'en')));
-  for (const name of ['Data-derived only', 'All footprints']) {
-    const radio = legend.getByRole('radio', { name });
-    await expect(radio).toBeInViewport({ ratio: 1 });
-    await radio.click();
-    await expect(radio).toBeChecked();
-  }
-  const method = page.locator('.method-unwatched');
+  const link = legend.getByRole('link', { name: 'How this is measured' });
+  await expect(link).toBeInViewport({ ratio: 1 });
+  await link.click();
+  await expect(page).toHaveURL(/#method-unwatched$/);
+  const method = page.locator('#method-unwatched');
+  await expect(method.getByRole('heading')).toBeInViewport({ ratio: 1 });
   await expect(method).toContainText('Grid-cell area with no mapped footprint');
   await expect(method).toContainText(/Fishing alone in grid cells spanning .*% of Earth/);
+  await expect(method).toContainText('A cell counts for a Watch when it contains a source point or overlaps a source polygon or a qualifying native pixel.');
+  await expect(method).toContainText('Data-derived only excludes them.');
+  await expect(method).toContainText('blanket Watches');
+  const watches = registry.watches.filter((watch) => !watch.meta);
+  const labelFor = watchLabels(watches);
+  const expected = watches.filter((watch) => watchBit(watch) && watch.footprint.vintage)
+    .sort((a, b) => labelFor(a).localeCompare(labelFor(b), 'en'))
+    .map((watch) => `${labelFor(watch)}: ${watch.footprint.vintage}`);
+  const vintages = page.locator('#method .method-vintages');
+  const summary = vintages.locator('summary');
+  await expect(summary).toHaveText(`Footprint vintages (${expected.length})`);
+  await summary.click();
+  await expect(vintages.locator('li')).toHaveText(expected);
+  await expect(vintages.locator('li').first()).toBeVisible();
 });
 
 async function recomputeUnwatched(page: Page, mode: 'all' | 'data', blankets = false) {
@@ -399,7 +411,7 @@ test('includes a whole-realm proxy and recomputes both masks after a Fishing pau
   await expect(shares).toHaveText(before);
   await expect.poll(async () => (await centerCell()).equals(allCell)).toBe(false);
   await expect(blanketToggle).toBeDisabled();
-  await expect(blanketToggle).toHaveAccessibleDescription('Blanket footprints are approximate.');
+  await expect(blanketToggle).toHaveAccessibleDescription('Unavailable with Data-derived only.');
   await expect(page).toHaveURL(/m=unwatched-data/);
   await page.reload();
   await expect(dataRadio).toBeChecked();
@@ -538,26 +550,30 @@ test('keeps the Czechia map through layer info, a probe card and header search',
   await expect(direct.locator('.single-legend')).toContainText('Global Fishing Watch');
 });
 
-test('opens a Czechia footprint recipe by keyboard and by touch', async ({ page, browser, baseURL }) => {
-  const path = './#/map?lon=14&lat=50&y=2026&p=14,50';
-  await ready(page, path);
-  const source = probe(page).locator('li', { has: page.locator('a[href="#/watch/nature"]') }).locator('.probe-footprint');
-  const recipe = source.locator('.probe-recipe');
+test('opens the Nature footprint documentation in Method by keyboard and by touch', async ({ page, browser, baseURL }) => {
+  await ready(page, './#/map?lon=14&lat=50&y=2026&p=14,50');
+  const nature = probe(page).locator('[aria-labelledby="probe-watching"] li', { has: page.locator('a[href="#/watch/nature"]') });
+  await expect(nature).toContainText('approx.');
+  await expect(nature).not.toContainText(/2020|Copernicus/);
+  await expect(page.locator('.layer-row').filter({ has: page.getByRole('checkbox', { name: 'Nature layer' }) })
+    .locator('.approx')).toHaveAttribute('title', 'Approximate footprint');
+  const proxyNotes = (target: Page) => target.locator('#method details').filter({ hasText: /^Proxy footprints \(/ });
+  const summary = proxyNotes(page).locator('summary');
+  const recipe = proxyNotes(page).locator('li').filter({ hasText: /^Nature ·/ });
   await expect(recipe).toBeHidden();
-  await source.locator('summary').press('Enter');
+  await summary.press('Enter');
+  await expect(recipe).toBeVisible();
   await expect(recipe).toContainText('Copernicus');
   await expect(recipe.getByRole('link')).toHaveAttribute('href', 'https://cds.climate.copernicus.eu/datasets/satellite-land-cover?tab=overview');
-  await source.locator('summary').press('Space');
+  await summary.press('Space');
   await expect(recipe).toBeHidden();
 
   const touch = await browser.newContext({ baseURL, viewport: { width: 320, height: 720 }, hasTouch: true, isMobile: true });
   try {
     const mobile = await touch.newPage();
-    await ready(mobile, path);
-    const nature = probe(mobile).locator('li', { has: mobile.locator('a[href="#/watch/nature"]') }).locator('.probe-footprint');
-    await nature.locator('summary').tap();
-    await expect(nature.locator('.probe-recipe')).toContainText('Copernicus');
-    await expect(nature.getByRole('link')).toBeVisible();
+    await ready(mobile, './#method');
+    await proxyNotes(mobile).locator('summary').tap();
+    await expect(proxyNotes(mobile).locator('li').filter({ hasText: /^Nature ·/ }).getByRole('link')).toBeVisible();
   } finally {
     await touch.close();
   }
@@ -576,7 +592,8 @@ test('shows last-verified years and announced cadence in the map and registry', 
     const since = card.locator('.watch-fields div').filter({ has: page.getByText('Since', { exact: true }) });
     await expect(since).toContainText(`${launched} · last verified ${verified}`);
     const inactiveRow = inactive.locator('li', { has: page.locator(`a[href="#/watch/${id}"]`) });
-    await expect(inactiveRow.getByRole('link', { name: `last verified ${verified}` })).toHaveAttribute('href', /^https:\/\//);
+    await expect(inactiveRow).toContainText(`last verified ${verified}`);
+    await expect(since.getByRole('link', { name: `last verified ${verified}` })).toHaveAttribute('href', /^https:\/\//);
     await expect(page.locator(`#map-layers a[href="#/watch/${id}"]`)).toHaveAccessibleDescription(`last verified ${verified}`);
   }
   const cadence = 'Twice yearly (announced)';
@@ -595,13 +612,17 @@ test('shows last-verified years and announced cadence in the map and registry', 
   await expect(chart.getByRole('row', { name: /Renewables Twice yearly \(announced\)/ })).toBeVisible();
 });
 
-test('keeps footprint reasons and distinguishes a map viewer from a coordinate link', async ({ page }) => {
+test('keeps footprint reasons in Method and distinguishes a map viewer from a coordinate link', async ({ page }) => {
   await ready(page, './#/map?lon=14&lat=50&y=2026&p=14,50');
   const misses = probe(page).locator('[data-group="absent"]');
   await misses.locator(':scope > summary').click();
   const miss = misses.locator('li', { has: page.locator('a[href="#/watch/dam"]') });
-  await expect(miss).toContainText('No reservoir polygon or river barrier point in this cell.');
-  await expect(miss).toContainText('Version 1 inventory (2024 release)');
+  await expect(miss).toContainText('Data-derived');
+  await expect(miss).not.toContainText(/reservoir polygon|Version 1 inventory/);
+  const method = page.locator('#method');
+  const notes = method.locator('details').filter({ hasText: /^Other footprint notes \(/ });
+  await expect(notes.locator('li').filter({ hasText: /^Dam ·/ })).toContainText('No reservoir polygon or river barrier point in this cell.');
+  await expect(method.locator('.method-vintages li').filter({ hasText: /^Dam:/ })).toHaveText('Dam: Version 1 inventory (2024 release)');
   const nature = probe(page).locator('li', { has: page.locator('a[href="#/watch/nature"]') });
   await expect(nature.getByRole('link', { name: 'Open here →' })).toHaveAttribute('href', /[?&]map=/);
 
@@ -616,12 +637,33 @@ test('keeps footprint reasons and distinguishes a map viewer from a coordinate l
   await expect(cryosphere.getByRole('link', { name: /OSCAR\/Surface/ })).toHaveAttribute('href', 'https://oscar.wmo.int/surface/');
 });
 
-test('shows both timeline endpoints and reaches scan status at 320, 390 and 820 px', async ({ page }) => {
+test('fits the wordmark, navigation and search with no scan status at 320 and 1440 px', async ({ page }) => {
+  for (const [width, height] of [[320, 568], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await ready(page);
+    const header = page.locator('.site-header');
+    const nav = header.getByRole('navigation', { name: 'Main navigation' });
+    const links = nav.getByRole('link');
+    await expect(links).toHaveText(['Map', 'Registry', 'To watch for', 'State', 'Method']);
+    await expect(header).not.toContainText(/\bscan\b|certificate logs|fixture data/i);
+    await expect(header.getByRole('link', { name: /^Scan(?: status)?$/i, includeHidden: true })).toHaveCount(0);
+    await expect(header.locator('a[href="#scan-status"]')).toHaveCount(0);
+    const brand = header.getByRole('link', { name: 'Global * Watch', exact: true });
+    const search = header.getByRole('searchbox', { name: 'Search Watches' });
+    for (const element of [brand, search, ...await links.all()]) {
+      await expect(element).toBeInViewport({ ratio: 1 });
+    }
+    const wordmark = (await brand.boundingBox())!;
+    expect((await search.boundingBox())!.x).toBeGreaterThan(wordmark.x + wordmark.width);
+    expect(await nav.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
+
+test('shows both timeline endpoints and keeps full scan status in Method at 320, 390 and 820 px', async ({ page }) => {
   for (const width of [320, 390, 820]) {
     await page.setViewportSize({ width, height: width === 820 ? 1180 : 720 });
     await ready(page, './#/map?y=2020');
-    const status = page.getByRole('link', { name: 'Scan status' });
-    await expect(status).toBeInViewport({ ratio: 1 });
     const year = page.getByRole('slider', { name: 'Watch operating year' });
     const endpoints = page.locator('.time-labels span');
     await expect(endpoints).toHaveText([(await year.getAttribute('min'))!, (await year.getAttribute('max'))!]);
@@ -631,15 +673,16 @@ test('shows both timeline endpoints and reaches scan status at 320, 390 and 820 
     expect(await event.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     expect((await event.boundingBox())!.y).toBeGreaterThan((await endpoints.last().boundingBox())!.y);
 
-    await status.click();
-    await expect(page).toHaveURL(/#scan-status$/);
-    await expect(page.getByRole('heading', { name: 'Daily scan' })).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('.reading .scan-line')).toContainText('Last successful scan');
+    await page.getByRole('link', { name: 'Method', exact: true }).click();
+    await expect(page).toHaveURL(/#method$/);
+    const method = page.locator('#method');
+    await expect(method.getByRole('heading', { name: 'Method', exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(method.getByRole('heading', { name: 'Daily scan' })).toBeVisible();
+    const scan = method.locator('.scan-line');
+    await expect(scan).toContainText('Last successful scan');
     const snapshot = /\d+ sightings? at last scan/;
     const sightings = 'https://github.com/jonaraphael/global-gw-watch/issues?q=is%3Aissue+is%3Aopen+label%3Asighting';
-    await expect(page.locator('.nav-scan').getByRole('link', { name: snapshot })).toHaveAttribute('href', sightings);
-    await expect(page.locator('.nav-scan').getByRole('link', { name: snapshot })).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('.reading .scan-line').getByRole('link', { name: snapshot })).toHaveAttribute('href', sightings);
+    await expect(scan.getByRole('link', { name: snapshot })).toHaveAttribute('href', sightings);
     await page.getByRole('link', { name: 'Map', exact: true }).click();
     await page.getByRole('tab', { name: 'Probe' }).click();
     await expect(probe(page).getByRole('link', { name: 'Report a sighting ↗' })).toBeInViewport();
@@ -840,18 +883,18 @@ test.describe('phone', () => {
   });
 
   for (const height of [568, 640]) {
-    test(`keeps both Unwatched masks reachable with phone vintages open at 320 by ${height}`, async ({ page }) => {
+    test(`keeps both Unwatched masks and the Method link reachable at 320 by ${height}`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height });
       await ready(page, './#/map?m=unwatched');
       const stage = page.locator('.map-stage');
       const strip = stage.locator('.unwatched-legend');
       const layers = page.getByRole('tabpanel', { name: 'Layers' });
-      const vintages = layers.locator('.unwatched-vintages');
+      const sheet = layers.locator('.unwatched-sheet');
       await expect(strip).toContainText('Grid-cell area with no mapped footprint');
-      await expect(layers.locator('.unwatched-sheet')).toContainText('operating Watches have no map');
-      await vintages.locator('summary').tap();
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await expect(vintages).toHaveAttribute('open', '');
+      await expect(sheet).toContainText('operating Watches have no map');
+      await expect(sheet).toContainText(/alone in grid cells spanning .*% of Earth/);
+      await expect(sheet).not.toContainText(/footprints? used|A cell counts for a Watch|Footprint vintages|(?:Includes|Excludes) .*footprints/i);
+      await expect(strip.getByRole('link', { name: 'How this is measured' })).toHaveCount(0);
       const all = strip.getByRole('radio', { name: 'All footprints' });
       const data = strip.getByRole('radio', { name: 'Data-derived only' });
       for (const radio of [data, all]) {
@@ -860,7 +903,6 @@ test.describe('phone', () => {
         await expect(radio).toBeChecked();
         await expect(all).toBeInViewport({ ratio: 1 });
         await expect(data).toBeInViewport({ ratio: 1 });
-        await expect(vintages).toHaveAttribute('open', '');
         await expect(strip.locator('dd')).toHaveText(/^Earth .* · Land .* · Ocean .*%$/);
         const bounds = (await stage.boundingBox())!;
         const readout = (await strip.boundingBox())!;
@@ -870,6 +912,11 @@ test.describe('phone', () => {
           { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 });
         expect(hit).toBe('CANVAS');
       }
+      const link = sheet.getByRole('link', { name: 'How this is measured' });
+      await expect(link).toHaveAttribute('href', '#method-unwatched');
+      await link.tap();
+      await expect(page).toHaveURL(/#method-unwatched$/);
+      await expect(page.locator('#method-unwatched h3')).toBeInViewport({ ratio: 1 });
     });
   }
 

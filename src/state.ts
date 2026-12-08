@@ -78,7 +78,7 @@ function matchesSearch(watch: Watch, term: string) {
 }
 
 export function createState(registry: RegistryData) {
-  const { census_year: censusYear, census_checked: censusChecked } = registry;
+  const censusYear = registry.census_year;
   const watches = registry.watches.filter((watch) => !watch.meta);
   const labelFor = watchLabels(watches);
   const available = maskOf(watches);
@@ -240,8 +240,8 @@ export function createState(registry: RegistryData) {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
   };
-  return { watches, labelFor, available, earliest, censusYear, censusChecked, view, settings, viewYear, alive, blankets,
-    unwatchedBasis, includeBlankets, unwatchedWatches, renderMask, single, referenceWatch, preview, mapHash,
+  return { watches, labelFor, available, earliest, censusYear, view, settings, viewYear, alive, blankets,
+    unwatchedBasis, unwatchedWatches, renderMask, single, referenceWatch, preview, mapHash,
     sheet, sheetExpanded, hasProbed, locateSolo, interacted, update, sync, restore, goToCard, showOnMap, selectProbe, solo, shared,
     search, filters, sort, registryResults, submitSearch, clearFilters, missingWatch };
 }

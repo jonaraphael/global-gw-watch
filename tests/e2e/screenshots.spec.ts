@@ -1,6 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
 
+const { PNG } = createRequire(import.meta.url)('playwright-core/lib/utilsBundle');
 const output = '.artifacts/round-2';
 
 async function ready(page: Page, path = '/', renderer = 'webgl2') {
@@ -12,7 +14,7 @@ async function ready(page: Page, path = '/', renderer = 'webgl2') {
 async function checkMapContrast(page: Page) {
   const map = page.locator('.map-stage');
   const samples = await map.locator([
-    '.map-readout', '.map-controls button', '.unwatched-basis span', '.unwatched-vintages summary',
+    '.map-readout', '.map-controls button', '.unwatched-basis span', '.unwatched-details a',
     '.unwatched-legend strong', '.single-legend strong',
   ].join(',')).evaluateAll((elements) => {
     const channels = (color: string) => color.match(/[\d.]+/g)!.map(Number);
@@ -53,41 +55,22 @@ async function loadThumbnails(page: Page) {
 }
 
 async function fullScreenshot(page: Page, path: string) {
-  // Capture viewport-sized slices so the result fits Chromium's compositor limits.
+  // Capture viewport-sized slices and stitch them outside Chromium's canvas size limit.
   await page.locator('.site-header').evaluate((header) => { header.style.position = 'relative'; });
   const { width, height, viewport } = await page.evaluate(() => ({
     width: window.innerWidth, height: document.documentElement.scrollHeight, viewport: window.innerHeight,
   }));
-  const tiles: { image: string; y: number; crop: number; rows: number }[] = [];
+  const composite = new PNG({ width, height });
   for (let y = 0; y < height; y += viewport) {
     const actual = await page.evaluate(async (top) => {
       window.scrollTo(0, top);
       await new Promise(requestAnimationFrame);
       return Math.round(window.scrollY);
     }, y);
-    const screenshot = await page.screenshot({ scale: 'css' });
-    tiles.push({ image: screenshot.toString('base64'), y, crop: y - actual, rows: Math.min(viewport, height - y) });
+    const tile = PNG.sync.read(await page.screenshot({ scale: 'css' }));
+    PNG.bitblt(tile, composite, 0, y - actual, width, Math.min(viewport, height - y), 0, y);
   }
-  const composite = await page.context().newPage();
-  try {
-    const png = await composite.evaluate(async ({ tiles, width, height }) => {
-      const surface = document.createElement('canvas');
-      surface.width = width;
-      surface.height = height;
-      const context = surface.getContext('2d')!;
-      for (const tile of tiles) {
-        const image = new Image();
-        image.src = 'data:image/png;base64,' + tile.image;
-        await image.decode();
-        context.drawImage(image, 0, tile.crop, width, tile.rows, 0, tile.y, width, tile.rows);
-      }
-      return surface.toDataURL('image/png').split(',')[1];
-    }, { tiles, width, height });
-    if (!png) throw new Error('Chromium could not encode the full page capture.');
-    await writeFile(path, Buffer.from(png, 'base64'));
-  } finally {
-    await composite.close();
-  }
+  await writeFile(path, PNG.sync.write(composite));
 }
 
 test('captures the round 2 views', async ({ page, browser, baseURL }) => {
@@ -129,7 +112,8 @@ test('captures the round 2 views', async ({ page, browser, baseURL }) => {
   try {
     const mobile = await touch.newPage();
     await ready(mobile);
-    const tabletColumns = await mobile.locator('.registry-grid').evaluate((grid) => getComputedStyle(grid).gridTemplateColumns);
+    const tabletColumns = await mobile.locator('.registry-grid:not(.registry-meta)')
+      .evaluate((grid) => getComputedStyle(grid).gridTemplateColumns);
     expect(tabletColumns.trim().split(/\s+/)).toHaveLength(1);
     await mobile.screenshot({ path: `${output}/tablet-first-viewport.png` });
     await mobile.setViewportSize({ width: 390, height: 844 });
@@ -165,10 +149,6 @@ test('captures the round 4 views', async ({ browser, baseURL }) => {
       const capture = (view: string) => page.screenshot({ path: `${output}/${name}-${view}.png` });
       await ready(page);
       await capture('first-viewport');
-      if (name === 'desktop') {
-        await page.locator('.site-header').screenshot({ path: `${output}/desktop-scan-line.png` });
-        await expect(page.locator('.nav-scan .scan-line')).toContainText('Last successful scan');
-      }
 
       const slider = page.getByRole('slider', { name: 'Watch operating year' });
       const latest = await slider.inputValue();
@@ -200,10 +180,6 @@ test('captures the round 4 views', async ({ browser, baseURL }) => {
       await expect(page.getByRole('radio', { name: 'All footprints' })).toBeChecked();
       await expect(page.locator('.unwatched-legend dd')).toContainText('Earth');
       await capture('unwatched-all');
-      const vintages = page.locator('.unwatched-vintages:visible summary');
-      await vintages.click();
-      await capture('unwatched-vintages');
-      await vintages.click();
       await page.getByRole('radio', { name: 'Data-derived only' }).check();
       await expect(page).toHaveURL(/m=unwatched-data/);
       await capture('unwatched-data');
@@ -361,10 +337,8 @@ test('captures the round 5 views', async ({ page, browser, baseURL }) => {
       await timeline.screenshot({ path: `${output}/timeline-${width}.png` });
       if (width !== 320) continue;
 
-      const scan = mobile.getByRole('link', { name: 'Scan status' });
-      await expect(scan).toBeInViewport({ ratio: 1 });
       await mobile.locator('.site-header').screenshot({ path: `${output}/phone-header-320.png` });
-      await scan.click();
+      await ready(mobile, '/#scan-status');
       await expect(mobile.getByRole('heading', { name: 'Daily scan' })).toBeInViewport({ ratio: 1 });
       await mobile.screenshot({ path: `${output}/phone-scan-status-320.png` });
     }
@@ -392,11 +366,11 @@ test('captures the round 6 views', async ({ page, browser, baseURL }) => {
 
   await ready(page, '/#/map?lon=14&lat=50&z=3&y=2026&p=14,50');
   await expect(probe.getByRole('heading', { name: 'Czechia' })).toBeVisible();
-  const natureRecipe = probe.locator('li', { has: page.locator('a[href="#/watch/nature"]') });
-  await natureRecipe.locator('.probe-footprint summary').click();
-  await expect(natureRecipe.locator('.probe-recipe')).toContainText('Copernicus');
+  const nature = probe.locator('li', { has: page.locator('a[href="#/watch/nature"]') });
+  await expect(nature).toContainText('approx.');
+  await expect(nature).not.toContainText('Copernicus');
   await page.mouse.move(800, 25);
-  await capture('czechia-provenance');
+  await capture('czechia-probe');
 
   await page.getByRole('button', { name: 'Show only Pasture' }).click();
   await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
@@ -413,15 +387,15 @@ test('captures the round 6 views', async ({ page, browser, baseURL }) => {
   const mapHash = await mapLink.getAttribute('href');
   const inactive = probe.locator('[data-group="inactive"]');
   await inactive.locator(':scope > summary').click();
-  const nature = inactive.getByRole('link', { name: 'Nature', exact: true });
-  await expect(nature).toBeVisible();
+  const natureCard = inactive.getByRole('link', { name: 'Nature', exact: true });
+  await expect(natureCard).toBeVisible();
   await expect(page.locator('.unwatched-legend dd')).toHaveText(/^Earth /);
   await page.mouse.move(800, 25);
   await capture('card-round-trip-before');
   await page.getByRole('button', { name: 'Registry card for Fishing' }).click();
   await expect(page.locator('#watch-fishing')).toBeFocused();
   await mapLink.click();
-  await nature.click();
+  await natureCard.click();
   await expect(page.locator('#watch-nature')).toBeFocused();
   await mapLink.click();
   await expect(mapLink).toHaveAttribute('href', mapHash!);
@@ -459,7 +433,7 @@ test('captures the round 6 views', async ({ page, browser, baseURL }) => {
     const phone = await touch.newPage();
     await ready(phone);
     const header = phone.locator('.site-header');
-    await expect(header.getByRole('link', { name: /\d+ sightings? at last scan/ })).toBeInViewport({ ratio: 1 });
+    await expect(header.getByRole('searchbox', { name: 'Search Watches' })).toBeInViewport({ ratio: 1 });
     expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await header.screenshot({ path: `${output}/phone-header-320.png` });
   } finally {
@@ -484,7 +458,8 @@ test('captures the round 7 views', async ({ page, browser, baseURL }) => {
   console.log(`First-render data: ${firstRender} bytes`);
   await page.clock.setFixedTime(new Date('2027-01-02T12:00:00Z'));
   await ready(page);
-  await expect(page.locator('.census-date')).toHaveText(/^Census year 2026 · checked 2026-12-\d{2}$/);
+  await expect(page.locator('.time-bar')).not.toContainText(/census year|checked|fixed snapshots/i);
+  await expect(page.locator('#method').getByText(/^The timeline counts a Watch/)).toContainText(/The 2026 census was checked on 2026-12-\d{2}\./);
   await capture('clock-2027');
 
   await page.getByRole('checkbox', { name: 'The Unwatched' }).check();
@@ -494,7 +469,7 @@ test('captures the round 7 views', async ({ page, browser, baseURL }) => {
   await page.mouse.move(800, 25);
   await capture('unwatched-all');
   await legend.getByRole('radio', { name: 'Data-derived only' }).check();
-  await expect(page.locator('#map-layers .mode-note').first()).toHaveText('Switches show data-derived footprints.');
+  await expect(page.getByRole('checkbox', { name: /^Include blanket Watches/ })).toBeDisabled();
   await page.mouse.move(800, 25);
   await capture('unwatched-data');
   await page.locator('#map-layers').screenshot({ path: `${output}/unwatched-layer-panel.png` });
@@ -559,8 +534,27 @@ test('captures the round 8 views', async ({ page, browser, baseURL }) => {
   const capture = (target: Page, name: string) => target.screenshot({ path: `${output}/${name}.png` });
   const unwatched = './#/map?m=unwatched';
   const checkShares = (target: Page) => expect(target.locator('.unwatched-shares dd')).toHaveText(/^Earth .* · Land .* · Ocean .*%$/);
+  const checkTopline = async (target: Page) => {
+    const header = target.locator('.site-header');
+    await expect(header).not.toContainText(/\bscan\b|certificate logs|fixture data/i);
+    await expect(header.getByRole('link', { name: /^Scan(?: status)?$/i, includeHidden: true })).toHaveCount(0);
+    await expect(target.locator('.time-bar')).not.toContainText(/census year|checked|fixed snapshots/i);
+  };
+
+  await ready(page, './');
+  await checkTopline(page);
+  await capture(page, 'topline-desktop');
+
   const context = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   try {
+    const defaultPhone = await context.newPage();
+    await defaultPhone.setViewportSize({ width: 320, height: 568 });
+    await ready(defaultPhone, './');
+    await checkTopline(defaultPhone);
+    await expect(defaultPhone.locator('.site-header').getByRole('searchbox')).toBeInViewport({ ratio: 1 });
+    await capture(defaultPhone, 'topline-phone-320x568');
+    await defaultPhone.close();
+
     for (const height of [568, 640]) {
       for (const [mask, mode] of [['all', unwatched], ['data', `${unwatched}-data`]]) {
         const phone = await context.newPage();
@@ -568,20 +562,13 @@ test('captures the round 8 views', async ({ page, browser, baseURL }) => {
         await ready(phone, mode);
         await checkShares(phone);
         const name = `phone-320x${height}-unwatched-${mask}`;
-        const vintages = phone.locator('.unwatched-sheet .unwatched-vintages');
-        await expect(vintages).not.toHaveAttribute('open', '');
-        await capture(phone, `${name}-vintages-closed`);
-        await vintages.locator('summary').tap();
-        await expect(vintages).toHaveAttribute('open', '');
-        await vintages.locator('li').first().scrollIntoViewIfNeeded();
-        await phone.evaluate(() => {
-          const stage = document.querySelector('.map-stage')!.getBoundingClientRect();
-          const header = document.querySelector('.site-header')!.getBoundingClientRect();
-          window.scrollTo(0, window.scrollY + stage.top + stage.height / 2 - header.height - 36);
-        });
-        await expect(phone.getByRole('radio', { name: 'All footprints' })).toBeInViewport({ ratio: 1 });
-        await expect(vintages.locator('li').first()).toBeInViewport({ ratio: 1 });
-        await capture(phone, `${name}-vintages-open`);
+        const sheet = phone.locator('.unwatched-sheet');
+        await expect(sheet.getByRole('link', { name: 'How this is measured' })).toHaveAttribute('href', '#method-unwatched');
+        await expect(sheet).not.toContainText(/footprints? used|A cell counts for a Watch|Footprint vintages/i);
+        for (const label of ['All footprints', 'Data-derived only']) {
+          await expect(phone.getByRole('radio', { name: label })).toBeInViewport({ ratio: 1 });
+        }
+        await capture(phone, name);
         if (height === 640 && mask === 'all') {
           await phone.getByRole('button', { name: 'Expand map panels' }).tap();
           const layers = phone.getByRole('tabpanel', { name: 'Layers' });
@@ -607,16 +594,23 @@ test('captures the round 8 views', async ({ page, browser, baseURL }) => {
   await ready(page, unwatched);
   await checkShares(page);
   const legend = page.locator('.unwatched-legend');
-  await legend.getByText('Footprint vintages', { exact: true }).click();
-  await expect(legend.locator('.unwatched-vintages')).toHaveAttribute('open', '');
-  await capture(page, 'desktop-unwatched-vintages-open');
+  const methodLink = legend.getByRole('link', { name: 'How this is measured' });
+  await expect(legend).not.toContainText(/footprints? used|A cell counts for a Watch|Footprint vintages/i);
+  await expect(methodLink).toBeInViewport({ ratio: 1 });
+  await capture(page, 'desktop-unwatched-legend');
+  await methodLink.click();
+  const method = page.locator('#method-unwatched');
+  await expect(method).toContainText('Grid-cell area with no mapped footprint');
+  await expect(method).toContainText('A cell counts for a Watch');
+  await method.screenshot({ path: `${output}/method-coverage.png` });
+  const vintages = page.locator('#method .method-vintages');
+  await expect(vintages.locator('summary')).toHaveText(/^Footprint vintages \(\d+\)$/);
+  await vintages.locator('summary').click();
+  await expect(vintages.locator('li').first()).toBeVisible();
+  await vintages.screenshot({ path: `${output}/method-footprint-vintages.png` });
 
   await ready(page, './#/watch/mangrove');
   const header = page.locator('#watch-mangrove .watch-heading');
   await expect(header.locator('.watch-series-dates')).toHaveText('Extent through 2025 · Loss alerts through Jun 2026');
   await header.screenshot({ path: `${output}/mangrove-card-header.png` });
-
-  const method = page.locator('.method-unwatched');
-  await expect(method).toContainText('Grid-cell area with no mapped footprint');
-  await method.screenshot({ path: `${output}/method-coverage.png` });
 });

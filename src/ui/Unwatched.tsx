@@ -25,32 +25,17 @@ export function useUnwatchedDetails(state: State, grid: Grid | null, coverage: R
     : watches.find(({ footprint }) => footprint.bit === gridFigure?.soleBit);
   return {
     shares: censusFigure ?? gridFigure,
-    count: watches.length,
     noFootprint: censusCoverage?.no_footprint_operating ?? state.alive.value.filter((watch) => !watchBit(watch)).length,
     sole: soleWatch && soleContributorLine(state.labelFor(soleWatch), publishedLargest?.share_of_earth ?? gridFigure?.soleShare ?? 0),
-    rule: typeof coverage === 'object' ? coverage.rule : undefined,
-    approximate: unwatched === 'all' ? 'Includes approximate footprints.' : 'Excludes approximate footprints.',
-    blankets: state.includeBlankets.value ? 'Includes eligible blanket Watches.' : 'Excludes blanket Watches.',
-    vintages: watches.flatMap((watch) => watch.footprint.vintage ? [
-      { id: watch.id, label: state.labelFor(watch), vintage: watch.footprint.vintage },
-    ] : []).sort((a, b) => a.label.localeCompare(b.label, 'en')),
   };
 }
 
 export type UnwatchedDetailsData = NonNullable<ReturnType<typeof useUnwatchedDetails>>;
 
-export function UnwatchedDetails({ data, showCount }: { data: UnwatchedDetailsData; showCount?: boolean }) {
+export function UnwatchedDetails({ data }: { data: UnwatchedDetailsData }) {
   return <div class="unwatched-details">
-    {showCount && <p>{data.count} {data.count === 1 ? 'footprint' : 'footprints'} used</p>}
     <p>{data.noFootprint} {data.noFootprint === 1 ? 'operating Watch has' : 'operating Watches have'} no map</p>
     {data.sole && <p>{data.sole}</p>}
-    {data.rule && <p>{data.rule}</p>}
-    <p>{data.approximate} {data.blankets}</p>
-    <details class="unwatched-vintages">
-      <summary>Footprint vintages</summary>
-      {data.vintages.length > 0 ? <ul>
-        {data.vintages.map(({ id, label, vintage }) => <li key={id}><strong>{label}</strong>: {vintage}</li>)}
-      </ul> : <p>Footprint vintages unverified.</p>}
-    </details>
+    <a href="#method-unwatched">How this is measured</a>
   </div>;
 }

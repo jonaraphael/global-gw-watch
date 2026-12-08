@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { dataAsset } from '../data/load';
 import { footprintSources, statusNames, watchLabels, type RegistryData, type Watch } from '../data/types';
+import { watchBit } from '../globe/grid';
 import type { State } from '../state';
 import { MapLink, Out, SectionHeading, soleContributorLine, unwatchedLine, unwatchedShareLabel, Wordmark } from './common';
 
@@ -12,7 +13,7 @@ export function ReportLink({ class: className }: { class?: string }) {
   return <Out href={REPORT} class={className}>Report a sighting ↗</Out>;
 }
 
-export function ScanLine({ scan }: { scan: RegistryData['scan'] }) {
+function ScanLine({ scan }: { scan: RegistryData['scan'] }) {
   const count = scan.open_sightings;
   const lastSuccess = scan.last_success ?? (scan.ok ? scan.last_run : null);
   const incomplete = scan.ct_incomplete?.join(', ');
@@ -65,10 +66,21 @@ const statusRules: Record<keyof typeof statusNames, string> = {
 
 export function Method({ registry, watches }: { registry: RegistryData; watches: Watch[] }) {
   const labelFor = watchLabels(watches);
-  const proxies = watches.filter(({ footprint }) => footprint.fidelity === 'proxy');
-  const attributions = watches.flatMap((watch) => footprintSources(watch.footprint).map((source) => ({ watch, source })));
+  const footprintNotes = watches.map((watch) => ({
+    watch,
+    sources: footprintSources(watch.footprint),
+    outside: watchBit(watch) ? watch.not_here : null,
+  }));
+  const proxies = footprintNotes.filter(({ watch }) => watch.footprint.fidelity === 'proxy');
+  const otherNotes = footprintNotes.filter(({ watch, sources, outside }) =>
+    watch.footprint.fidelity !== 'proxy' && (watch.footprint.note || sources.length || outside));
+  const vintages = watches.flatMap((watch) => watchBit(watch) && watch.footprint.vintage
+    ? [{ id: watch.id, label: labelFor(watch), vintage: watch.footprint.vintage }] : [])
+    .sort((a, b) => a.label.localeCompare(b.label, 'en'));
+  const attributions = footprintNotes.flatMap(({ watch, sources }) => sources.map((source) => ({ watch, source })));
   const { ledger, limits } = registry.scan;
-  const unwatched = typeof registry.coverage === 'object' ? registry.coverage.unwatched : null;
+  const coverage = typeof registry.coverage === 'object' ? registry.coverage : null;
+  const unwatched = coverage?.unwatched;
   return <section id="method" class="content-section">
     <SectionHeading title="Method" />
     <div class="reading">
@@ -83,21 +95,38 @@ export function Method({ registry, watches }: { registry: RegistryData; watches:
       <h3>Footprints</h3>
       <p>Footprints come from source polygons, rasters, points, country ranges or a land or ocean mask. Polygons and points
         count in each 0.25° cell they touch. The build uses a documented proxy when source data cannot be aggregated.</p>
-      {proxies.length > 0 && <details><summary>Proxy footprints ({proxies.length})</summary><ul>
-        {proxies.map((watch) => <li key={watch.id}><strong>{watch.noun}</strong> · {watch.footprint.note}</li>)}
-      </ul></details>}
-      {unwatched && <div class="method-unwatched">
-        <h3>The Unwatched in {registry.census_year}</h3>
-        <p>{unwatchedShareLabel}</p>
-        {([['All footprints', unwatched.all], ['Data-derived only', unwatched.data_only]] as const).map(([label, figure]) => {
-          const largest = figure.largest_sole_contributor;
-          const watch = largest && watches.find(({ id }) => id === largest.id);
-          return <p key={label}><strong>{label}</strong> · {unwatchedLine(figure)}
-            {watch && largest && <><br />{soleContributorLine(labelFor(watch), largest.share_of_earth)}</>}
-          </p>;
-        })}
-        {typeof registry.coverage === 'object' && registry.coverage.rule && <p>{registry.coverage.rule}</p>}
-      </div>}
+      {([['Proxy footprints', proxies], ['Other footprint notes', otherNotes]] as const).map(([label, entries]) =>
+        entries.length > 0 && <details key={label}><summary>{label} ({entries.length})</summary><ul>
+          {entries.map(({ watch, sources, outside }) => <li key={watch.id}><strong>{labelFor(watch)}</strong>
+            {watch.footprint.note && ` · ${watch.footprint.note}`}
+            {outside && outside !== watch.footprint.note && <> <em>Coverage note.</em> {outside}</>}
+            {sources.map(({ name, url }) => <span key={url}> · <Out href={url}>{name} ↗</Out></span>)}
+          </li>)}
+        </ul></details>)}
+      <details class="method-vintages">
+        <summary>Footprint vintages ({vintages.length})</summary>
+        {vintages.length > 0 ? <ul>
+          {vintages.map(({ id, label, vintage }) => <li key={id}><strong>{label}</strong>: {vintage}</li>)}
+        </ul> : <p>Footprint vintages unverified.</p>}
+      </details>
+      <div class="method-unwatched" id="method-unwatched">
+        <h3>{unwatched ? `The Unwatched in ${registry.census_year}` : 'The Unwatched'}</h3>
+        {unwatched && <>
+          <p>{unwatchedShareLabel}</p>
+          {([['All footprints', unwatched.all], ['Data-derived only', unwatched.data_only]] as const).map(([label, figure]) => {
+            const largest = figure.largest_sole_contributor;
+            const watch = largest && watches.find(({ id }) => id === largest.id);
+            return <p key={label}><strong>{label}</strong> · {unwatchedLine(figure)}
+              {watch && largest && <><br />{soleContributorLine(labelFor(watch), largest.share_of_earth)}</>}
+            </p>;
+          })}
+        </>}
+        {coverage?.rule && <p>{coverage.rule}</p>}
+        <p>All footprints counts approximate footprints. Data-derived only excludes them. Global Watches covering at
+          least 99% of the planet are blanket Watches. The map excludes them from density and The Unwatched by default.
+          Include blanket Watches adds blanket footprints eligible for the selected mask.</p>
+        <p>The Unwatched grid-cell shares use cosine latitude weights and the Natural Earth land-mask fraction.</p>
+      </div>
       <h3>Name audit and status</h3>
       <p>Planet share divides the footprint’s source-resolution area by 510,072,000 km², or uses a published figure.
         Domain share is the monitored fraction of the subject in the unit its source reports, such as area, volume or count.
@@ -123,10 +152,9 @@ export function Method({ registry, watches }: { registry: RegistryData; watches:
       <p>The timeline counts a Watch from its recorded launch through its sourced end year or its last verified year when an
         end year is unverified. A rename or pause removes it in the year of the change. Planned services and Watches without a
         launch year stay out of the count. A Watch counts in the census year with dated evidence of operation from that year
-        or the previous year. The timeline opens at the census year, which advances after a census review.</p>
-      <p>Global Watches covering at least 99% of the planet are blanket Watches. The map excludes them from density and
-        The Unwatched by default. All footprints includes approximate footprints. The Unwatched grid-cell shares use cosine latitude weights
-        and the Natural Earth land-mask fraction.</p>
+        or the previous year. The timeline opens at the census year, which advances after a census review.
+        The {registry.census_year} census was checked on <time dateTime={registry.census_checked}>{registry.census_checked}</time>.
+        {' '}Footprints use fixed snapshots.</p>
       <h3>Attribution and licenses</h3>
       <p>Natural Earth supplies the public-domain coastlines, land mask, country polygons and marine polygons.
         Registry data uses <Out href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out>.</p>

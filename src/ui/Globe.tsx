@@ -306,10 +306,10 @@ export function Globe({ state, grid, coasts, unwatchedDetails, loadError }: Prop
           </fieldset>
           <dl class="unwatched-shares" aria-live="polite">
             <dt>{unwatchedShareLabel}</dt>
-            <dd>{shares ? unwatchedLine(shares) : 'Calculating shares for this mask…'}</dd>
+            <dd>{shares ? unwatchedLine(shares) : 'Shares pending…'}</dd>
           </dl>
-          {unwatchedDetails && <div class="unwatched-desktop" tabIndex={0} role="region" aria-label="Unwatched footprint details">
-            <UnwatchedDetails data={unwatchedDetails} showCount />
+          {unwatchedDetails && <div class="unwatched-desktop">
+            <UnwatchedDetails data={unwatchedDetails} />
           </div>}
         </div>
         : single && measure ? <div class="single-legend map-readout">

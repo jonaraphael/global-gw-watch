@@ -203,7 +203,7 @@ The drawer states the precision once: "Cells are 0.25°, about 28 km at the equa
 
 ### 7.7 Time slider
 
-- Range: the earliest `launched` year to the census year (`census_year` in `data/census.json`, emitted in `registry.json`), in one-year steps. Default: the census year. The visitor's clock never sets it; advancing `census_year` is a census review, and the build fails when a Watch counted in that year lacks `evidence` dated on or after January 1 of the previous year. The time bar shows "Census year YEAR · checked DATE".
+- Range: the earliest `launched` year to the census year (`census_year` in `data/census.json`, emitted in `registry.json`), in one-year steps. Default: the census year. The visitor's clock never sets it; advancing `census_year` is a census review, and the build fails when a Watch counted in that year lacks `evidence` dated on or after January 1 of the previous year. The time bar shows only the operating and mapped counts for the selected year; Method gives the census checked date and states that footprints use fixed snapshots.
 - A Watch is alive from `launched` until `ended`. A rename ends the predecessor and starts the successor in the same year; in that year only the successor counts (a Watch with a `successor` is alive while `year < ended`). A Watch paused by its operator stops counting from the pause year. A Watch whose products are planned, not delivered, stays in the registry and does not count as operating. `ended` is set only from a source that states a closure, rename or merger. A Watch counts in the current census year only with dated evidence of operation in that year or the year before. When the evidence stops without a stated end, the record carries `last_verified: {year, source, note}` and counts through that year; its tick and card read "last verified YEAR", never "ends". The map, probe, time-bar count, growth chart and precomputed coverage figures use this one rule (owner-approved clarification, 2026-12-07).
 - Ticks mark each launch, rename, end and last-verified year. Both endpoint years stay visible at every width. The event nearest the handle is described on its own line below the track, which wraps on small screens.
 - Play advances one year every 600 ms.
@@ -218,7 +218,9 @@ A pin at each operator's headquarters, sized by the number of Watches run from t
 
 Highlights every cell covered by zero alive, non-blanket Watches, in a warm color that the density ramp does not use. A two-way switch picks the mask: **All footprints** (approximate footprints count as coverage) or **Data-derived only** (approximate footprints do not). In this mode the layer header reads "N footprints used in YEAR" for the selected mask. The legend gives three figures for the selected mask, computed in the browser from the grid with cos-latitude weights and labeled as the share of grid-cell area with no mapped footprint: share of Earth's surface, share of land, share of ocean. Figures measured on the display grid say so ("Fishing alone in grid cells spanning 29% of Earth"); native product areas, point counts and domain measures keep their own units on the cards. The footprint vintages list names each Watch beside its vintage, and a vintage older than the publisher's live product says which version it is.
 
-Below 768 px the legend over the map is one compact strip: the mask switch and the three shares. The rest (footprints used, operating Watches with no map, largest sole contributor, the cell rule, the approximate-footprint note and the vintages) moves into the bottom sheet. The globe's center stays visible in both masks, and opening the vintages never moves the mask switch off screen.
+The legend shows the mask switch, the three labeled shares, the count of operating Watches with no map, the largest sole contributor and a "How this is measured" link to Method, where the cell rule, the approximate and blanket rules and the footprint vintages live. Below 768 px the switch and shares stay on the globe as one compact strip and the rest of the legend moves into the Layers sheet. The globe's center stays visible in both masks.
+
+Owner rule (2026-12-08): the header, map overlays, time bar, layer panel and probe drawer carry results, state and visitor actions only. Process, provenance and build detail (scan status, certificate fallbacks, census-checked dates, cell rules, footprint recipes and vintages) go in Method.
 
 ### 7.10 URL state
 
@@ -318,7 +320,7 @@ Charts follow the `dataviz` skill when it is available.
 `scripts/scan_domains.py`, run by `.github/workflows/scan.yml` once a day:
 
 1. **Query certificate-transparency logs** for names matching `global*watch` under `org, earth, io, com, net, global, world, eco, info, app`, through the public crt.sh Postgres replica (`host=crt.sh dbname=certwatch user=guest`, with `sslmode=disable` and `gssencmode=disable`; the replica rejects TLS and GSS connections). One query per suffix; a suffix whose query fails is recorded in `ct_incomplete`.
-2. **Fallback** when any certificate query fails: resolve `global<noun>watch.<tld>` for every noun in `data/nouns.txt` across the same ten suffixes, through a DNS-over-HTTPS JSON endpoint, retrying a failed lookup once. The run succeeds when at most 1% of lookups fail. While `ct_incomplete` is non-empty the scan line reads "Certificate logs timed out for <suffixes>; those suffixes were checked against N listed names instead", with N from `dns_names`.
+2. **Fallback** when any certificate query fails: resolve `global<noun>watch.<tld>` for every noun in `data/nouns.txt` across the same ten suffixes, through a DNS-over-HTTPS JSON endpoint, retrying a failed lookup once. The run succeeds when at most 1% of lookups fail. While `ct_incomplete` is non-empty Method's Daily scan block reads "Certificate logs timed out for <suffixes>; those suffixes were checked against N listed names instead", with N from `dns_names`.
 3. **Filter** to registrable domains matching `^global[a-z0-9-]*watch\.` and drop any already in `data/scan/seen.json`.
 4. **Open one GitHub issue per new domain**, titled `Sighting: <domain>` and labeled `sighting`, with the first-seen date, HTTP status and page title.
 5. **Commit** `data/scan/seen.json` and `data/scan/status.json` (last run time, counts).
@@ -334,7 +336,7 @@ GitHub disables schedules on public repos after 60 days without repository activ
 - Each confirmed change adds a line to `data/changelog.yaml`.
 - Visitors do not sign up for alerts, and the site publishes no feed (owner decision, 2026-12-07). `changelog.yaml` stays as the record of census changes.
 - `data/scan/seen.json` is a ledger: each domain has `{first_seen, disposition}`, with disposition `watch:<id>`, `candidate:<id>`, `alias:<id>`, `excluded:<reason>`, `parked`, `unreachable` or `pending:<issue>`. The scan writes `pending:<issue>` when it files a sighting, and review replaces it. The build fails on a missing or dangling disposition, and Method prints the totals and the scan's known limits.
-- The nav shows "Last scan: <date> · n sightings at last scan" from `status.json`; the count links to the open GitHub issues labeled `sighting`. Below 1024 px a compact header link opens the same scan status.
+- Method's Daily scan block shows "Last successful scan <date> · n sightings at last scan" from `status.json`, the certificate fallback detail when it applies, the ledger and the known limits; the count links to the open GitHub issues labeled `sighting`. The header carries no scan status.
 
 ### 11.3 Report a sighting
 
