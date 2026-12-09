@@ -327,6 +327,10 @@
     "disposition": "excluded:no-verifiable-monitoring-artifact",
     "first_seen": "2026-12-07"
   },
+  "globalskywatch.app": {
+    "disposition": "pending:8",
+    "first_seen": "2026-12-09"
+  },
   "globalskywatch.net": {
     "disposition": "pending:5",
     "first_seen": "2026-12-07"
