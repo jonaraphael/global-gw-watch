@@ -1,18 +1,17 @@
 {
-  "ct_domains": 25,
-  "ct_error": ".org: ERROR:  canceling statement due to user request | .com: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | .global: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | .world: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: timeout expired\nconnection to server at \"crt.sh\" (2a0e:ac00:c7:d449::5bc7:d449), port 5432 failed: Network is unreachable\n\tIs the server running on that host and accepting TCP/IP connections? | .eco: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | Missing certificate controls: globalfishingwatch.org, globalmangrovewatch.org, globalwetlandwatch.org",
+  "ct_domains": 48,
+  "ct_error": ".earth: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | .com: ERROR:  canceling statement due to statement timeout | .net: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | .world: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn)",
   "ct_incomplete": [
-    ".org",
+    ".earth",
     ".com",
-    ".global",
-    ".world",
-    ".eco"
+    ".net",
+    ".world"
   ],
   "dns_errors": 4,
   "dns_names": 2190,
   "error": null,
-  "last_run": "2026-12-11T01:48:32+00:00",
-  "last_success": "2026-12-11T01:48:32+00:00",
+  "last_run": "2026-12-12T01:47:48+00:00",
+  "last_success": "2026-12-12T01:47:48+00:00",
   "method": "crtsh-postgres+fixed-noun-doh",
   "new_count": 0,
   "ok": true,
