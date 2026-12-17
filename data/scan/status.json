@@ -1,15 +1,19 @@
 {
-  "ct_domains": 60,
-  "ct_error": ".com: query reached the 55-second limit | .app: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn)",
+  "ct_domains": 16,
+  "ct_error": ".org: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: timeout expired\nconnection to server at \"crt.sh\" (2a0e:ac00:c7:d449::5bc7:d449), port 5432 failed: Network is unreachable\n\tIs the server running on that host and accepting TCP/IP connections? | .com: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | .global: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | .world: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | .eco: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: timeout expired\nconnection to server at \"crt.sh\" (2a0e:ac00:c7:d449::5bc7:d449), port 5432 failed: Network is unreachable\n\tIs the server running on that host and accepting TCP/IP connections? | .info: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | Missing certificate controls: globalfishingwatch.org, globalmangrovewatch.org, globalwetlandwatch.org",
   "ct_incomplete": [
+    ".org",
     ".com",
-    ".app"
+    ".global",
+    ".world",
+    ".eco",
+    ".info"
   ],
   "dns_errors": 4,
   "dns_names": 2190,
   "error": null,
-  "last_run": "2026-12-16T19:11:49+00:00",
-  "last_success": "2026-12-16T19:11:49+00:00",
+  "last_run": "2026-12-17T15:19:59+00:00",
+  "last_success": "2026-12-17T15:19:59+00:00",
   "method": "crtsh-postgres+fixed-noun-doh",
   "new_count": 0,
   "ok": true,
