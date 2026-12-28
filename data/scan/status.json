@@ -1,15 +1,23 @@
 {
-  "ct_domains": 51,
-  "ct_error": ".com: ERROR:  canceling statement due to statement timeout",
+  "ct_domains": 0,
+  "ct_error": ".org: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | .earth: query reached the 55-second limit | .io: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | .com: query reached the 55-second limit | .net: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | .global: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | .world: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | .info: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | .app: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn) | Missing certificate controls: globalfishingwatch.org, globalmangrovewatch.org, globalwetlandwatch.org",
   "ct_incomplete": [
-    ".com"
+    ".org",
+    ".earth",
+    ".io",
+    ".com",
+    ".net",
+    ".global",
+    ".world",
+    ".info",
+    ".app"
   ],
   "dns_errors": 4,
   "dns_names": 2190,
   "error": null,
-  "last_run": "2026-12-27T15:35:57+00:00",
-  "last_success": "2026-12-27T15:35:57+00:00",
-  "method": "crtsh-postgres+fixed-noun-doh",
+  "last_run": "2026-12-28T19:23:38+00:00",
+  "last_success": "2026-12-28T19:23:38+00:00",
+  "method": "fixed-noun-doh",
   "new_count": 0,
   "ok": true,
   "open_sightings": 7
