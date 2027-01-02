@@ -463,9 +463,17 @@
     "disposition": "excluded:non-environmental-subject",
     "first_seen": "2026-12-07"
   },
+  "globaltradewatch.com": {
+    "disposition": "pending:49",
+    "first_seen": "2027-01-02"
+  },
   "globaltransparencywatch.org": {
     "disposition": "excluded:non-environmental-subject",
     "first_seen": "2026-12-07"
+  },
+  "globaltrendwatch.com": {
+    "disposition": "pending:50",
+    "first_seen": "2027-01-02"
   },
   "globalturtlewatch.com": {
     "disposition": "excluded:redirect-to-unbranded-site",
@@ -474,6 +482,10 @@
   "globalturtlewatch.org": {
     "disposition": "excluded:redirect-to-unbranded-site",
     "first_seen": "2026-12-07"
+  },
+  "globalventurewatch.com": {
+    "disposition": "pending:51",
+    "first_seen": "2027-01-02"
   },
   "globalwatch.info": {
     "disposition": "excluded:missing-subject-in-name",
@@ -519,6 +531,10 @@
     "disposition": "unreachable",
     "first_seen": "2026-12-07"
   },
+  "globalweatherwatch.com": {
+    "disposition": "pending:52",
+    "first_seen": "2027-01-02"
+  },
   "globalwetlandwatch.org": {
     "disposition": "watch:wetland",
     "first_seen": "2026-12-07"
@@ -530,6 +546,10 @@
   "globalwildlifewatch.org": {
     "disposition": "excluded:redirect-to-unbranded-site",
     "first_seen": "2026-12-07"
+  },
+  "globalxwatch.com": {
+    "disposition": "pending:53",
+    "first_seen": "2027-01-02"
   },
   "globalxwatch.info": {
     "disposition": "excluded:missing-subject-in-name",

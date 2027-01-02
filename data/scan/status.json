@@ -1,16 +1,14 @@
 {
-  "ct_domains": 88,
-  "ct_error": ".earth: psql: error: connection to server at \"crt.sh\" (91.199.212.73), port 5432 failed: ERROR:  no more connections allowed (max_client_conn)",
-  "ct_incomplete": [
-    ".earth"
-  ],
-  "dns_errors": 4,
-  "dns_names": 2190,
-  "error": "GraphQL: Something went wrong while executing your query on 2027-01-01T16:57:40Z. Please include `2083:373CF7:21F72A4:61A8802:6B37DB03` when reporting this issue.",
-  "last_run": "2027-01-01T16:57:40+00:00",
-  "last_success": "2026-12-31T16:39:56+00:00",
-  "method": "crtsh-postgres+fixed-noun-doh",
-  "new_count": 28,
-  "ok": false,
-  "open_sightings": 35
+  "ct_domains": 90,
+  "ct_error": null,
+  "ct_incomplete": [],
+  "dns_errors": 0,
+  "dns_names": 0,
+  "error": null,
+  "last_run": "2027-01-02T15:28:19+00:00",
+  "last_success": "2027-01-02T15:28:19+00:00",
+  "method": "crtsh-postgres",
+  "new_count": 5,
+  "ok": true,
+  "open_sightings": 40
 }
